@@ -187,6 +187,7 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
     } catch (err) {
       $('instStatus').innerHTML = '<span class="err">' + err.message + '</span>';
       log('✗ ' + err.message, 'err');
+      if (inst && dev && dev.gatt.connected) { try { await inst.terminate(10); } catch {} }
       if (/timeout|مردتش/.test(err.message) && +$('mtu').value > 20) log('جرّب تختار حجم حزمة أصغر (20) وتعيد', 'err');
     }
     busy = false; inst = null; refresh();

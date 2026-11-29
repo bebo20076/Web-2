@@ -209,6 +209,11 @@
       this.log('Mibro ← رد الساعة: ' + hex(v) + ' (الحالة ' + status + ')');
       return status;
     }
+    // Tell the watch to abort an in-progress push so it frees staging space.
+    async terminate(reason) {
+      try { await this._send(req(12, new Uint8Array([reason == null ? 10 : reason]))); this.log('اتبعت أمر إلغاء النقل للساعة'); }
+      catch (e) { /* link may be down */ }
+    }
     async install(files, type) {
       files = orderFiles(files);
       const total = files.reduce((s, f) => s + f.data.length, 0);
