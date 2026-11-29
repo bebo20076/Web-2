@@ -113,6 +113,15 @@
     b[0] = 0x88; b[1] = 0x01; b.set(u16(16), 2); b.set(u32(dialId), 4);
     return b;
   }
+  // delete an installed dial to free space: 88 01 0f 00 <id u32> <name 40 bytes>
+  function mibroRemoveDial(dialId, name) {
+    const b = new Uint8Array(48);
+    b[0] = 0x88; b[1] = 0x01; b.set(u16(15), 2); b.set(u32(dialId), 4);
+    if (name) b.set(new TextEncoder().encode(name).subarray(0, 40), 8);
+    return b;
+  }
+  // ask the watch for its current dial id + framework version: 88 01 0c 00
+  function mibroReqDialInfo() { return new Uint8Array([0x88, 0x01, 0x0c, 0x00]); }
 
   const DEV_ERR = {
     1: 'خطأ عام من الساعة', 2: 'حجم الحزمة كبير', 3: 'مساحة غير كافية', 4: 'ترتيب حزم غلط',
@@ -267,6 +276,6 @@
     }
   }
 
-  root.MibroProto = { UUID, Installer, fragment, req, orderFiles, mibroDialReq, mibroSwitchDial, hex, Reassembler, aesHandshake, buildHandshakeFirst, buildHandshakeSecond, DEFAULT_KEY };
+  root.MibroProto = { UUID, Installer, fragment, req, orderFiles, mibroDialReq, mibroSwitchDial, mibroRemoveDial, mibroReqDialInfo, hex, Reassembler, aesHandshake, buildHandshakeFirst, buildHandshakeSecond, DEFAULT_KEY };
   if (typeof module !== 'undefined') module.exports = root.MibroProto;
 })(typeof window !== 'undefined' ? window : globalThis);

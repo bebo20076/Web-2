@@ -79,6 +79,15 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
   </div>
 
   <div class="card">
+    <p class="step">تفريغ مساحة (حذف ثيم)</p>
+    <p class="status">لو التثبيت بيفشل بسبب المساحة، احذف ثيم من الساعة برقمه. رقم ثيمنا الحالي 50154.</p>
+    <div class="row">
+      <input id="delId" type="number" inputmode="numeric" placeholder="رقم الثيم (مثلاً 50154)" value="50154">
+      <button id="del" class="sec" disabled>احذف</button>
+    </div>
+  </div>
+
+  <div class="card">
     <p class="step">السجل</p>
     <div id="log"></div>
     <button id="copy" class="sec">نسخ السجل</button>
@@ -104,6 +113,7 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
     $('install').disabled = !(connected && files && !busy);
     $('switch').disabled = !(connected && !busy && $('dialId').value);
     $('disc').disabled = !connected || busy;
+    $('del').disabled = !connected || busy;
     $('connect').disabled = !navigator.bluetooth || connected || busy;
   }
 
@@ -191,6 +201,21 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
       if (/timeout|مردتش/.test(err.message) && +$('mtu').value > 20) log('جرّب تختار حجم حزمة أصغر (20) وتعيد', 'err');
     }
     busy = false; inst = null; refresh();
+  });
+
+  $('del').addEventListener('click', async () => {
+    const id = parseInt($('delId').value, 10);
+    if (!id) { log('اكتب رقم الثيم', 'err'); return; }
+    if (!confirm('هيتحذف ثيم رقم ' + id + ' من الساعة. متأكد؟')) return;
+    busy = true; refresh();
+    const di = makeInstaller();
+    try {
+      await di.handshake($('wkey').value.trim(), 0, $('uid').value.trim() || null);
+      await new Promise((r) => setTimeout(r, 200));
+      await mibroW.writeValueWithoutResponse(P.mibroRemoveDial(id));
+      log('✓ اتبعت أمر حذف ثيم ' + id + ' — استنى شوية وجرّب التثبيت', 'ok');
+    } catch (e) { log('✗ ' + e.message, 'err'); }
+    busy = false; refresh();
   });
 
   $('switch').addEventListener('click', async () => {
