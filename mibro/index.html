@@ -208,14 +208,14 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
     if (!id) { log('اكتب رقم الثيم', 'err'); return; }
     if (!confirm('هيتحذف ثيم رقم ' + id + ' من الساعة. متأكد؟')) return;
     busy = true; refresh();
-    const di = makeInstaller();
+    inst = makeInstaller();
     try {
-      await di.handshake($('wkey').value.trim(), 0, $('uid').value.trim() || null);
+      await inst.handshake($('wkey').value.trim(), 0, $('uid').value.trim() || null);
       await new Promise((r) => setTimeout(r, 200));
       await mibroW.writeValueWithoutResponse(P.mibroRemoveDial(id));
       log('✓ اتبعت أمر حذف ثيم ' + id + ' — استنى شوية وجرّب التثبيت', 'ok');
     } catch (e) { log('✗ ' + e.message, 'err'); }
-    busy = false; refresh();
+    inst = null; busy = false; refresh();
   });
 
   $('switch').addEventListener('click', async () => {
