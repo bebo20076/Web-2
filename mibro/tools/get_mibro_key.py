@@ -57,13 +57,15 @@ def main():
     enc = rsa_pkcs1_encrypt(password.encode())
     ads = "Android_com.xiaoxun.xunoversea.mibrofit_0000000000000000_14_1.0_1_1.6.19_0_generic"
 
-    token = None; base_used = None; last = None
+    token = None; base_used = None; last = None; uid = None
     for base in BASES:
         try:
             r = post(base + "/user/login", {"account": account, "password": enc, "ads": ads})
             last = r
             if r.get("code") == 200 and r.get("data", {}).get("token"):
-                token = r["data"]["token"]; base_used = base; break
+                token = r["data"]["token"]; base_used = base
+                uid = r["data"].get("uid")
+                break
             else:
                 print("login via %s -> code=%s msg=%s" % (base, r.get("code"), r.get("msg")))
         except Exception as e:
@@ -71,7 +73,8 @@ def main():
     if not token:
         print("\nLogin failed. Check your account/password. Last server reply:", last)
         sys.exit(1)
-    print("\nLogin OK.\n")
+    print("\nLogin OK.")
+    print("YOUR ACCOUNT NUMBER (uid): %s\n" % uid)
 
     r = post(base_used + "/sys/auth/keys", {}, token=token)
     if r.get("code") != 200 or not r.get("data"):

@@ -48,7 +48,9 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
       <div><label for="ver">الإصدار</label><input id="ver" type="number" value="15"></div>
     </div>
     <label for="wkey">مفتاح الساعة (بيتخزّن في متصفحك بس)</label>
-    <input id="wkey" type="text" placeholder="مثال: 16 خانة" autocomplete="off" spellcheck="false">
+    <input id="wkey" type="text" placeholder="16 خانة" autocomplete="off" spellcheck="false">
+    <label for="uid">رقم الحساب (uid) — لو الساعة مربوطة بـ Mibro Fit</label>
+    <input id="uid" type="text" inputmode="numeric" placeholder="سيبها فاضية لو الساعة مش مربوطة" autocomplete="off">
     <label for="mtu">حجم الحزمة</label>
     <select id="mtu">
       <option value="244">244 (سريع، زي التطبيق الرسمي)</option>
@@ -93,7 +95,9 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
 
   // Watch key lives only in this browser.
   try { const k = localStorage.getItem('mibroKey'); if (k) $('wkey').value = k; } catch {}
+  try { const u = localStorage.getItem('mibroUid'); if (u) $('uid').value = u; } catch {}
   $('wkey').addEventListener('change', () => { try { localStorage.setItem('mibroKey', $('wkey').value.trim()); } catch {} });
+  $('uid').addEventListener('change', () => { try { localStorage.setItem('mibroUid', $('uid').value.trim()); } catch {} });
 
   function refresh() {
     const connected = !!(dev && dev.gatt.connected);
@@ -166,8 +170,9 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
     const t0 = Date.now();
     try {
       const wkey = $('wkey').value.trim();
+      const uid = $('uid').value.trim();
       if (!wkey) { if (!confirm('مفيش مفتاح. هجرّب المفتاح الافتراضي (غالباً هيفشل). أكمّل؟')) throw new Error('محتاج مفتاح الساعة'); }
-      await inst.handshake(wkey, 0);
+      await inst.handshake(wkey, 0, uid || null);
       await new Promise((r) => setTimeout(r, 300));
       if (id) {
         let st;

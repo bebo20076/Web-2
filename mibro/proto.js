@@ -155,10 +155,10 @@
     }
     // Authenticate like Mibro Fit's bind handshake. keyStr defaults to the app's built-in key,
     // which an UNBOUND (factory-reset) watch accepts.
-    async handshake(keyStr, keyIdx) {
+    async handshake(keyStr, keyIdx, account) {
       keyStr = keyStr || DEFAULT_KEY;
       keyIdx = keyIdx || 0;
-      this.log('تسجيل الدخول → إرسال طلب التحدي');
+      this.log('تسجيل الدخول → إرسال طلب التحدي' + (account ? ' (حساب ' + account + ')' : ''));
       await this.link.writeMibro(buildHandshakeFirst());
       const ch = await this._waitMibro((v) => v.length > 40 && v[0] === 0x88 && v[2] === 1 && v[3] === 0, 10000, 'تحدي');
       const secType = ch[53];
@@ -167,7 +167,8 @@
       let ct;
       if (secType === 1) ct = await aesHandshake(keyStr, plaint);
       else ct = new Uint8Array(16);
-      await this.link.writeMibro(buildHandshakeSecond(keyIdx, ct, { binding: true }));
+      // account present → reconnect to an already-bound watch (binding:false); absent → fresh bind
+      await this.link.writeMibro(buildHandshakeSecond(keyIdx, ct, { binding: !account, appToken: account || '00000000' }));
       const ack = await this._waitMibro((v) => v.length >= 5 && v.length < 40 && v[0] === 0x88 && v[2] === 1 && v[3] === 0, 10000, 'رد الدخول');
       this.log('رد الدخول: ' + hex(ack) + ' (result=' + ack[4] + ')');
       if (ack[4] !== 0) throw new Error('الساعة رفضت تسجيل الدخول (result=' + ack[4] + '). غالباً الساعة لسه مربوطة بـ Mibro Fit — محتاجة factory reset.');
