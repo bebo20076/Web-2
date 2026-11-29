@@ -159,6 +159,8 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
     inst = makeInstaller();
     const t0 = Date.now();
     try {
+      await inst.handshake();
+      await new Promise((r) => setTimeout(r, 300));
       if (id) {
         let st;
         try { st = await inst.mibroRequest(id, String(id), Math.ceil(zipSize / 1024) * 1024, +$('ver').value || 15); }

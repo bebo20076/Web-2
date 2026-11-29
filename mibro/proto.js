@@ -68,6 +68,37 @@
     return rest.concat(gif);
   }
 
+  const DEFAULT_KEY = '2151C24A5222FEA1';
+
+  // First 16 bytes of AES-CBC(key, iv=key, PKCS7(plaint)). key/iv = the 16 ASCII key chars.
+  async function aesHandshake(keyStr, plaintBytes) {
+    const kb = new TextEncoder().encode(keyStr).subarray(0, 16);
+    const key = await crypto.subtle.importKey('raw', kb, { name: 'AES-CBC' }, false, ['encrypt']);
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CBC', iv: kb }, key, plaintBytes));
+    return ct.subarray(0, 16);
+  }
+
+  // 88 01 <cmd:1=u16> 01 02  (request the watch's challenge)
+  function buildHandshakeFirst() {
+    return new Uint8Array([0x88, 0x01, 1, 0, 1, 2]);
+  }
+
+  // 100-byte reply carrying the encrypted challenge + account fields.
+  function buildHandshakeSecond(keyIdx, ct16, opts) {
+    opts = opts || {};
+    const b = new Uint8Array(100);
+    b[0] = 0x88; b[1] = 0x01; b[2] = 1; b[3] = 0; b[4] = 2; b[5] = 2; b[6] = keyIdx & 0xff;
+    b.set(ct16.subarray(0, 16), 7);
+    const put = (s, off, len) => b.set(new TextEncoder().encode(s || '').subarray(0, len), off);
+    put(opts.appToken || '00000000', 23, 32); // uid, zero-padded
+    put(opts.userName || '', 55, 30);
+    // deviceToken [85:93] = zeros
+    put(opts.locale || 'en_xx', 93, 5);
+    b[98] = opts.binding ? 1 : 0;
+    b[99] = opts.classicBonded ? 1 : 0;
+    return b;
+  }
+
   function mibroDialReq(dialId, name, fileSizeBytes, majorVersion) {
     const b = new Uint8Array(56);
     b[0] = 0x88; b[1] = 0x01; b.set(u16(13), 2); b.set(u32(dialId), 4);
@@ -97,13 +128,48 @@
       this.waiters = [];
       this.queue = [];
       this.mibroWaiters = [];
+      this.mibroQueue = [];
       this.reasm = new Reassembler((m) => this._onMsg(m));
       this.aborted = false;
     }
     onSifli(v) { this.reasm.push(v); }
     onMibro(v) {
-      const w = this.mibroWaiters.shift();
-      if (w) w(v); else this.log('Mibro ← ' + hex(v));
+      // Mibro frames start with 88 01; deliver to the first matching waiter.
+      const i = this.mibroWaiters.findIndex((w) => w.match(v));
+      if (i >= 0) { const w = this.mibroWaiters.splice(i, 1)[0]; clearTimeout(w.t); w.resolve(v); }
+      else { this.mibroQueue.push(v); this.log('Mibro ← ' + hex(v)); }
+    }
+    _waitMibro(match, ms, label) {
+      const qi = this.mibroQueue.findIndex(match);
+      if (qi >= 0) return Promise.resolve(this.mibroQueue.splice(qi, 1)[0]);
+      return new Promise((resolve, reject) => {
+        const w = { match, resolve };
+        w.t = setTimeout(() => {
+          this.mibroWaiters = this.mibroWaiters.filter((x) => x !== w);
+          reject(new Error('قناة Mibro مردتش' + (label ? ' (' + label + ')' : '')));
+        }, ms || 8000);
+        this.mibroWaiters.push(w);
+      });
+    }
+    // Authenticate like Mibro Fit's bind handshake. keyStr defaults to the app's built-in key,
+    // which an UNBOUND (factory-reset) watch accepts.
+    async handshake(keyStr) {
+      keyStr = keyStr || DEFAULT_KEY;
+      this.log('تسجيل الدخول → إرسال طلب التحدي');
+      await this.link.writeMibro(buildHandshakeFirst());
+      const ch = await this._waitMibro((v) => v.length > 40 && v[0] === 0x88 && v[2] === 1 && v[3] === 0, 10000, 'تحدي');
+      const secType = ch[53];
+      const plaint = ch.subarray(54, 70);
+      this.log('تحدي من الساعة: sec_type=' + secType + ' plaint=' + hex(plaint));
+      let ct;
+      if (secType === 1) ct = await aesHandshake(keyStr, plaint);
+      else ct = new Uint8Array(16);
+      await this.link.writeMibro(buildHandshakeSecond(0, ct, { binding: true }));
+      const ack = await this._waitMibro((v) => v.length >= 5 && v.length < 40 && v[0] === 0x88 && v[2] === 1 && v[3] === 0, 10000, 'رد الدخول');
+      this.log('رد الدخول: ' + hex(ack) + ' (result=' + ack[4] + ')');
+      if (ack[4] !== 0) throw new Error('الساعة رفضت تسجيل الدخول (result=' + ack[4] + '). غالباً الساعة لسه مربوطة بـ Mibro Fit — محتاجة factory reset.');
+      this.log('✓ تسجيل الدخول نجح', 'ok');
+      return true;
     }
     _onMsg(m) {
       const cmd = rd16(m, 0);
@@ -130,22 +196,11 @@
       }
     }
     async mibroRequest(dialId, name, sizeBytes, majorVersion) {
-      const p = new Promise((res, rej) => {
-        const t = setTimeout(() => rej(new Error('قناة Mibro مردتش')), 8000);
-        this.mibroWaiters.push((v) => { clearTimeout(t); res(v); });
-      });
       const pkt = mibroDialReq(dialId, name, sizeBytes, majorVersion);
       this.log('Mibro → طلب تثبيت ثيم رقم ' + dialId);
       await this.link.writeMibro(pkt);
-      let v = await p;
-      // skip unrelated notifications until the 0x0e dial response arrives
-      for (let tries = 0; rd16(v, 2) !== 0x0e && tries < 10; tries++) {
-        this.log('Mibro ← (تجاهل) ' + hex(v));
-        v = await new Promise((res, rej) => {
-          const t = setTimeout(() => rej(new Error('رد Mibro مجاش')), 8000);
-          this.mibroWaiters.push((x) => { clearTimeout(t); res(x); });
-        });
-      }
+      // dial request is cmd 13 (0x0d); reply is cmd 14 (0x0e)
+      const v = await this._waitMibro((x) => x.length >= 4 && x[0] === 0x88 && rd16(x, 2) === 0x0e, 8000, 'رد الثيم');
       const status = v.length >= 12 ? rd32(v, 8) : -1;
       this.log('Mibro ← رد الساعة: ' + hex(v) + ' (الحالة ' + status + ')');
       return status;
@@ -203,6 +258,6 @@
     }
   }
 
-  root.MibroProto = { UUID, Installer, fragment, req, orderFiles, mibroDialReq, mibroSwitchDial, hex, Reassembler };
+  root.MibroProto = { UUID, Installer, fragment, req, orderFiles, mibroDialReq, mibroSwitchDial, hex, Reassembler, aesHandshake, buildHandshakeFirst, buildHandshakeSecond, DEFAULT_KEY };
   if (typeof module !== 'undefined') module.exports = root.MibroProto;
 })(typeof window !== 'undefined' ? window : globalThis);
