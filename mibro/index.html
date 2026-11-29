@@ -47,6 +47,8 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
       <div><label for="dialId">رقم الثيم</label><input id="dialId" type="number" inputmode="numeric"></div>
       <div><label for="ver">الإصدار</label><input id="ver" type="number" value="15"></div>
     </div>
+    <label for="wkey">مفتاح الساعة (بيتخزّن في متصفحك بس)</label>
+    <input id="wkey" type="text" placeholder="مثال: 16 خانة" autocomplete="off" spellcheck="false">
     <label for="mtu">حجم الحزمة</label>
     <select id="mtu">
       <option value="244">244 (سريع، زي التطبيق الرسمي)</option>
@@ -88,6 +90,10 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
   let files = null, zipSize = 0, dev = null, mibroW = null, sifliC = null, inst = null, busy = false;
 
   if (!navigator.bluetooth) { $('nobt').hidden = false; $('connect').disabled = true; }
+
+  // Watch key lives only in this browser.
+  try { const k = localStorage.getItem('mibroKey'); if (k) $('wkey').value = k; } catch {}
+  $('wkey').addEventListener('change', () => { try { localStorage.setItem('mibroKey', $('wkey').value.trim()); } catch {} });
 
   function refresh() {
     const connected = !!(dev && dev.gatt.connected);
@@ -159,7 +165,9 @@ ul.files{margin:8px 0 0;padding:0 18px 0 0;font-size:.85rem;color:var(--muted);m
     inst = makeInstaller();
     const t0 = Date.now();
     try {
-      await inst.handshake();
+      const wkey = $('wkey').value.trim();
+      if (!wkey) { if (!confirm('مفيش مفتاح. هجرّب المفتاح الافتراضي (غالباً هيفشل). أكمّل؟')) throw new Error('محتاج مفتاح الساعة'); }
+      await inst.handshake(wkey, 0);
       await new Promise((r) => setTimeout(r, 300));
       if (id) {
         let st;

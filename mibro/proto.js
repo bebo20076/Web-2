@@ -68,6 +68,8 @@
     return rest.concat(gif);
   }
 
+  // Fallback only. The real per-model handshake key is entered by the user and kept
+  // in their browser (localStorage); it is never shipped in this file.
   const DEFAULT_KEY = '2151C24A5222FEA1';
 
   // First 16 bytes of AES-CBC(key, iv=key, PKCS7(plaint)). key/iv = the 16 ASCII key chars.
@@ -153,8 +155,9 @@
     }
     // Authenticate like Mibro Fit's bind handshake. keyStr defaults to the app's built-in key,
     // which an UNBOUND (factory-reset) watch accepts.
-    async handshake(keyStr) {
+    async handshake(keyStr, keyIdx) {
       keyStr = keyStr || DEFAULT_KEY;
+      keyIdx = keyIdx || 0;
       this.log('تسجيل الدخول → إرسال طلب التحدي');
       await this.link.writeMibro(buildHandshakeFirst());
       const ch = await this._waitMibro((v) => v.length > 40 && v[0] === 0x88 && v[2] === 1 && v[3] === 0, 10000, 'تحدي');
@@ -164,7 +167,7 @@
       let ct;
       if (secType === 1) ct = await aesHandshake(keyStr, plaint);
       else ct = new Uint8Array(16);
-      await this.link.writeMibro(buildHandshakeSecond(0, ct, { binding: true }));
+      await this.link.writeMibro(buildHandshakeSecond(keyIdx, ct, { binding: true }));
       const ack = await this._waitMibro((v) => v.length >= 5 && v.length < 40 && v[0] === 0x88 && v[2] === 1 && v[3] === 0, 10000, 'رد الدخول');
       this.log('رد الدخول: ' + hex(ack) + ' (result=' + ack[4] + ')');
       if (ack[4] !== 0) throw new Error('الساعة رفضت تسجيل الدخول (result=' + ack[4] + '). غالباً الساعة لسه مربوطة بـ Mibro Fit — محتاجة factory reset.');
