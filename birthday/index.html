@@ -47,10 +47,16 @@
     background:repeating-linear-gradient(90deg,var(--gold) 0 4px,transparent 4px 14px),linear-gradient(var(--gold),var(--gold)) 0 0/100% 3px no-repeat,linear-gradient(var(--gold),var(--gold)) 0 100%/100% 3px no-repeat;opacity:.9}
   .plinth{width:290px;height:20px;margin:0 auto;background:linear-gradient(var(--marble),var(--marble2));border-radius:4px;box-shadow:0 6px 0 #a89f90}
   .laurel{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);width:320px;pointer-events:none;z-index:3}
-  .candles{position:absolute;bottom:206px;left:50%;transform:translateX(-50%);display:flex;gap:16px;z-index:5}
+  .candles{position:absolute;bottom:206px;left:50%;transform:translateX(-50%);display:flex;gap:16px;z-index:5;direction:ltr}
   .candle{width:14px;height:56px;border-radius:4px;cursor:pointer;position:relative;
     background:repeating-linear-gradient(45deg,var(--gold) 0 6px,#fff 6px 12px);border:2px solid #0003}
   .candle:nth-child(even){background:repeating-linear-gradient(45deg,var(--pink) 0 6px,#fff 6px 12px)}
+  .candle.num{width:auto;height:auto;background:none;border:0;font-family:"Baloo Bhaijaan 2";font-weight:800;font-size:110px;line-height:.8;direction:ltr}
+  .candle.num::before{content:attr(data-d);display:block;padding-top:8px;
+    background:repeating-linear-gradient(45deg,var(--gold) 0 8px,#fff 8px 16px);-webkit-background-clip:text;background-clip:text;color:transparent;
+    -webkit-text-stroke:2px #c9a23a;filter:drop-shadow(0 4px 0 #0004)}
+  .candle.num:nth-child(even)::before{background:repeating-linear-gradient(45deg,var(--pink) 0 8px,#fff 8px 16px);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke-color:#d8689c}
+  .candle.num .flame,.candle.num .smoke{top:-22px}
   .flame{position:absolute;top:-30px;left:50%;width:16px;height:26px;margin-left:-8px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
     background:radial-gradient(circle at 50% 70%,#fff 0 20%,#ffe066 35%,#ff9a3c 70%,transparent 72%);
     filter:drop-shadow(0 0 10px #ffb84d);animation:flick .15s infinite alternate;transform-origin:50% 100%}
@@ -141,7 +147,7 @@
 <!-- ============ FINAL ============ -->
 <section id="final" class="hidden">
   <div class="card">
-    <div class="en">HAPPY BIRTHDAY</div>
+    <div class="en">HAPPY BIRTHDAY <span id="nameEn"></span></div>
     <h2>كل سنة وإنتي طيبة<br><span class="name" id="nameEl"></span> 🌸</h2>
     <div id="typed"></div>
 
@@ -173,8 +179,9 @@
 <script>
 /* ============ CONFIG — عدّل هنا ============ */
 const CONFIG = {
-  name: new URLSearchParams(location.search).get("name") || "", // اكتب اسمها هنا، أو ضيف ?name=الاسم للّينك
-  candles: 5,
+  name: new URLSearchParams(location.search).get("name") || "منى",
+  nameEn: "MONA",
+  age: 19,
   message:
 `عيد ميلاد سعيد، وأتمنالك سنة حلوة
 زي حلقة أنمي مستنياها من زمان ✨
@@ -186,6 +193,7 @@ const CONFIG = {
 const $ = s => document.querySelector(s);
 $("#nameEl").textContent = CONFIG.name;
 $("#signEl").textContent = CONFIG.sign;
+$("#nameEn").textContent = CONFIG.nameEn;
 
 /* ---------- canvases ---------- */
 const sky=$("#sky"),sctx=sky.getContext("2d"),petals=$("#petals"),pctx=petals.getContext("2d"),fx=$("#fx"),fctx=fx.getContext("2d");
@@ -254,7 +262,7 @@ $("#startBtn").onclick=e=>{beep(660,.1,"sine",.1);setTimeout(()=>beep(990,.15,"s
   const r=e.target.getBoundingClientRect();burst(r.left+r.width/2,r.top,40);show("#cake-sec");};
 
 const cWrap=$("#candles");
-for(let i=0;i<CONFIG.candles;i++){const c=document.createElement("div");c.className="candle";
+for(const dg of String(CONFIG.age)){const c=document.createElement("div");c.className="candle num";c.dataset.d=dg;
   c.innerHTML='<div class="flame"></div><div class="smoke"></div>';c.onclick=()=>blowOut(c);cWrap.appendChild(c);}
 let done=false;
 function blowOut(c){
