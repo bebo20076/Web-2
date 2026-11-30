@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Happy Birthday</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Cairo:wght@400;600;800&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#160d30; --gold:#f5c84c; --gold2:#ffe7a0; --pink:#ff8fc2; --pink2:#ffc1dc;
+    --marble:#f4f1ea; --marble2:#d9d3c7; --cyan:#8af3ff; --ink:#1a1530;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:"Cairo",sans-serif;color:#fff;overflow-x:hidden;min-height:100vh;
+    background:radial-gradient(ellipse at top,#3a1f6b 0%,var(--night) 55%,#0a0619 100%) fixed;
+  }
+  #sky,#petals,#fx{position:fixed;inset:0;pointer-events:none}
+  #sky{z-index:0}#petals{z-index:1}#fx{z-index:50}
+  section{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 16px;text-align:center}
+  .hidden{display:none!important}
+  .en{font-family:"Cinzel",serif;direction:ltr;letter-spacing:4px}
+  .btn{font-family:"Baloo Bhaijaan 2";font-size:22px;font-weight:800;border:3px solid var(--ink);background:var(--gold);color:var(--ink);
+    padding:10px 34px;border-radius:999px;cursor:pointer;box-shadow:0 6px 0 var(--ink),0 0 30px #f5c84c66;transition:transform .1s,box-shadow .1s}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+
+  /* ===== intro ===== */
+  .temple{width:min(320px,80vw);margin-bottom:18px;filter:drop-shadow(0 0 24px #f5c84c55)}
+  #intro .jp{font-size:clamp(26px,7vw,48px);color:var(--pink2);text-shadow:0 0 18px var(--pink);font-weight:800;direction:ltr;font-family:sans-serif}
+  #intro .en{font-size:clamp(14px,3.6vw,20px);color:var(--gold2);margin:8px 0 14px}
+  #intro h1{font-family:"Baloo Bhaijaan 2";font-size:clamp(34px,9vw,68px);line-height:1.2;margin-bottom:26px;
+    background:linear-gradient(90deg,var(--gold2),var(--pink),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  /* ===== cake ===== */
+  #cake-sec h2{font-family:"Baloo Bhaijaan 2";font-size:clamp(26px,6vw,40px);margin-bottom:6px;color:var(--gold2)}
+  #cake-sec .sub{opacity:.85;margin-bottom:26px;line-height:1.8}
+  .cake-wrap{position:relative;width:300px;height:360px;max-width:92vw}
+  .cake{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:300px}
+  .layer{margin:0 auto;position:relative;border-radius:14px 14px 6px 6px}
+  .l2{width:190px;height:70px;background:linear-gradient(#ffd6e8,#ffa9cf)}
+  .l1{width:250px;height:92px;margin-top:-4px;
+    background:repeating-linear-gradient(90deg,var(--marble) 0 22px,var(--marble2) 22px 26px)}
+  .frost{position:absolute;top:0;left:0;right:0;height:22px;border-radius:14px 14px 0 0;
+    background:radial-gradient(circle at 10px 18px,#fff 8px,transparent 9px) 0 0/22px 26px repeat-x,linear-gradient(#fff 12px,transparent 12px)}
+  .greek{position:absolute;bottom:10px;left:0;right:0;height:14px;
+    background:repeating-linear-gradient(90deg,var(--gold) 0 4px,transparent 4px 14px),linear-gradient(var(--gold),var(--gold)) 0 0/100% 3px no-repeat,linear-gradient(var(--gold),var(--gold)) 0 100%/100% 3px no-repeat;opacity:.9}
+  .plinth{width:290px;height:20px;margin:0 auto;background:linear-gradient(var(--marble),var(--marble2));border-radius:4px;box-shadow:0 6px 0 #a89f90}
+  .laurel{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);width:320px;pointer-events:none;z-index:3}
+  .candles{position:absolute;bottom:206px;left:50%;transform:translateX(-50%);display:flex;gap:16px;z-index:5;direction:ltr}
+  .candle{width:14px;height:56px;border-radius:4px;cursor:pointer;position:relative;
+    background:repeating-linear-gradient(45deg,var(--gold) 0 6px,#fff 6px 12px);border:2px solid #0003}
+  .candle:nth-child(even){background:repeating-linear-gradient(45deg,var(--pink) 0 6px,#fff 6px 12px)}
+  .candle.num{width:auto;height:auto;background:none;border:0;font-family:"Baloo Bhaijaan 2";font-weight:800;font-size:110px;line-height:.8;direction:ltr}
+  .candle.num::before{content:attr(data-d);display:block;padding-top:8px;
+    background:repeating-linear-gradient(45deg,var(--gold) 0 8px,#fff 8px 16px);-webkit-background-clip:text;background-clip:text;color:transparent;
+    -webkit-text-stroke:2px #c9a23a;filter:drop-shadow(0 4px 0 #0004)}
+  .candle.num:nth-child(even)::before{background:repeating-linear-gradient(45deg,var(--pink) 0 8px,#fff 8px 16px);-webkit-background-clip:text;background-clip:text;-webkit-text-stroke-color:#d8689c}
+  .candle.num .flame,.candle.num .smoke{top:-22px}
+  .flame{position:absolute;top:-30px;left:50%;width:16px;height:26px;margin-left:-8px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+    background:radial-gradient(circle at 50% 70%,#fff 0 20%,#ffe066 35%,#ff9a3c 70%,transparent 72%);
+    filter:drop-shadow(0 0 10px #ffb84d);animation:flick .15s infinite alternate;transform-origin:50% 100%}
+  @keyframes flick{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.08,.95) rotate(3deg)}}
+  .candle.out .flame{animation:none;opacity:0;transition:opacity .3s}
+  .smoke{position:absolute;top:-30px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#ccc8;opacity:0}
+  .candle.out .smoke{animation:smoke 1.4s ease-out}
+  @keyframes smoke{0%{opacity:.8}100%{opacity:0;transform:translateY(-60px) scale(3)}}
+  .tiny{font-size:13px;opacity:.6;margin-top:10px}
+  .mic-meter{width:200px;height:8px;background:#fff2;border-radius:9px;overflow:hidden;margin-top:12px}
+  .mic-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--pink));transition:width .08s}
+
+  /* ===== final ===== */
+  #final .card{max-width:560px;width:100%;background:rgba(255,255,255,.07);backdrop-filter:blur(6px);border:2px solid #f5c84c55;border-radius:24px;padding:28px 20px;box-shadow:0 0 60px #f5c84c33}
+  #final .en{color:var(--gold2);font-size:clamp(18px,5vw,26px)}
+  #final h2{font-family:"Baloo Bhaijaan 2";font-size:clamp(30px,8vw,50px);line-height:1.25;margin:8px 0 6px;color:#fff;text-shadow:0 0 22px var(--pink)}
+  #final .name{color:var(--pink2)}
+  #typed{min-height:110px;font-size:18px;line-height:2;margin-top:10px;white-space:pre-line}
+  #typed::after{content:"▌";animation:blink 1s infinite;color:var(--pink)}
+  @keyframes blink{50%{opacity:0}}
+  .gifts-title{margin-top:20px;font-size:15px;opacity:.85}
+  .gifts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .gift{perspective:600px;height:132px;cursor:pointer}
+  .gift .in{position:relative;width:100%;height:100%;transition:transform .7s;transform-style:preserve-3d}
+  .gift.open .in{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}
+  .front{background:linear-gradient(160deg,#2d1d5c,#1b1240);border:2px solid var(--gold)}
+  .front .sym{font-size:34px}
+  .front .god{font-family:"Cinzel";font-size:13px;color:var(--gold2);letter-spacing:2px;margin-top:4px}
+  .front .ar{font-size:12px;opacity:.7}
+  .back{background:linear-gradient(160deg,var(--marble),#fff);color:var(--ink);transform:rotateY(180deg);border:2px solid var(--gold);font-weight:700;font-size:14px;line-height:1.7}
+  .sign{margin-top:22px;opacity:.8;font-size:15px}
+  .again{margin-top:18px;font-size:18px}
+
+  /* ===== gate (riddles) ===== */
+  #gate .scroll{max-width:440px;width:100%;background:linear-gradient(160deg,#2d1d5c,#1b1240);border:2px solid var(--gold);border-radius:22px;padding:26px 20px;box-shadow:0 0 50px #f5c84c33}
+  #gate .lock{font-size:46px}
+  #gate h2{font-family:"Baloo Bhaijaan 2";font-size:clamp(26px,7vw,36px);color:var(--gold2);margin:4px 0}
+  #gate .lead{opacity:.8;font-size:15px;line-height:1.8}
+  .steps{display:flex;gap:10px;justify-content:center;margin:18px 0 14px;direction:ltr}
+  .steps span{font-family:"Cinzel";width:38px;height:38px;border-radius:50%;border:2px solid #f5c84c66;display:grid;place-items:center;color:#f5c84c99;transition:.3s}
+  .steps span.on{border-color:var(--gold);color:var(--ink);background:var(--gold);box-shadow:0 0 16px var(--gold)}
+  #q{font-size:18px;font-weight:700;line-height:1.9;min-height:96px;white-space:pre-line}
+  #ans{width:100%;margin-top:12px;font:600 18px "Cairo";padding:12px 14px;border-radius:14px;border:2px solid #f5c84c88;background:#0006;color:#fff;text-align:center;outline:none}
+  #ans:focus{border-color:var(--gold);box-shadow:0 0 14px #f5c84c55}
+  .row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .ghost{font:600 15px "Cairo";background:none;border:1px solid #fff4;color:#fffc;border-radius:999px;padding:8px 18px;cursor:pointer}
+  #fb{min-height:28px;margin-top:12px;font-size:15px;line-height:1.7}
+  .shake{animation:shk .4s}
+  @keyframes shk{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<canvas id="petals"></canvas>
+<canvas id="fx"></canvas>
+
+<!-- ============ GATE ============ -->
+<section id="gate">
+  <div class="scroll" id="scrollBox">
+    <div class="lock">🔒🏛️</div>
+    <h2>بوابة الأوليمب</h2>
+    <p class="lead">البوابة دي مبتتفتحش غير لحد عارف أساطير الإغريق كويس.<br>عدّي ٣ اختبارات وهتتفتح ✨</p>
+    <div class="steps" id="steps"><span>I</span><span>II</span><span>III</span></div>
+    <div id="q"></div>
+    <input id="ans" autocomplete="off" placeholder="اكتبي الإجابة هنا…" />
+    <div class="row">
+      <button class="btn" id="checkBtn" style="font-size:19px;padding:8px 30px">جاوبي</button>
+      <button class="ghost" id="hintBtn">💡 تلميح</button>
+    </div>
+    <div id="fb"></div>
+  </div>
+</section>
+
+<!-- ============ INTRO ============ -->
+<section id="intro" class="hidden">
+  <svg class="temple" viewBox="0 0 320 170" aria-hidden="true">
+    <defs><linearGradient id="mg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#d9d3c7"/></linearGradient></defs>
+    <polygon points="20,52 160,6 300,52" fill="url(#mg)" stroke="#f5c84c" stroke-width="3"/>
+    <circle cx="160" cy="36" r="8" fill="none" stroke="#f5c84c" stroke-width="2.5"/>
+    <rect x="28" y="52" width="264" height="14" fill="url(#mg)" stroke="#f5c84c" stroke-width="2"/>
+    <g fill="url(#mg)" stroke="#c9bfae" stroke-width="1">
+      <rect x="44" y="66" width="22" height="82"/><rect x="94" y="66" width="22" height="82"/><rect x="149" y="66" width="22" height="82"/>
+      <rect x="204" y="66" width="22" height="82"/><rect x="254" y="66" width="22" height="82"/>
+    </g>
+    <rect x="18" y="148" width="284" height="10" fill="url(#mg)" stroke="#f5c84c" stroke-width="2"/>
+    <rect x="8" y="158" width="304" height="10" fill="url(#mg)" stroke="#f5c84c" stroke-width="2"/>
+  </svg>
+  <div class="jp">誕生日おめでとう</div>
+  <div class="en">HAPPY BIRTHDAY</div>
+  <h1>جبل الأوليمب عامل<br>حفلة النهارده 🎉</h1>
+  <button class="btn" id="startBtn">ادخلي ✨</button>
+</section>
+
+<!-- ============ CAKE ============ -->
+<section id="cake-sec" class="hidden">
+  <h2>🎂 اتمني أمنية</h2>
+  <p class="sub">وبعدين اطفي الشموع<br>(دوسي عليها… أو انفخي في المايك 🎤)</p>
+  <div class="cake-wrap">
+    <div class="candles" id="candles"></div>
+    <div class="cake">
+      <div class="layer l2"><div class="frost"></div></div>
+      <div class="layer l1"><div class="frost"></div><div class="greek"></div></div>
+      <div class="plinth"></div>
+    </div>
+    <svg class="laurel" viewBox="0 0 320 60" aria-hidden="true">
+      <g fill="#7fbf6a" stroke="#4e8a3d" stroke-width="1">
+        <path d="M160 58 Q80 58 20 10" fill="none" stroke="#c9a23a" stroke-width="3"/>
+        <path d="M160 58 Q240 58 300 10" fill="none" stroke="#c9a23a" stroke-width="3"/>
+        <ellipse cx="40" cy="24" rx="10" ry="4" transform="rotate(-40 40 24)"/><ellipse cx="62" cy="38" rx="10" ry="4" transform="rotate(-30 62 38)"/>
+        <ellipse cx="88" cy="48" rx="10" ry="4" transform="rotate(-18 88 48)"/><ellipse cx="116" cy="54" rx="10" ry="4" transform="rotate(-8 116 54)"/>
+        <ellipse cx="280" cy="24" rx="10" ry="4" transform="rotate(40 280 24)"/><ellipse cx="258" cy="38" rx="10" ry="4" transform="rotate(30 258 38)"/>
+        <ellipse cx="232" cy="48" rx="10" ry="4" transform="rotate(18 232 48)"/><ellipse cx="204" cy="54" rx="10" ry="4" transform="rotate(8 204 54)"/>
+      </g>
+    </svg>
+  </div>
+  <button class="btn" id="micBtn" style="margin-top:28px">🎤 انفخي بجد</button>
+  <div class="mic-meter hidden" id="meter"><i></i></div>
+  <p class="tiny" id="micNote">المايك اختياري، مفيش أي حاجة بتتسجل.</p>
+</section>
+
+<!-- ============ FINAL ============ -->
+<section id="final" class="hidden">
+  <div class="card">
+    <div class="en">HAPPY BIRTHDAY <span id="nameEn"></span></div>
+    <h2>كل سنة وإنتي طيبة<br><span class="name" id="nameEl"></span> 🌸</h2>
+    <div id="typed"></div>
+
+    <div class="gifts-title">🏛️ الآلهة بعتولك هدايا… افتحيهم</div>
+    <div class="gifts">
+      <div class="gift"><div class="in">
+        <div class="face front"><div class="sym">🦉</div><div class="god">ATHENA</div><div class="ar">أثينا</div></div>
+        <div class="face back">سنة كلها قرارات صح<br>وعقل رايق 🦉</div>
+      </div></div>
+      <div class="gift"><div class="in">
+        <div class="face front"><div class="sym">☀️</div><div class="god">APOLLO</div><div class="ar">أبولو</div></div>
+        <div class="face back">أيام منوّرة<br>ومزيكا حلوة على طول ☀️</div>
+      </div></div>
+      <div class="gift"><div class="in">
+        <div class="face front"><div class="sym">🪽</div><div class="god">HERMES</div><div class="ar">هيرميس</div></div>
+        <div class="face back">أخبار حلوة توصلك<br>أسرع من اللازم 🪽</div>
+      </div></div>
+      <div class="gift"><div class="in">
+        <div class="face front"><div class="sym">💪</div><div class="god">HERACLES</div><div class="ar">هيركليز</div></div>
+        <div class="face back">قوة تعدّي بيها<br>أي تحدي… من غير ١٢ مهمة 😄</div>
+      </div></div>
+    </div>
+
+    <div class="sign" id="signEl"></div>
+    <button class="btn again" id="again">🎆 تاني!</button>
+  </div>
+</section>
+
+<script>
+/* ============ CONFIG — عدّل هنا ============ */
+const CONFIG = {
+  name: new URLSearchParams(location.search).get("name") || "منى",
+  nameEn: "MONA",
+  age: 19,
+  message:
+`عيد ميلاد سعيد، وأتمنالك سنة حلوة
+زي حلقة أنمي مستنياها من زمان ✨
+وأحلى صدفة إني عرفتك 🌸`,
+  sign: "— Ahmed Amin 🏛️"
+};
+/* =========================================== */
+
+const $ = s => document.querySelector(s);
+$("#nameEl").textContent = CONFIG.name;
+$("#signEl").textContent = CONFIG.sign;
+$("#nameEn").textContent = CONFIG.nameEn;
+
+/* ---------- canvases ---------- */
+const sky=$("#sky"),sctx=sky.getContext("2d"),petals=$("#petals"),pctx=petals.getContext("2d"),fx=$("#fx"),fctx=fx.getContext("2d");
+let W,H,stars=[],P=[],parts=[],shooting=[];
+function resize(){
+  const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  [sky,petals,fx].forEach(c=>{c.width=W*d;c.height=H*d;c.style.width=W+"px";c.style.height=H+"px";c.getContext("2d").setTransform(d,0,0,d,0,0)});
+  stars=Array.from({length:Math.floor(W*H/5500)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.3,t:Math.random()*6}));
+}
+addEventListener("resize",resize);resize();
+
+let petalBoost=0;
+const newPetal=top=>({x:Math.random()*W,y:top?-20:Math.random()*H,s:Math.random()*8+6,vx:Math.random()-.3,vy:Math.random()+.6,a:Math.random()*6,va:(Math.random()-.5)*.06,gold:Math.random()<.18});
+for(let i=0;i<30;i++)P.push(newPetal(false));
+function drawPetal(p){
+  pctx.save();pctx.translate(p.x,p.y);pctx.rotate(p.a);pctx.scale(1,Math.abs(Math.sin(p.a*1.5))*.6+.4);
+  pctx.fillStyle=p.gold?"#9fd18a":"#ffc1dc";pctx.beginPath();
+  if(p.gold){pctx.ellipse(0,0,p.s,p.s*.4,0,0,7);} // laurel leaf
+  else{pctx.moveTo(0,-p.s);pctx.bezierCurveTo(p.s,-p.s,p.s,p.s*.6,0,p.s);pctx.bezierCurveTo(-p.s,p.s*.6,-p.s,-p.s,0,-p.s);}
+  pctx.fill();pctx.restore();
+}
+
+const COLORS=["#f5c84c","#ffe7a0","#ff8fc2","#8af3ff","#ffffff","#b48cff"];
+function burst(x,y,n=80){
+  for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,sp=Math.random()*7+2;
+    parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2,life:90+Math.random()*40,c:COLORS[i%COLORS.length],s:Math.random()*5+3,r:Math.random()*6,rect:Math.random()<.6});}
+}
+function celebrate(){let k=0;const id=setInterval(()=>{burst(Math.random()*W,Math.random()*H*.5+40,70);if(++k>7)clearInterval(id)},350);petalBoost=120;
+  for(let i=0;i<4;i++)setTimeout(()=>shooting.push({x:Math.random()*W*.6+W*.4,y:Math.random()*H*.3,l:0}),i*500);}
+
+let tt=0;
+function loop(){
+  tt+=.016;sctx.clearRect(0,0,W,H);
+  for(const s of stars){sctx.globalAlpha=.4+.6*Math.abs(Math.sin(tt+s.t));sctx.fillStyle="#fff";sctx.beginPath();sctx.arc(s.x,s.y,s.r,0,7);sctx.fill();}
+  sctx.globalAlpha=1;
+  sctx.fillStyle="#fff6d5";sctx.shadowColor="#ffe9a8";sctx.shadowBlur=40;sctx.beginPath();sctx.arc(W*.85,H*.12,Math.min(W,H)*.055,0,7);sctx.fill();sctx.shadowBlur=0;
+  if(Math.random()<.003)shooting.push({x:Math.random()*W,y:Math.random()*H*.3,l:0});
+  for(let i=shooting.length-1;i>=0;i--){const s=shooting[i];s.l+=1;const x=s.x-s.l*9,y=s.y+s.l*4;
+    const g=sctx.createLinearGradient(x,y,x+90,y-40);g.addColorStop(0,"#fff");g.addColorStop(1,"#fff0");
+    sctx.strokeStyle=g;sctx.lineWidth=2;sctx.beginPath();sctx.moveTo(x,y);sctx.lineTo(x+90,y-40);sctx.stroke();if(s.l>60)shooting.splice(i,1);}
+
+  pctx.clearRect(0,0,W,H);
+  if(petalBoost>0){petalBoost--;if(P.length<160)P.push(newPetal(true));}
+  for(const p of P){p.x+=p.vx+Math.sin(tt+p.a)*.4;p.y+=p.vy;p.a+=p.va;if(p.y>H+20)Object.assign(p,newPetal(true));drawPetal(p);}
+  if(!petalBoost&&P.length>30)P.length=Math.max(30,P.length-1);
+
+  fctx.clearRect(0,0,W,H);
+  for(let i=parts.length-1;i>=0;i--){const q=parts[i];q.vy+=.12;q.vx*=.99;q.x+=q.vx;q.y+=q.vy;q.r+=.1;q.life--;
+    fctx.globalAlpha=Math.max(0,q.life/120);fctx.fillStyle=q.c;fctx.save();fctx.translate(q.x,q.y);fctx.rotate(q.r);
+    q.rect?fctx.fillRect(-q.s/2,-q.s/4,q.s,q.s/2):(fctx.beginPath(),fctx.arc(0,0,q.s/2,0,7),fctx.fill());fctx.restore();if(q.life<=0)parts.splice(i,1);}
+  fctx.globalAlpha=1;requestAnimationFrame(loop);
+}
+loop();
+
+/* ---------- sounds (generated, no files) ---------- */
+let ac;
+function beep(f=600,d=.12,type="triangle",v=.15){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(ac.destination);
+  g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d);}catch(e){}}
+function melody(){const n=[[392,.3],[392,.15],[440,.45],[392,.45],[523,.45],[494,.8],[392,.3],[392,.15],[440,.45],[392,.45],[587,.45],[523,.8]];
+  let t=0;n.forEach(([f,d])=>{setTimeout(()=>beep(f,d*.95,"sine",.12),t*1000);t+=d;});}
+
+
+/* ---------- gate riddles ---------- */
+const RIDDLES = [
+  { q:"وأنا لسه طفل في المهد، هيرا بعتتلي تعبانين يقتلوني…\nخنقتهم الاتنين بإيديا.\nأنا مين؟",
+    a:["هيركليز","هيراكليس","هرقل","هيركل","هركليز","هيرقل","هيركوليز","hercules","heracles","herakles"],
+    h:["بطل عمل ١٢ مهمة مستحيلة 💪","اسمه بيبدأ بـ «هـ»"] },
+  { q:"اتولدت من راس أبويا، طلعت لابسة الدرع كامل،\nوطيري المفضل البومة 🦉\nأنا مين؟",
+    a:["اثينا","اثينه","اثينى","athena","athene","pallas","بالاس"],
+    h:["إلهة الحكمة والحرب","مدينة في اليونان على اسمها"] },
+  { q:"أي حد يبص في عينيا… يتحوّل لحجر.\nوشعري مش شعر 🐍\nأنا مين؟",
+    a:["ميدوسا","ميدوزا","مادوسا","medusa","meduza"],
+    h:["واحدة من الجورجونات","«بيرسيوس» هو اللي هزمها"] },
+];
+const norm = t => t.toLowerCase().trim()
+  .replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")
+  .replace(/^ال/,"").replace(/[^\p{L}\p{N}]/gu,"");
+let step=0, wrong=0, hintN=0;
+function renderQ(){
+  $("#q").textContent = RIDDLES[step].q; $("#ans").value=""; $("#fb").textContent=""; wrong=0; hintN=0;
+  [...$("#steps").children].forEach((e,i)=>e.classList.toggle("on", i<step));
+}
+function check(){
+  const v = norm($("#ans").value); if(!v) return;
+  const r = RIDDLES[step];
+  if(r.a.some(x => norm(x)===v)){
+    beep(660,.1,"sine",.1); setTimeout(()=>beep(990,.15,"sine",.1),100);
+    const b=$("#ans").getBoundingClientRect(); burst(b.left+b.width/2,b.top,40);
+    step++;
+    if(step>=RIDDLES.length){
+      [...$("#steps").children].forEach(e=>e.classList.add("on"));
+      $("#fb").textContent="🔓 البوابة اتفتحت… أهلاً بيكي في الأوليمب!";
+      setTimeout(()=>{ $("#gate").classList.add("hidden"); $("#intro").classList.remove("hidden"); scrollTo(0,0); celebrate(); }, 1300);
+    } else { $("#fb").textContent="✅ صح! الاختبار اللي بعده…"; setTimeout(renderQ, 900); }
+  } else {
+    wrong++; beep(180,.2,"sawtooth",.06);
+    const box=$("#scrollBox"); box.classList.remove("shake"); void box.offsetWidth; box.classList.add("shake");
+    $("#fb").textContent = wrong>=5 ? "😅 ماشي… الإجابة: «"+r.a[0]+"»" : "❌ لأ… حاولي تاني"+(wrong>=2?" (جرّبي التلميح 💡)":"");
+  }
+}
+$("#checkBtn").onclick = check;
+$("#ans").addEventListener("keydown", e => { if(e.key==="Enter") check(); });
+$("#hintBtn").onclick = () => { const h=RIDDLES[step].h; $("#fb").textContent = "💡 "+h[Math.min(hintN++,h.length-1)]; };
+renderQ();
+/* ---------- flow ---------- */
+function show(id){const el=$(id);el.classList.remove("hidden");el.scrollIntoView({behavior:"smooth"});}
+$("#startBtn").onclick=e=>{beep(660,.1,"sine",.1);setTimeout(()=>beep(990,.15,"sine",.1),100);
+  const r=e.target.getBoundingClientRect();burst(r.left+r.width/2,r.top,40);show("#cake-sec");};
+
+const cWrap=$("#candles");
+for(const dg of String(CONFIG.age)){const c=document.createElement("div");c.className="candle num";c.dataset.d=dg;
+  c.innerHTML='<div class="flame"></div><div class="smoke"></div>';c.onclick=()=>blowOut(c);cWrap.appendChild(c);}
+let done=false;
+function blowOut(c){
+  if(c.classList.contains("out"))return;c.classList.add("out");beep(1200,.06,"sine",.05);
+  const r=c.getBoundingClientRect();burst(r.left+r.width/2,r.top-20,14);
+  if(!done&&[...cWrap.children].every(x=>x.classList.contains("out"))){done=true;stopMic();setTimeout(finale,700);}
+}
+
+let stream,raf;
+$("#micBtn").onclick=async()=>{
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:true});ac=ac||new(window.AudioContext||window.webkitAudioContext)();
+    const an=ac.createAnalyser();an.fftSize=512;ac.createMediaStreamSource(stream).connect(an);const data=new Uint8Array(an.fftSize);
+    $("#meter").classList.remove("hidden");$("#micNote").textContent="انفخي في المايك 💨";let strong=0;
+    const tick=()=>{an.getByteTimeDomainData(data);let sum=0;for(const v of data){const x=(v-128)/128;sum+=x*x;}const rms=Math.sqrt(sum/data.length);
+      $("#meter i").style.width=Math.min(100,rms*400)+"%";
+      if(rms>.12){strong++;if(strong%6===0){const lit=[...cWrap.children].filter(x=>!x.classList.contains("out"));if(lit.length)blowOut(lit[Math.floor(Math.random()*lit.length)]);}}
+      else strong=Math.max(0,strong-1);raf=requestAnimationFrame(tick);};
+    tick();
+  }catch(err){$("#micNote").textContent="المايك مش متاح هنا، دوسي على الشموع بإيدك 🙂";}
+};
+function stopMic(){cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());$("#meter").classList.add("hidden");}
+
+let typing;
+function typeText(){const el=$("#typed");el.textContent="";let i=0;clearInterval(typing);
+  typing=setInterval(()=>{el.textContent+=CONFIG.message[i++]||"";if(i>=CONFIG.message.length)clearInterval(typing);},50);}
+function finale(){celebrate();melody();show("#final");setTimeout(typeText,800);}
+$("#again").onclick=()=>{celebrate();melody();};
+
+document.querySelectorAll(".gift").forEach(g=>g.onclick=()=>{
+  g.classList.toggle("open");if(g.classList.contains("open")){beep(880,.12,"sine",.08);const r=g.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,24);}
+});
+addEventListener("pointerdown",e=>{if(e.target.closest("button,.candle,.gift,input"))return;burst(e.clientX,e.clientY,12);});
+</script>
+</body>
+</html>
