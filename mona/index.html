@@ -14,10 +14,13 @@
   *{margin:0;padding:0;box-sizing:border-box}
   body{
     font-family:"Cairo",sans-serif;color:#fff;overflow-x:hidden;min-height:100vh;
-    background:radial-gradient(ellipse at top,#3a1f6b 0%,var(--night) 55%,#0a0619 100%) fixed;
+    background:linear-gradient(180deg,#0c0724 0%,#1d1046 30%,#3e1f6e 55%,#8a3d8f 75%,#e0739e 90%,#ffb2a8 100%) fixed;
   }
   #sky,#petals,#fx{position:fixed;inset:0;pointer-events:none}
   #sky{z-index:0}#petals{z-index:1}#fx{z-index:50}
+  #scene{position:fixed;left:0;right:0;bottom:0;height:36vh;min-height:200px;z-index:0;pointer-events:none}
+  #scene svg{width:100%;height:100%;display:block}
+  .glow-temple{filter:drop-shadow(0 0 10px #f5c84c)}
   section{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 16px;text-align:center}
   .hidden{display:none!important}
   .en{font-family:"Cinzel",serif;direction:ltr;letter-spacing:4px}
@@ -111,6 +114,50 @@
 </head>
 <body>
 <canvas id="sky"></canvas>
+<div id="scene" aria-hidden="true">
+  <svg viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <linearGradient id="far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b2a7a"/><stop offset="1" stop-color="#2a1450"/></linearGradient>
+      <linearGradient id="mid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e1652"/><stop offset="1" stop-color="#170c33"/></linearGradient>
+      <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb2d0" stop-opacity="0"/><stop offset="1" stop-color="#ffb2d0" stop-opacity=".25"/></linearGradient>
+    </defs>
+    <!-- far range + Olympus -->
+    <path d="M0 300 L120 240 L230 270 L350 200 L470 240 L580 190 L690 215 L760 130 L820 66 L880 130 L960 200 L1090 210 L1200 250 L1200 400 L0 400Z" fill="url(#far)" opacity=".9"/>
+    <path d="M780 98 L820 66 L860 98 L845 94 L832 104 L820 92 L808 104 L795 94Z" fill="#f4e9ff" opacity=".7"/>
+    <!-- temple on the peak -->
+    <g class="glow-temple" transform="translate(820 64)" fill="#ffe7a0">
+      <polygon points="-26,-14 0,-26 26,-14"/><rect x="-24" y="-14" width="48" height="3"/>
+      <rect x="-21" y="-11" width="4" height="14"/><rect x="-11" y="-11" width="4" height="14"/><rect x="-1" y="-11" width="4" height="14"/><rect x="9" y="-11" width="4" height="14"/><rect x="17" y="-11" width="4" height="14"/>
+      <rect x="-26" y="3" width="52" height="3"/>
+    </g>
+    <rect x="0" y="200" width="1200" height="200" fill="url(#mist)"/>
+    <!-- near hills -->
+    <path d="M0 330 Q150 280 300 315 T600 300 T900 320 T1200 295 L1200 400 L0 400Z" fill="url(#mid)"/>
+    <!-- cypress trees -->
+    <g fill="#120828">
+      <path d="M250 320 q10 -70 14 -90 q4 20 14 90z"/><path d="M280 322 q8 -50 11 -64 q3 14 11 64z"/>
+      <path d="M900 318 q10 -75 14 -96 q4 21 14 96z"/><path d="M935 320 q7 -45 10 -58 q3 13 10 58z"/>
+    </g>
+    <!-- broken columns, left -->
+    <g fill="#0f0722">
+      <rect x="40" y="170" width="38" height="230"/><rect x="32" y="160" width="54" height="14"/><rect x="28" y="150" width="62" height="12"/>
+      <path d="M120 400 V250 l20 -12 l18 16 V400z"/><rect x="112" y="390" width="56" height="10"/>
+      <rect x="20" y="380" width="170" height="20"/>
+    </g>
+    <!-- broken columns, right -->
+    <g fill="#0f0722">
+      <rect x="1122" y="150" width="38" height="250"/><rect x="1114" y="140" width="54" height="14"/><rect x="1110" y="130" width="62" height="12"/>
+      <path d="M1040 400 V280 l16 10 l22 -14 V400z"/>
+      <rect x="1010" y="380" width="190" height="20"/>
+      <!-- fallen capital -->
+      <rect x="980" y="366" width="50" height="16" rx="3"/>
+    </g>
+    <g fill="none" stroke="#f5c84c" stroke-opacity=".35" stroke-width="1.5">
+      <line x1="48" y1="180" x2="48" y2="380"/><line x1="59" y1="180" x2="59" y2="380"/><line x1="70" y1="180" x2="70" y2="380"/>
+      <line x1="1130" y1="160" x2="1130" y2="380"/><line x1="1141" y1="160" x2="1141" y2="380"/><line x1="1152" y1="160" x2="1152" y2="380"/>
+    </g>
+  </svg>
+</div>
 <canvas id="petals"></canvas>
 <canvas id="fx"></canvas>
 
@@ -231,11 +278,12 @@ $("#nameEn").textContent = CONFIG.nameEn;
 
 /* ---------- canvases ---------- */
 const sky=$("#sky"),sctx=sky.getContext("2d"),petals=$("#petals"),pctx=petals.getContext("2d"),fx=$("#fx"),fctx=fx.getContext("2d");
-let W,H,stars=[],P=[],parts=[],shooting=[];
+let W,H,stars=[],P=[],parts=[],shooting=[],clouds=[];
 function resize(){
   const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
   [sky,petals,fx].forEach(c=>{c.width=W*d;c.height=H*d;c.style.width=W+"px";c.style.height=H+"px";c.getContext("2d").setTransform(d,0,0,d,0,0)});
-  stars=Array.from({length:Math.floor(W*H/5500)},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.4+.3,t:Math.random()*6}));
+  stars=Array.from({length:Math.floor(W*H/5500)},()=>({x:Math.random()*W,y:Math.random()*H*.7,r:Math.random()*1.4+.3,t:Math.random()*6}));
+  clouds=Array.from({length:5},(_,i)=>({x:Math.random()*W,y:H*(.22+i*.08),w:Math.max(120,W*.22)*(.7+Math.random()*.6),v:.08+Math.random()*.15,col:i%2?"rgba(255,180,220,.10)":"rgba(200,170,255,.09)"}));
 }
 addEventListener("resize",resize);resize();
 
@@ -263,7 +311,28 @@ function loop(){
   tt+=.016;sctx.clearRect(0,0,W,H);
   for(const s of stars){sctx.globalAlpha=.4+.6*Math.abs(Math.sin(tt+s.t));sctx.fillStyle="#fff";sctx.beginPath();sctx.arc(s.x,s.y,s.r,0,7);sctx.fill();}
   sctx.globalAlpha=1;
-  sctx.fillStyle="#fff6d5";sctx.shadowColor="#ffe9a8";sctx.shadowBlur=40;sctx.beginPath();sctx.arc(W*.85,H*.12,Math.min(W,H)*.055,0,7);sctx.fill();sctx.shadowBlur=0;
+  { // moon with anime halo
+    const mx=W*.82,my=H*.13,mr=Math.min(W,H)*.07;
+    const halo=sctx.createRadialGradient(mx,my,mr*.8,mx,my,mr*3.2);halo.addColorStop(0,"#ffe9c855");halo.addColorStop(1,"#ffe9c800");
+    sctx.fillStyle=halo;sctx.beginPath();sctx.arc(mx,my,mr*3.2,0,7);sctx.fill();
+    sctx.strokeStyle="#fff3";sctx.lineWidth=1;sctx.beginPath();sctx.arc(mx,my,mr*1.45+Math.sin(tt)*2,0,7);sctx.stroke();
+    sctx.fillStyle="#fff6dc";sctx.shadowColor="#ffe9a8";sctx.shadowBlur=40;sctx.beginPath();sctx.arc(mx,my,mr,0,7);sctx.fill();sctx.shadowBlur=0;
+    sctx.fillStyle="#f1dcb855";[[-.3,-.2,.18],[.25,.15,.14],[-.05,.35,.1]].forEach(([a,b,c])=>{sctx.beginPath();sctx.arc(mx+a*mr,my+b*mr,c*mr,0,7);sctx.fill();});
+  }
+  { // Hercules constellation
+    const S=Math.min(W,H)*.32,ox=W*.06,oy=H*.06;
+    const pt=[[.40,.40],[.62,.36],[.66,.58],[.42,.62],[.78,.18],[.92,.06],[.25,.26],[.12,.16],[.80,.76],[.78,.95],[.32,.82],[.20,.95]].map(([x,y])=>[ox+x*S,oy+y*S]);
+    const ln=[[0,1],[1,2],[2,3],[3,0],[1,4],[4,5],[0,6],[6,7],[2,8],[8,9],[3,10],[10,11]];
+    sctx.strokeStyle="rgba(245,200,76,.28)";sctx.lineWidth=1.2;sctx.beginPath();
+    ln.forEach(([a,b])=>{sctx.moveTo(...pt[a]);sctx.lineTo(...pt[b]);});sctx.stroke();
+    pt.forEach(([x,y],i)=>{const tw=.6+.4*Math.sin(tt*2+i);sctx.fillStyle=`rgba(255,240,200,${tw})`;sctx.shadowColor="#ffe7a0";sctx.shadowBlur=8;sctx.beginPath();sctx.arc(x,y,2.2,0,7);sctx.fill();});
+    sctx.shadowBlur=0;sctx.fillStyle="rgba(255,231,160,.45)";sctx.font="600 11px Cinzel, serif";sctx.fillText("HERCULES",ox+.36*S,oy+1.06*S);
+  }
+  // drifting anime clouds
+  for(const c of clouds){c.x+=c.v;if(c.x-c.w>W)c.x=-c.w*1.5;
+    sctx.fillStyle=c.col;sctx.beginPath();
+    [[0,0,.32],[.28,-.12,.3],[.55,0,.26],[.8,.05,.2],[.15,.12,.24],[.45,.14,.26]].forEach(([a,b,r])=>{sctx.moveTo(c.x+a*c.w+r*c.w,c.y+b*c.w);sctx.arc(c.x+a*c.w,c.y+b*c.w,r*c.w,0,7);});
+    sctx.fill();}
   if(Math.random()<.003)shooting.push({x:Math.random()*W,y:Math.random()*H*.3,l:0});
   for(let i=shooting.length-1;i>=0;i--){const s=shooting[i];s.l+=1;const x=s.x-s.l*9,y=s.y+s.l*4;
     const g=sctx.createLinearGradient(x,y,x+90,y-40);g.addColorStop(0,"#fff");g.addColorStop(1,"#fff0");
