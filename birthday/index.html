@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>الحلقة الأولى: الفيشة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#1b1035; --night2:#2a1650; --pink:#ff7eb6; --pink2:#ffb3d1;
+    --yellow:#ffe066; --cyan:#7ef9ff; --ink:#1a1a1a; --paper:#fffdf7;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:"Cairo",sans-serif; color:#fff; overflow-x:hidden;
+    background:radial-gradient(ellipse at top,#3b1d6e 0%,var(--night) 55%,#0d0820 100%) fixed;
+    min-height:100vh;
+  }
+  #sky,#petals,#fx{position:fixed;inset:0;pointer-events:none}
+  #sky{z-index:0} #petals{z-index:1} #fx{z-index:50}
+  section{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 16px}
+  h1,h2,.title{font-family:"Baloo Bhaijaan 2",sans-serif}
+  .hidden{display:none!important}
+
+  /* ===== Title card ===== */
+  #intro .ep{font-size:14px;letter-spacing:6px;color:var(--cyan);opacity:.9;margin-bottom:8px}
+  #intro .jp{font-size:clamp(28px,7vw,54px);color:var(--pink2);text-shadow:0 0 18px var(--pink);font-weight:800;direction:ltr}
+  #intro h1{font-size:clamp(34px,8vw,72px);line-height:1.15;text-align:center;margin:10px 0 18px;
+    background:linear-gradient(90deg,var(--yellow),var(--pink),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 4px 0 rgba(0,0,0,.35))}
+  .warn{max-width:460px;text-align:center;background:rgba(255,255,255,.07);border:2px dashed var(--yellow);border-radius:16px;padding:14px 18px;font-size:16px;line-height:1.8;margin-bottom:24px}
+  .btn{font-family:"Baloo Bhaijaan 2";font-size:22px;font-weight:800;border:3px solid var(--ink);background:var(--yellow);color:var(--ink);
+    padding:10px 34px;border-radius:999px;cursor:pointer;box-shadow:0 6px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+  .btn:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+  .btn.pink{background:var(--pink)}
+  .scroll-hint{margin-top:28px;opacity:.7;animation:bob 1.6s infinite}
+  @keyframes bob{50%{transform:translateY(8px)}}
+
+  /* ===== Manga story ===== */
+  #story h2{font-size:clamp(28px,6vw,44px);margin-bottom:26px;text-align:center}
+  .manga{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:760px;width:100%;
+    background:var(--ink);padding:12px;border-radius:6px;transform:rotate(-.6deg);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  .panel{position:relative;background:var(--paper);color:var(--ink);min-height:230px;overflow:hidden;border:3px solid var(--ink);
+    opacity:0;transform:scale(.85) rotate(2deg);transition:opacity .6s,transform .6s cubic-bezier(.2,1.6,.4,1)}
+  .panel.show{opacity:1;transform:none}
+  .panel.wide{grid-column:span 2}
+  .p3{min-height:300px}
+  .panel::before{content:"";position:absolute;inset:0;
+    background-image:radial-gradient(#0002 1.2px,transparent 1.3px);background-size:9px 9px;pointer-events:none}
+  .panel .cap{position:absolute;top:0;right:0;background:var(--ink);color:var(--paper);font-size:13px;padding:4px 10px;font-weight:600;z-index:3}
+  .bubble{position:absolute;background:#fff;border:3px solid var(--ink);border-radius:50%/45%;padding:12px 16px;font-weight:800;font-size:15px;line-height:1.5;text-align:center;z-index:3;max-width:62%}
+  .bubble::after{content:"";position:absolute;bottom:-14px;left:30%;border:10px solid transparent;border-top-color:var(--ink)}
+  .bubble.think{border-style:dashed}
+  .sfx{position:absolute;font-family:"Baloo Bhaijaan 2";font-weight:800;color:var(--yellow);-webkit-text-stroke:2px var(--ink);z-index:4;direction:ltr}
+  .speed{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 55%,#0000 0 4deg,#0003 4deg 5deg);z-index:1}
+  .panel svg{position:absolute;z-index:2}
+  .p1 .sfx{font-size:56px;top:28%;left:8%;transform:rotate(-12deg);animation:shake .25s infinite}
+  @keyframes shake{25%{transform:rotate(-12deg) translate(2px,-2px)}75%{transform:rotate(-12deg) translate(-2px,2px)}}
+  .sweat{animation:drip 1.2s infinite}
+  @keyframes drip{0%{transform:translateY(0);opacity:1}100%{transform:translateY(14px);opacity:0}}
+  .spark{animation:sparkle .5s infinite alternate}
+  @keyframes sparkle{from{opacity:.3;transform:scale(.8)}to{opacity:1;transform:scale(1.15)}}
+  .narr{position:absolute;bottom:10px;left:10px;right:10px;background:var(--yellow);border:2px solid var(--ink);padding:6px 10px;font-size:14px;font-weight:700;z-index:3}
+
+  /* ===== Cake ===== */
+  #cake-sec h2{font-size:clamp(26px,6vw,42px);text-align:center;margin-bottom:6px}
+  #cake-sec .sub{opacity:.85;margin-bottom:24px;text-align:center;line-height:1.8}
+  .cake-wrap{position:relative;width:300px;height:330px;max-width:90vw}
+  .cake{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:280px}
+  .plate{width:300px;height:22px;background:#e9e3ff;border-radius:50%;margin:0 auto;box-shadow:0 8px 0 #b9a9ef}
+  .layer{margin:0 auto;border-radius:18px 18px 10px 10px;position:relative}
+  .l1{width:260px;height:90px;background:linear-gradient(#ffb3d1,#ff8fbf)}
+  .l2{width:200px;height:70px;background:linear-gradient(#fff2a8,#ffd84d);margin-bottom:-6px}
+  .drip{position:absolute;top:0;left:0;right:0;height:26px;border-radius:18px 18px 0 0;
+    background:radial-gradient(circle at 10px 22px,#fff 9px,transparent 10px) 0 0/24px 30px repeat-x,linear-gradient(#fff 14px,transparent 14px)}
+  .berry{position:absolute;width:16px;height:16px;border-radius:50%;background:#ff3b6b;box-shadow:inset -3px -3px 0 #c4204a}
+  .candles{position:absolute;bottom:182px;left:50%;transform:translateX(-50%);display:flex;gap:16px;z-index:5}
+  .candle{width:14px;height:56px;border-radius:4px;cursor:pointer;position:relative;
+    background:repeating-linear-gradient(45deg,#7ef9ff 0 6px,#fff 6px 12px);border:2px solid #0003}
+  .candle:nth-child(even){background:repeating-linear-gradient(45deg,#ff7eb6 0 6px,#fff 6px 12px)}
+  .flame{position:absolute;top:-30px;left:50%;width:16px;height:26px;margin-left:-8px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+    background:radial-gradient(circle at 50% 70%,#fff 0 20%,#ffe066 35%,#ff9a3c 70%,transparent 72%);
+    filter:drop-shadow(0 0 10px #ffb84d);animation:flick .15s infinite alternate;transform-origin:50% 100%}
+  @keyframes flick{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.08,.95) rotate(3deg)}}
+  .candle.out .flame{animation:none;opacity:0;transition:opacity .3s}
+  .smoke{position:absolute;top:-30px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#ccc8;opacity:0}
+  .candle.out .smoke{animation:smoke 1.4s ease-out}
+  @keyframes smoke{0%{opacity:.8;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-60px) scale(3)}}
+  .cake-actions{margin-top:28px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .tiny{font-size:13px;opacity:.6;margin-top:10px;text-align:center}
+  .mic-meter{width:200px;height:8px;background:#fff2;border-radius:9px;overflow:hidden;margin-top:12px}
+  .mic-meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--pink));transition:width .08s}
+
+  /* ===== Final ===== */
+  #final .card{max-width:560px;width:100%;background:rgba(255,255,255,.08);backdrop-filter:blur(6px);border:2px solid #fff3;border-radius:24px;padding:28px 22px;text-align:center;
+    box-shadow:0 0 60px #ff7eb655}
+  #final h2{font-size:clamp(30px,7vw,52px);line-height:1.2;color:var(--yellow);text-shadow:0 0 20px #ff7eb6}
+  #final .name{color:var(--pink2)}
+  #typed{min-height:220px;font-size:18px;line-height:2;margin-top:16px;white-space:pre-line}
+  #typed::after{content:"▌";animation:blink 1s infinite;color:var(--pink)}
+  @keyframes blink{50%{opacity:0}}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px;text-align:right}
+  .stat{background:#0003;border-radius:12px;padding:10px 12px;font-size:14px}
+  .stat b{display:block;color:var(--cyan);font-size:13px;margin-bottom:4px}
+  .bar{height:8px;background:#fff2;border-radius:9px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--yellow),var(--pink));transition:width 1.6s ease}
+  .sign{margin-top:22px;opacity:.85;font-size:15px}
+  .to-be{margin-top:18px;font-family:"Baloo Bhaijaan 2";font-size:20px;color:var(--cyan);letter-spacing:1px}
+  @media (max-width:520px){
+    .manga{grid-template-columns:1fr}
+    .panel.wide{grid-column:span 1}
+    .bubble{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<canvas id="petals"></canvas>
+<canvas id="fx"></canvas>
+
+<!-- ================= INTRO ================= -->
+<section id="intro">
+  <div class="ep">EPISODE 01</div>
+  <div class="jp">誕生日おめでとう</div>
+  <h1>الحلقة الأولى:<br>الفيشة اللي فرقعت ⚡</h1>
+  <div class="warn">
+    ⚠️ تنبيه قبل المشاهدة:<br>
+    الحلقة دي متأخرة شوية عن موعد عرضها (شهر ١٠)…<br>
+    بس ده لأن المؤلف لسه متعرّف على البطلة من أسبوع 😅
+  </div>
+  <button class="btn" id="startBtn">ابدئي الحلقة ▶</button>
+</section>
+
+<!-- ================= STORY ================= -->
+<section id="story" class="hidden">
+  <h2>📖 ملخص الحلقة</h2>
+  <div class="manga">
+
+    <div class="panel p1">
+      <div class="cap">في يوم عادي جداً…</div>
+      <div class="speed"></div>
+      <svg viewBox="0 0 200 200" style="width:62%;left:20%;top:14%">
+        <!-- wall socket -->
+        <rect x="55" y="40" width="90" height="120" rx="14" fill="#f2f2f2" stroke="#1a1a1a" stroke-width="5"/>
+        <circle cx="85" cy="100" r="9" fill="#1a1a1a"/><circle cx="115" cy="100" r="9" fill="#1a1a1a"/>
+        <g class="spark" fill="#ffe066" stroke="#1a1a1a" stroke-width="3">
+          <polygon points="100,70 108,92 130,84 112,100 132,118 108,110 100,132 92,110 68,118 88,100 70,84 92,92"/>
+        </g>
+      </svg>
+      <div class="sfx">BZZT!!</div>
+      <div class="narr">💥 فيشة اللاب توب بتاعتها… فرقعت.</div>
+    </div>
+
+    <div class="panel p2">
+      <div class="cap">بعدها بثواني</div>
+      <div class="bubble" style="top:22%;left:8%">ممكن أجرّب الشاحن<br>في الفيشة بتاعتك؟ 🥺</div>
+      <svg viewBox="0 0 200 200" style="width:42%;right:6%;bottom:16%">
+        <!-- simple charger -->
+        <rect x="60" y="80" width="80" height="60" rx="12" fill="#fff" stroke="#1a1a1a" stroke-width="5"/>
+        <rect x="80" y="55" width="8" height="28" fill="#1a1a1a"/><rect x="112" y="55" width="8" height="28" fill="#1a1a1a"/>
+        <path d="M100 140 C100 170 140 170 150 190" fill="none" stroke="#1a1a1a" stroke-width="5"/>
+      </svg>
+      <div class="narr">طلب بسيط… قرار مصيري.</div>
+    </div>
+
+    <div class="panel p3 wide">
+      <div class="cap">في نفس اللحظة، جوّا دماغي:</div>
+      <div class="speed" style="background:repeating-linear-gradient(90deg,#0000 0 14px,#0002 14px 16px)"></div>
+      <div class="bubble think" style="top:44px;right:5%;max-width:52%">لو الفيشة دي فرقعت كمان…<br>هبقى مشهور في المكان كله 😰</div>
+      <svg viewBox="0 0 120 120" style="width:110px;left:8%;top:16%">
+        <!-- chibi-ish nervous face (original) -->
+        <circle cx="60" cy="62" r="44" fill="#ffe0c7" stroke="#1a1a1a" stroke-width="4"/>
+        <path d="M20 50 Q30 10 60 16 Q95 12 102 52 Q85 34 60 40 Q36 34 20 50Z" fill="#1a1a1a"/>
+        <ellipse cx="44" cy="66" rx="6" ry="9" fill="#1a1a1a"/><ellipse cx="76" cy="66" rx="6" ry="9" fill="#1a1a1a"/>
+        <circle cx="46" cy="62" r="2" fill="#fff"/><circle cx="78" cy="62" r="2" fill="#fff"/>
+        <path d="M48 88 q12 -8 24 0" fill="none" stroke="#1a1a1a" stroke-width="4" stroke-linecap="round"/>
+        <path class="sweat" d="M98 40 q8 12 0 18 q-8 -6 0 -18z" fill="#7ef9ff" stroke="#1a1a1a" stroke-width="2"/>
+      </svg>
+      <div class="sfx" style="font-size:26px;top:150px;left:6%;transform:rotate(-8deg);font-family:sans-serif">ドキドキ</div>
+      <div class="narr">وبكل شجاعة (ورُعب)… جرّبت. ✅ والحمد لله محدش فرقع.</div>
+    </div>
+
+    <div class="panel p4 wide">
+      <div class="cap">وبعدين…</div>
+      <div class="bubble" style="top:14%;right:8%;max-width:40%">إنتي بتتفرجي أنمي؟!</div>
+      <div class="bubble" style="top:42%;left:8%;max-width:40%">إنت كمان؟!! ✨</div>
+      <div class="sfx" style="font-size:40px;top:40%;right:44%;color:#ff7eb6">!!</div>
+      <div class="narr">ومن فيشة فرقعت… بدأت حكاية لطيفة 🌸</div>
+    </div>
+
+  </div>
+  <button class="btn pink" id="toCake" style="margin-top:34px">الحلقة لسه مخلصتش ↓</button>
+</section>
+
+<!-- ================= CAKE ================= -->
+<section id="cake-sec" class="hidden">
+  <h2>🎂 عيد ميلاد متأخر… بس من القلب</h2>
+  <p class="sub">اتمني أمنية،<br>وبعدين اطفي الشموع (دوسي عليهم… أو انفخي في المايك 🎤)</p>
+  <div class="cake-wrap">
+    <div class="candles" id="candles"></div>
+    <div class="cake">
+      <div class="layer l2"><div class="drip"></div></div>
+      <div class="layer l1"><div class="drip"></div>
+        <span class="berry" style="top:40px;left:30px"></span><span class="berry" style="top:52px;left:120px"></span><span class="berry" style="top:38px;left:205px"></span>
+      </div>
+      <div class="plate"></div>
+    </div>
+  </div>
+  <div class="cake-actions">
+    <button class="btn" id="micBtn">🎤 انفخي بجد</button>
+  </div>
+  <div class="mic-meter hidden" id="meter"><i></i></div>
+  <p class="tiny" id="micNote">المايك اختياري، مش بيتسجل ولا بيتبعت لأي حتة.</p>
+</section>
+
+<!-- ================= FINAL ================= -->
+<section id="final" class="hidden">
+  <div class="card">
+    <h2>كل سنة وإنتي طيبة<br><span class="name" id="nameEl"></span> 🌸</h2>
+    <div id="typed"></div>
+    <div class="stats" id="stats">
+      <div class="stat"><b>⚡ نوع الصدفة</b>فيشة فرقعت (نادرة جداً)<div class="bar"><i data-w="100%"></i></div></div>
+      <div class="stat"><b>🎌 توافق الأنمي</b>عالي بشكل مريب<div class="bar"><i data-w="92%"></i></div></div>
+      <div class="stat"><b>😰 رعب المؤلف وقتها</b>ماكس<div class="bar"><i data-w="97%"></i></div></div>
+      <div class="stat"><b>🔌 حالة الشاحن</b>شغّال ✅<div class="bar"><i data-w="100%"></i></div></div>
+    </div>
+    <div class="to-be">To be continued… ➜</div>
+    <div class="sign">— من صاحب الفيشة اللي مفرقعتش 🔌</div>
+    <button class="btn" id="again" style="margin-top:20px;font-size:18px">🎆 تاني!</button>
+  </div>
+</section>
+
+<script>
+/* ============ CONFIG — غيّر هنا ============ */
+const CONFIG = {
+  name: new URLSearchParams(location.search).get("name") || "يا صاحبة الفيشة", // اكتب اسمها هنا، أو ضيف ?name=الاسم في اللينك
+  candles: 5,
+  message:
+`أنا عارف إني لحقت عيد ميلادك متأخر،
+بس بصراحة أنا مكنتش أعرفك أصلاً 😅
+
+ساعات أحلى الحاجات بتيجي من غير ميعاد…
+زي فيشة تفرقع، وشاحن محتاج يتجرّب،
+وكلام بسيط يطلع منه إن في حد بيحب نفس الحاجات.
+
+فأحب أقولك إن دي كانت أحلى صدفة ✨
+وأتمنالك سنة حلوة زي أوبنينج أنمي بتحبيه
+— كله ألوان، ومفيهوش ولا فيشة بتفرقع ⚡🌸`
+};
+/* =========================================== */
+
+const $ = s => document.querySelector(s);
+document.getElementById("nameEl").textContent = CONFIG.name;
+
+/* ---------- starry sky ---------- */
+const sky = $("#sky"), sctx = sky.getContext("2d");
+const petals = $("#petals"), pctx = petals.getContext("2d");
+const fx = $("#fx"), fctx = fx.getContext("2d");
+let W, H, stars = [], P = [], parts = [];
+function resize(){
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  [sky, petals, fx].forEach(c => { c.width = W*d; c.height = H*d; c.style.width = W+"px"; c.style.height = H+"px"; c.getContext("2d").setTransform(d,0,0,d,0,0); });
+  stars = Array.from({length: Math.floor(W*H/6000)}, () => ({x:Math.random()*W, y:Math.random()*H, r:Math.random()*1.4+.3, t:Math.random()*6}));
+}
+addEventListener("resize", resize); resize();
+
+/* ---------- sakura petals ---------- */
+let petalBoost = 0;
+function newPetal(top){ return {x:Math.random()*W, y: top ? -20 : Math.random()*H, s:Math.random()*8+6, vx:Math.random()*1-.3, vy:Math.random()*1+.6, a:Math.random()*6, va:(Math.random()-.5)*.06}; }
+for(let i=0;i<35;i++) P.push(newPetal(false));
+function drawPetal(p){
+  pctx.save(); pctx.translate(p.x,p.y); pctx.rotate(p.a);
+  pctx.scale(1, Math.abs(Math.sin(p.a*1.5))*.6+.4);
+  pctx.fillStyle = "#ffc1dc"; pctx.beginPath();
+  pctx.moveTo(0,-p.s); pctx.bezierCurveTo(p.s,-p.s, p.s,p.s*.6, 0,p.s);
+  pctx.bezierCurveTo(-p.s,p.s*.6, -p.s,-p.s, 0,-p.s); pctx.fill();
+  pctx.fillStyle="#ff8fbf"; pctx.beginPath(); pctx.arc(0,-p.s*.7,p.s*.18,0,7); pctx.fill();
+  pctx.restore();
+}
+
+/* ---------- confetti / fireworks ---------- */
+const COLORS = ["#ffe066","#ff7eb6","#7ef9ff","#b48cff","#ffffff","#ff9a3c"];
+function burst(x,y,n=80){
+  for(let i=0;i<n;i++){
+    const a = Math.random()*Math.PI*2, sp = Math.random()*7+2;
+    parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2,life:90+Math.random()*40,c:COLORS[i%COLORS.length],s:Math.random()*5+3,r:Math.random()*6,rect:Math.random()<.6});
+  }
+}
+function celebrate(){
+  let k = 0;
+  const id = setInterval(() => { burst(Math.random()*W, Math.random()*H*.5+40, 70); if(++k>7) clearInterval(id); }, 350);
+  petalBoost = 120;
+}
+
+let tt = 0;
+function loop(){
+  tt += .016;
+  sctx.clearRect(0,0,W,H);
+  for(const s of stars){ sctx.globalAlpha = .4+.6*Math.abs(Math.sin(tt+s.t)); sctx.fillStyle="#fff"; sctx.beginPath(); sctx.arc(s.x,s.y,s.r,0,7); sctx.fill(); }
+  sctx.globalAlpha = 1;
+  // moon
+  sctx.fillStyle="#fff6d5"; sctx.shadowColor="#ffe9a8"; sctx.shadowBlur=40; sctx.beginPath(); sctx.arc(W*.15, H*.14, Math.min(W,H)*.06, 0, 7); sctx.fill(); sctx.shadowBlur=0;
+
+  pctx.clearRect(0,0,W,H);
+  if(petalBoost>0){ petalBoost--; if(P.length<160) P.push(newPetal(true)); }
+  for(const p of P){
+    p.x += p.vx + Math.sin(tt+p.a)*.4; p.y += p.vy; p.a += p.va;
+    if(p.y > H+20){ Object.assign(p, newPetal(true)); }
+    drawPetal(p);
+  }
+  if(!petalBoost && P.length>35) P.length = Math.max(35, P.length-1);
+
+  fctx.clearRect(0,0,W,H);
+  for(let i=parts.length-1;i>=0;i--){
+    const q = parts[i]; q.vy += .12; q.vx *= .99; q.x += q.vx; q.y += q.vy; q.r += .1; q.life--;
+    fctx.globalAlpha = Math.max(0, q.life/120); fctx.fillStyle = q.c;
+    fctx.save(); fctx.translate(q.x,q.y); fctx.rotate(q.r);
+    q.rect ? fctx.fillRect(-q.s/2,-q.s/4,q.s,q.s/2) : (fctx.beginPath(), fctx.arc(0,0,q.s/2,0,7), fctx.fill());
+    fctx.restore();
+    if(q.life<=0) parts.splice(i,1);
+  }
+  fctx.globalAlpha = 1;
+  requestAnimationFrame(loop);
+}
+loop();
+
+/* ---------- tiny sound fx (no files) ---------- */
+let ac;
+function beep(freq=600, dur=.12, type="triangle", vol=.15){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = freq; g.gain.value = vol;
+    o.connect(g); g.connect(ac.destination);
+    g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime+dur);
+    o.start(); o.stop(ac.currentTime+dur);
+  }catch(e){}
+}
+function melody(){
+  // Happy-birthday-ish public domain tune
+  const n = [[392,.3],[392,.15],[440,.45],[392,.45],[523,.45],[494,.8],[392,.3],[392,.15],[440,.45],[392,.45],[587,.45],[523,.8]];
+  let t = 0; n.forEach(([f,d]) => { setTimeout(() => beep(f, d*.95, "sine", .12), t*1000); t += d; });
+}
+
+/* ---------- flow ---------- */
+function show(id){ const el = $(id); el.classList.remove("hidden"); el.scrollIntoView({behavior:"smooth"}); }
+
+$("#startBtn").onclick = e => {
+  beep(880,.08,"square",.08); beep(220,.25,"sawtooth",.06);
+  const r = e.target.getBoundingClientRect(); burst(r.left+r.width/2, r.top, 40);
+  show("#story");
+  const panels = [...document.querySelectorAll(".panel")];
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    if(en.isIntersecting){
+      const i = panels.indexOf(en.target);
+      setTimeout(() => { en.target.classList.add("show"); beep(300+i*120,.1,"square",.05); }, 150);
+      io.unobserve(en.target);
+    }
+  }), {threshold:.35});
+  panels.forEach(p => io.observe(p));
+};
+
+$("#toCake").onclick = () => show("#cake-sec");
+
+/* candles */
+const cWrap = $("#candles");
+for(let i=0;i<CONFIG.candles;i++){
+  const c = document.createElement("div"); c.className = "candle";
+  c.innerHTML = '<div class="flame"></div><div class="smoke"></div>';
+  c.onclick = () => blowOut(c);
+  cWrap.appendChild(c);
+}
+let done = false;
+function blowOut(c){
+  if(c.classList.contains("out")) return;
+  c.classList.add("out"); beep(1200,.06,"sine",.05);
+  const r = c.getBoundingClientRect(); burst(r.left+r.width/2, r.top-20, 14);
+  if(!done && [...cWrap.children].every(x => x.classList.contains("out"))){
+    done = true; stopMic();
+    setTimeout(finale, 700);
+  }
+}
+
+/* microphone blow detection */
+let stream, raf;
+$("#micBtn").onclick = async () => {
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    const src = ac.createMediaStreamSource(stream), an = ac.createAnalyser();
+    an.fftSize = 512; src.connect(an);
+    const data = new Uint8Array(an.fftSize);
+    $("#meter").classList.remove("hidden"); $("#micNote").textContent = "انفخي في المايك 💨";
+    let strong = 0;
+    const tick = () => {
+      an.getByteTimeDomainData(data);
+      let sum = 0; for(const v of data){ const x=(v-128)/128; sum += x*x; }
+      const rms = Math.sqrt(sum/data.length);
+      $("#meter i").style.width = Math.min(100, rms*400) + "%";
+      if(rms > .12){ strong++; if(strong % 6 === 0){ const lit = [...cWrap.children].filter(x=>!x.classList.contains("out")); if(lit.length) blowOut(lit[Math.floor(Math.random()*lit.length)]); } }
+      else strong = Math.max(0, strong-1);
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }catch(err){
+    $("#micNote").textContent = "المايك مش متاح هنا، دوسي على الشموع بإيدك 🙂";
+  }
+};
+function stopMic(){ cancelAnimationFrame(raf); if(stream) stream.getTracks().forEach(t=>t.stop()); $("#meter").classList.add("hidden"); }
+
+/* finale */
+let typing;
+function typeText(){
+  const el = $("#typed"); el.textContent = ""; let i = 0; clearInterval(typing);
+  typing = setInterval(() => { el.textContent += CONFIG.message[i++] || ""; if(i >= CONFIG.message.length) clearInterval(typing); }, 45);
+}
+function finale(){
+  celebrate(); melody();
+  show("#final");
+  setTimeout(typeText, 800);
+  setTimeout(() => document.querySelectorAll(".bar i").forEach(b => b.style.width = b.dataset.w), 1200);
+}
+$("#again").onclick = () => { celebrate(); melody(); };
+
+/* tap anywhere = small sparkle */
+addEventListener("pointerdown", e => { if(e.target.closest("button,.candle")) return; burst(e.clientX, e.clientY, 12); });
+</script>
+</body>
+</html>
