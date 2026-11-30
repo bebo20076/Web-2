@@ -92,6 +92,21 @@
   .front .ar{font-size:12px;opacity:.7}
   .back{background:linear-gradient(160deg,var(--marble),#fff);color:var(--ink);transform:rotateY(180deg);border:2px solid var(--gold);font-weight:700;font-size:14px;line-height:1.7}
   .sign{margin-top:22px;opacity:.8;font-size:15px}
+  /* ===== goblet ===== */
+  .goblet-box{margin-top:26px;padding-top:18px;border-top:1px dashed #f5c84c55}
+  .goblet-box .t{font-size:15px;opacity:.85;margin-bottom:6px}
+  .goblet{position:relative;width:150px;height:190px;margin:60px auto 0;cursor:pointer}
+  .goblet svg{position:absolute;bottom:0;left:0;width:150px}
+  .gflame{position:absolute;left:50%;top:6px;width:70px;height:90px;margin-left:-35px;border-radius:50% 50% 45% 45%/60% 60% 40% 40%;
+    background:radial-gradient(circle at 50% 75%,#fff 0 12%,#9ff3ff 30%,#3fa9ff 60%,#3fa9ff00 72%);filter:drop-shadow(0 0 18px #3fa9ff);
+    animation:gfl .18s infinite alternate;transform-origin:50% 100%}
+  @keyframes gfl{from{transform:scale(1,1) rotate(-2deg)}to{transform:scale(1.06,.94) rotate(2deg)}}
+  .goblet.fired .gflame{background:radial-gradient(circle at 50% 75%,#fff 0 12%,#ffd27a 30%,#ff4d3a 60%,#ff4d3a00 72%);filter:drop-shadow(0 0 22px #ff4d3a)}
+  .parch{position:absolute;left:50%;top:40px;width:120px;margin-left:-60px;padding:10px 8px;background:linear-gradient(#f6e7c1,#e6cf98);color:#4a2d12;
+    font-family:"Cinzel",serif;font-weight:800;font-size:20px;letter-spacing:2px;border-radius:4px;box-shadow:0 6px 16px #0006;opacity:0;transform:translateY(40px) scale(.4) rotate(0);pointer-events:none}
+  .goblet.fired .parch{animation:fly 1.6s cubic-bezier(.2,.9,.3,1) forwards}
+  @keyframes fly{0%{opacity:0;transform:translateY(40px) scale(.4)}35%{opacity:1;transform:translateY(-120px) scale(1) rotate(-14deg)}100%{opacity:1;transform:translateY(-70px) scale(1) rotate(-4deg)}}
+  #gobletMsg{min-height:30px;margin-top:10px;font-weight:700;color:var(--gold2);line-height:1.7}
   .again{margin-top:18px;font-size:18px}
 
   /* ===== gate (riddles) ===== */
@@ -252,6 +267,22 @@
       </div></div>
     </div>
 
+    <div class="goblet-box">
+      <div class="t">🔥 كأس النار هيختار بطل/ة السنة دي… دوسي عليه</div>
+      <div class="goblet" id="goblet">
+        <div class="parch" id="parch"></div>
+        <div class="gflame"></div>
+        <svg viewBox="0 0 150 120" aria-hidden="true">
+          <defs><linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#5a3a1e"/><stop offset=".5" stop-color="#8a5c30"/><stop offset="1" stop-color="#4a2e16"/></linearGradient></defs>
+          <path d="M20 8 H130 Q126 50 92 62 V88 H58 V62 Q24 50 20 8Z" fill="url(#wood)" stroke="#2e1b0b" stroke-width="3"/>
+          <path d="M28 14 H122" stroke="#c9a23a" stroke-width="3"/>
+          <circle cx="45" cy="30" r="3" fill="#c9a23a"/><circle cx="75" cy="36" r="3" fill="#c9a23a"/><circle cx="105" cy="30" r="3" fill="#c9a23a"/>
+          <rect x="40" y="88" width="70" height="12" rx="3" fill="url(#wood)" stroke="#2e1b0b" stroke-width="3"/>
+          <rect x="28" y="100" width="94" height="14" rx="4" fill="url(#wood)" stroke="#2e1b0b" stroke-width="3"/>
+        </svg>
+      </div>
+      <div id="gobletMsg"></div>
+    </div>
     <div class="sign" id="signEl"></div>
     <button class="btn again" id="again">🎆 تاني!</button>
   </div>
@@ -436,11 +467,18 @@ function typeText(){const el=$("#typed");el.textContent="";let i=0;clearInterval
   typing=setInterval(()=>{el.textContent+=CONFIG.message[i++]||"";if(i>=CONFIG.message.length)clearInterval(typing);},50);}
 function finale(){celebrate();melody();show("#final");setTimeout(typeText,800);}
 $("#again").onclick=()=>{celebrate();melody();};
+$("#parch").textContent = CONFIG.nameEn;
+$("#goblet").onclick=()=>{
+  const g=$("#goblet"); if(g.classList.contains("fired")) return;
+  g.classList.add("fired"); beep(140,.35,"sawtooth",.07); setTimeout(()=>beep(523,.2,"sine",.1),500); setTimeout(()=>beep(784,.3,"sine",.1),700);
+  const r=g.getBoundingClientRect(); setTimeout(()=>burst(r.left+r.width/2,r.top+20,60),450);
+  setTimeout(()=>{ $("#gobletMsg").textContent="الكأس اختار «"+CONFIG.name+"» 🏆 بطلة السنة دي من غير أي مسابقة 😄"; },1300);
+};
 
 document.querySelectorAll(".gift").forEach(g=>g.onclick=()=>{
   g.classList.toggle("open");if(g.classList.contains("open")){beep(880,.12,"sine",.08);const r=g.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,24);}
 });
-addEventListener("pointerdown",e=>{if(e.target.closest("button,.candle,.gift,input"))return;burst(e.clientX,e.clientY,12);});
+addEventListener("pointerdown",e=>{if(e.target.closest("button,.candle,.gift,input,.goblet"))return;burst(e.clientX,e.clientY,12);});
 </script>
 </body>
 </html>
