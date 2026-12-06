@@ -5,6 +5,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net"
@@ -14,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -141,7 +143,7 @@ func (a *App) connectDevices() {
 				} else {
 					a.mouse = m
 					a.setStatus("mouse", "متصل: "+info.Product)
-					a.logf("mouse connected: %s", info.Product)
+					a.logf("mouse connected: %s (lighting zones: %d, led feature %d)", info.Product, m.Zones, m.led)
 				}
 			}
 		} else {
@@ -203,7 +205,8 @@ func (a *App) run() {
 	tick := time.NewTicker(33 * time.Millisecond)
 	defer tick.Stop()
 	last := time.Now()
-	var lastConnect, lastReload, lastKB, lastMS time.Time
+	var lastConnect, lastReload, lastKB, lastMS, lastMouseErr time.Time
+	var mouseBusy, mouseDead atomic.Bool
 	wasEnabled := false
 	sideCheckAfter := time.Time{}
 	lastFx := ""
@@ -256,14 +259,30 @@ func (a *App) run() {
 				a.dropAula(err)
 			}
 		}
+		if mouseDead.Load() && !mouseBusy.Load() && a.mouse != nil {
+			mouseDead.Store(false)
+			a.dropMouse(errMouseWrite)
+		}
 		if a.mouse != nil && len(mouse) == 6 && now.Sub(lastMS) >= 50*time.Millisecond {
 			lastMS = now
 			z := [2][3]byte{{mouse[0], mouse[1], mouse[2]}, {mouse[3], mouse[4], mouse[5]}}
 			if c.SwapZones {
 				z[0], z[1] = z[1], z[0]
 			}
-			if err := a.mouse.SetZones(z); err != nil {
-				a.dropMouse(err)
+			// mouse replies are awaited, so do it off the main loop (keyboard frames never wait on it)
+			if !mouseBusy.Load() {
+				mouseBusy.Store(true)
+				go func(m *G502) {
+					defer mouseBusy.Store(false)
+					if err := m.SetZones(z); err != nil {
+						if errors.Is(err, errMouseWrite) {
+							mouseDead.Store(true)
+						} else if time.Since(lastMouseErr) > 5*time.Second {
+							lastMouseErr = time.Now()
+							a.logf("mouse lighting: %v", err)
+						}
+					}
+				}(a.mouse)
 			}
 		}
 		// side strip: check shortly after the effect changes (so the averaged color is settled)

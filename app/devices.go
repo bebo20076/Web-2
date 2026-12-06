@@ -140,11 +140,14 @@ func (a *Aula) LiveFrame(colors []byte) error {
 const hppSW = 0x0A
 
 type G502 struct {
-	dev     HidDevice
-	led     byte
-	onboard byte
-	last    [2][3]byte
-	sent    [2]bool
+	dev         HidDevice
+	led         byte
+	onboard     byte
+	last        [2][3]byte
+	sent        [2]bool
+	lastFull    time.Time
+	writeFailed bool
+	Zones       int
 }
 
 func findG502() (HidInfo, bool) {
@@ -172,9 +175,10 @@ func (m *G502) call(feat, fn byte, params []byte) ([]byte, error) {
 		<-m.dev.Input()
 	}
 	if err := m.dev.Write(b); err != nil {
+		m.writeFailed = true
 		return nil, err
 	}
-	deadline := time.After(800 * time.Millisecond)
+	deadline := time.After(300 * time.Millisecond)
 	for {
 		select {
 		case r := <-m.dev.Input():
@@ -210,6 +214,9 @@ func (m *G502) Init() error {
 		return err
 	}
 	m.led = led
+	if info, err := m.call(led, 0, nil); err == nil {
+		m.Zones = int(info[0])
+	}
 	if ob, err := m.feature(0x8100); err == nil {
 		m.onboard = ob
 		m.call(ob, 1, []byte{0x02}) // host mode so our colors are not overridden
@@ -217,23 +224,34 @@ func (m *G502) Init() error {
 	return nil
 }
 
-// SetZones writes zone colors that changed (zone 0 = first, 1 = second).
+var errMouseWrite = errors.New("mouse write failed")
+
+// SetZones writes zone colors that changed (zone 0 = first, 1 = second) and waits for the
+// mouse to confirm each one; colors are re-sent every few seconds in case one was missed.
+// Returns errMouseWrite (wrapped) if the device is gone, other errors are protocol replies.
 func (m *G502) SetZones(c [2][3]byte) error {
+	refresh := time.Since(m.lastFull) > 3*time.Second
+	var protoErr error
 	for z := 0; z < 2; z++ {
-		if m.sent[z] && m.last[z] == c[z] {
+		if !refresh && m.sent[z] && m.last[z] == c[z] {
 			continue
 		}
 		p := make([]byte, 16)
 		p[0], p[1], p[2], p[3], p[4] = byte(z), 0x01, c[z][0], c[z][1], c[z][2]
-		b := make([]byte, 20)
-		b[0], b[1], b[2], b[3] = 0x11, 0xFF, m.led, 3<<4|hppSW
-		copy(b[4:], p)
-		if err := m.dev.Write(b); err != nil {
-			return err
+		if _, err := m.call(m.led, 3, p); err != nil {
+			if m.writeFailed {
+				return fmt.Errorf("%w: %v", errMouseWrite, err)
+			}
+			m.sent[z] = false
+			protoErr = fmt.Errorf("zone %d: %v", z, err)
+			continue
 		}
 		m.last[z], m.sent[z] = c[z], true
 	}
-	return nil
+	if refresh {
+		m.lastFull = time.Now()
+	}
+	return protoErr
 }
 
 func (m *G502) HostMode() {
