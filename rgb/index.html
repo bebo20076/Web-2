@@ -638,7 +638,7 @@ $('btnKB').onclick = async () => {
     if (!ok) { log('ولا واجهة قبلت الأمر. تأكد إن موقع AULA مقفول تماماً، وافصل الكيبورد وشبّكه.', 'er'); return; }
     kbLast = {}; kb = ok; // assign only after setup so the stream loop doesn't race the handshake
     log('الكيبورد جاهز ✓');
-    $('kDot').className = 'dot on'; $('kSub').textContent = 'متصل: ' + dev.productName;
+    $('kDot').className = 'dot on'; $('kSub').textContent = 'متصل: ' + kb.dev.productName;
     $('btnKBOff').disabled = false; $('btnKBStatic').disabled = false;
   } catch (e) { log('فشل توصيل الكيبورد: ' + e.message, 'er'); kb = null; }
 };
