@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse RGB — الإعدادات</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#141821; --panel2:#1b2030; --line:#262c3d;
+    --text:#e8ecf5; --muted:#8a93a8; --accent:#7c5cff; --ok:#2fd27a; --warn:#ffb020; --bad:#ff4d6a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh}
+  header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:#0e1118}
+  header h1{font-size:20px;letter-spacing:.5px}
+  header h1 span{background:linear-gradient(90deg,#ff3d7f,#ffb020,#2fd27a,#20b8ff,#7c5cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  header .fps{margin-inline-start:auto;color:var(--muted);font-size:12px;font-family:monospace}
+  .layout{display:grid;grid-template-columns:300px 1fr 330px;gap:14px;padding:14px;min-height:calc(100vh - 58px)}
+  @media (max-width:1150px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;overflow:auto}
+  .panel h2{font-size:14px;color:var(--muted);font-weight:600;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px}
+  .panel h3{font-size:13px;color:var(--muted);margin:14px 0 8px}
+  .search{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);margin-bottom:10px}
+  .effects{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fx{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;text-align:center;font-size:12px;transition:.15s}
+  .fx:hover{border-color:#3a4260}
+  .fx.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .fx canvas{width:100%;height:34px;border-radius:6px;display:block;margin-bottom:6px;background:#000}
+  .fx .cat{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+  .stage{display:flex;flex-direction:column;gap:14px}
+  .preview{position:relative;background:radial-gradient(ellipse at center,#161b28 0%,#0b0d12 75%);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;justify-content:center;align-items:center}
+  #devCanvas{width:100%;max-width:980px;height:auto;display:block}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .ctrl{margin-bottom:12px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  input[type=color]{width:46px;height:30px;border:none;background:none;cursor:pointer}
+  select,input[type=text],input[type=number]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font-size:13px}
+  button:hover{border-color:#3a4260}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .device{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .device .name{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--bad);display:inline-block}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .dot.mid{background:var(--warn)}
+  .device .sub{font-size:11px;color:var(--muted);margin:6px 0 10px;line-height:1.6}
+  .badge{font-size:10px;padding:2px 6px;border-radius:6px;background:#2a2140;color:#b9a6ff;margin-inline-start:auto}
+  .badge.exp{background:#3a2a10;color:var(--warn)}
+  .log{font-family:Consolas,monospace;font-size:10.5px;background:#07080c;border:1px solid var(--line);border-radius:8px;padding:8px;height:170px;overflow:auto;direction:ltr;text-align:left;white-space:pre-wrap;color:#9fb0c8}
+  .log .tx{color:#7cc4ff}.log .rx{color:#8ef0b0}.log .er{color:#ff7f95}
+  .note{font-size:11.5px;color:var(--muted);line-height:1.7;background:#10131b;border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:10px}
+  .note b{color:var(--text)}
+  .warnbox{background:#2a1a0a;border:1px solid #5a3a10;color:#ffd08a;padding:10px 14px;border-radius:10px;font-size:13px;display:none}
+  .mini{display:flex;gap:8px;align-items:center}
+  .mini canvas{border-radius:8px;border:1px solid var(--line);image-rendering:pixelated;width:160px;height:50px}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tabs button{flex:1;padding:6px;font-size:12px}
+  .tabs button.active{border-color:var(--accent);color:#fff}
+  .hex{width:100%;direction:ltr;font-family:monospace}
+  .kbd-hint{font-size:11px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Pulse RGB</span> — البرنامج</h1>
+  <label style="margin-inline-start:auto;font-size:13px"><input type="checkbox" id="enabled"> تشغيل الإضاءة</label>
+</header>
+<div class="warnbox" id="offline" style="margin:14px 14px 0">البرنامج مو شغال. شغّل <b>PulseRGB.exe</b> وبعدها حدّث الصفحة.</div>
+<div class="warnbox" id="fxErr" style="margin:14px 14px 0"></div>
+<div class="layout">
+  <aside class="panel">
+    <h2>مكتبة الأنماط</h2>
+    <input class="search" id="fxSearch" placeholder="ابحث عن نمط...">
+    <div class="effects" id="fxList"></div>
+  </aside>
+  <main class="stage">
+    <div class="preview"><canvas id="devCanvas" width="1100" height="380"></canvas></div>
+    <div class="kbd-hint">المعاينة تعرض الألوان اللي يرسلها البرنامج للأجهزة فعلاً. تقدر تقفل الصفحة والإضاءة تكمل.</div>
+    <div class="panel">
+      <h2>إعدادات النمط: <span id="fxName" style="color:var(--text)"></span></h2>
+      <div class="row" style="gap:24px;align-items:flex-start">
+        <div style="flex:1;min-width:220px">
+          <div class="ctrl"><label>السرعة <span id="vSpeed"></span></label><input type="range" id="speed" min="0.1" max="3" step="0.05"></div>
+          <div class="ctrl"><label>السطوع العام <span id="vBright"></span></label><input type="range" id="bright" min="0" max="1" step="0.01"></div>
+          <div class="ctrl"><label>الحجم / الكثافة <span id="vSize"></span></label><input type="range" id="size" min="0.2" max="3" step="0.05"></div>
+        </div>
+        <div style="min-width:200px">
+          <div class="ctrl"><label>اللون الأساسي</label><input type="color" id="c1"></div>
+          <div class="ctrl"><label>اللون الثاني</label><input type="color" id="c2"></div>
+          <div class="ctrl"><label>الاتجاه</label>
+            <select id="dir"><option value="1">يسار ← يمين</option><option value="-1">يمين ← يسار</option></select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <aside class="panel">
+    <h2>الأجهزة</h2>
+    <div class="device">
+      <div class="name"><span class="dot" id="kDot"></span>AULA HERO 68 HE</div>
+      <div class="sub" id="kSub">...</div>
+      <label style="font-size:12px;color:var(--muted)">تحديثات في الثانية <input type="number" id="kbFps" min="1" max="60" style="width:56px"></label>
+      <h3>الشريط الخلفي</h3>
+      <div style="font-size:12px;color:var(--muted);line-height:2">
+        <div class="row">
+          <select id="sdMode"><option value="0">مطفي</option><option value="1">قوس قزح</option><option value="2">دورة ألوان</option><option value="3">ثابت</option><option value="4">تنفّس</option><option value="5">ارتداد</option></select>
+          <input type="color" id="sdColor">
+          <label><input type="checkbox" id="sdMix"> متعدد الألوان</label>
+        </div>
+        <label>السطوع <input type="range" id="sdBright" min="0" max="4" step="1" style="width:110px"></label>
+        <label>السرعة <input type="range" id="sdSpeed" min="0" max="4" step="1" style="width:110px"></label><br>
+        <label><input type="checkbox" id="sdSync"> يتبع نمط الكيبورد تلقائياً</label>
+      </div>
+    </div>
+    <div class="device">
+      <div class="name"><span class="dot" id="mDot"></span>Logitech G502 HERO</div>
+      <div class="sub" id="mSub">...</div>
+      <label style="font-size:12px;color:var(--muted)"><input type="checkbox" id="swapZones"> تبديل المنطقتين (لو اللوقو والـDPI معكوسين)</label>
+    </div>
+    <h3>خيارات</h3>
+    <div style="font-size:12px;color:var(--muted);line-height:2">
+      <label><input type="checkbox" id="autostart"> التشغيل مع ويندوز</label><br>
+      <label><input type="checkbox" id="typing"> أنماط الكتابة تتفاعل في كل البرامج</label>
+      <div class="note" style="margin-top:4px">خيار الكتابة يخلي البرنامج يعرف <b>أي زر انضغط</b> عشان يرسم التموّج، وما يحفظ أو يرسل أي شيء. بعض برامج الحماية ممكن تشك فيه، عشان كذا هو مطفي افتراضياً.</div>
+    </div>
+    <h3>السجل</h3>
+    <div class="log" id="log"></div>
+    <div class="note">
+      • ملف الأنماط <b>effects.js</b> جنب البرنامج. عدّله والبرنامج يحمّله تلقائياً خلال ثانيتين.<br>
+      • اقفل G HUB وموقع/برنامج AULA وOpenAula، لأن ما يقدر برنامجين يتحكمون بنفس الجهاز.<br>
+      • بروتوكول الكيبورد مأخوذ من مشروع OpenAula (Apache-2.0).
+    </div>
+  </aside>
+</div>
+<script src="/effects.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+let C = null, rev = -1, online = false;
+
+/* ---------- talk to the app ---------- */
+let pushT = null;
+function push() {
+  clearTimeout(pushT);
+  pushT = setTimeout(() => fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(C) }).catch(() => { }), 120);
+}
+async function poll() {
+  try {
+    const r = await (await fetch('/api/state', { cache: 'no-store' })).json();
+    online = true; $('offline').style.display = 'none';
+    if (r.rev !== rev && !pushT) { C = r.config; rev = r.rev; syncUI(); }
+    if (r.keys && r.keys.length === keys.length * 3) keys.forEach((k, i) => k.color = [r.keys[i * 3], r.keys[i * 3 + 1], r.keys[i * 3 + 2]]);
+    if (r.mouse && r.mouse.length === 6) mouseZones.forEach((z, i) => z.color = [r.mouse[i * 3], r.mouse[i * 3 + 1], r.mouse[i * 3 + 2]]);
+    const st = r.status || {};
+    $('kSub').textContent = st.keyboard || ''; $('kDot').className = 'dot' + ((st.keyboard || '').startsWith('متصل') ? ' on' : '');
+    $('mSub').textContent = st.mouse || ''; $('mDot').className = 'dot' + ((st.mouse || '').startsWith('متصل') ? ' on' : '');
+    $('autostart').checked = !!r.autostart;
+    $('fxErr').style.display = r.effectsError ? 'block' : 'none';
+    $('fxErr').textContent = r.effectsError ? 'خطأ في effects.js (البرنامج يكمل بالنسخة القديمة): ' + r.effectsError : '';
+    const lg = (r.log || []).join('\n'); if ($('log').textContent !== lg) { $('log').textContent = lg; $('log').scrollTop = 1e9; }
+  } catch (e) { online = false; $('offline').style.display = 'block'; }
+  setTimeout(poll, 100);
+}
+
+/* ---------- effect list ---------- */
+const thumbs = [];
+function buildList() {
+  const list = $('fxList'); list.innerHTML = ''; thumbs.length = 0;
+  const q = $('fxSearch').value.trim();
+  for (const e of pulseEffectList()) {
+    if (e.browserOnly) continue;
+    if (q && !e.name.includes(q) && !e.cat.includes(q)) continue;
+    const el = document.createElement('div'); el.className = 'fx' + (C && C.fx === e.id ? ' active' : ''); el.dataset.id = e.id;
+    const c = document.createElement('canvas'); c.width = GW; c.height = GH;
+    const cat = document.createElement('span'); cat.className = 'cat'; cat.textContent = e.cat;
+    el.append(c, e.name, cat);
+    el.onclick = () => { C.fx = e.id; push(); buildList(); syncUI(); };
+    list.append(el);
+    thumbs.push({ id: e.id, ctx: c.getContext('2d'), data: c.getContext('2d').createImageData(GW, GH), st: {} });
+  }
+}
+$('fxSearch').oninput = buildList;
+
+/* ---------- controls ---------- */
+function syncUI() {
+  if (!C) return;
+  const fx = EFFECTS[C.fx]; $('fxName').textContent = fx ? fx.name : C.fx;
+  for (const k of ['speed', 'bright', 'size', 'c1', 'c2', 'dir', 'kbFps']) $(k).value = C[k];
+  $('vSpeed').textContent = (+C.speed).toFixed(2) + 'x';
+  $('vBright').textContent = Math.round(C.bright * 100) + '%';
+  $('vSize').textContent = (+C.size).toFixed(2);
+  $('enabled').checked = C.enabled; $('swapZones').checked = C.swapZones; $('typing').checked = C.typing;
+  const d = C.side;
+  $('sdMode').value = d.mode; $('sdColor').value = d.color; $('sdMix').checked = d.mix;
+  $('sdBright').value = d.bright; $('sdSpeed').value = d.speed; $('sdSync').checked = d.sync;
+  if (!thumbs.length) buildList();
+  document.querySelectorAll('.fx').forEach(el => el.classList.toggle('active', el.dataset.id === C.fx));
+}
+const num = new Set(['speed', 'bright', 'size', 'dir', 'kbFps']);
+for (const k of ['speed', 'bright', 'size', 'c1', 'c2', 'dir', 'kbFps']) $(k).addEventListener('input', e => { C[k] = num.has(k) ? +e.target.value : e.target.value; push(); syncUI(); });
+for (const k of ['enabled', 'swapZones', 'typing']) $(k).addEventListener('change', e => { C[k] = e.target.checked; push(); });
+const sideMap = { sdMode: 'mode', sdColor: 'color', sdMix: 'mix', sdBright: 'bright', sdSpeed: 'speed', sdSync: 'sync' };
+for (const id in sideMap) $(id).addEventListener('change', e => {
+  const k = sideMap[id], v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  C.side[k] = ['mode', 'bright', 'speed'].includes(k) ? +v : v;
+  if (id !== 'sdSync') C.side.sync = false;
+  push(); syncUI();
+});
+$('autostart').onchange = e => fetch('/api/autostart?on=' + (e.target.checked ? 1 : 0), { method: 'POST' });
+// clear the "pending edit" flag once it was sent
+const _push = push; push = function () { _push(); setTimeout(() => { pushT = null; }, 400); };
+
+/* ---------- preview ---------- */
+const S = { get side() { if (!C) return null; return C.side.sync ? Object.assign({}, C.side, pulseSideFor(C)) : C.side; } };
+const dc = $('devCanvas'), dctx = dc.getContext('2d');
+const U = 52, OX = 30, OY = 60;
+function rr(x, y, w, h, r) { dctx.beginPath(); dctx.roundRect(x, y, w, h, r); }
+function drawSideStrip() {
+  const d = S.side; if (!d) return;
+  const t = performance.now() / 1000 * (0.4 + d.speed * 0.3), base = hex2rgb(d.color), br = d.bright / 4;
+  const y = OY + 5 * U + 18, x0 = OX + 10, w = 16 * U - 20;
+  for (let i = 0; i < 18; i++) {
+    const u = i / 17; let c = [0, 0, 0];
+    if (d.mode == 1) c = hsv(u - t * 0.3);
+    else if (d.mode == 2) c = d.mix ? hsv(t * 0.1) : base;
+    else if (d.mode == 3) c = d.mix ? hsv(u) : base;
+    else if (d.mode == 4) c = scale(d.mix ? hsv(Math.floor(t / 3.14) * 0.15) : base, 0.5 - 0.5 * Math.cos(t * 2));
+    else if (d.mode == 5) { const pos = (Math.sin(t * 1.5) * 0.5 + 0.5); c = scale(d.mix ? hsv(u) : base, Math.exp(-(((u - pos) * 6) ** 2))); }
+    c = scale(c, br);
+    dctx.save(); dctx.shadowColor = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; dctx.shadowBlur = 18;
+    dctx.fillStyle = `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`; rr(x0 + u * w - 14, y - 3, 28, 6, 3); dctx.fill(); dctx.restore();
+  }
+}
+function drawDevices() {
+  dctx.clearRect(0, 0, dc.width, dc.height);
+  // keyboard case
+  rr(OX - 16, OY - 16, 16 * U + 32, 5 * U + 32, 18); dctx.fillStyle = '#15171d'; dctx.fill(); dctx.strokeStyle = '#2a2f3c'; dctx.stroke();
+  dctx.font = '600 11px Segoe UI, Arial'; dctx.textAlign = 'center'; dctx.textBaseline = 'middle';
+  for (const k of keys) {
+    const [r, g, b] = k.color; const x = OX + k.x * U + 3, y = OY + k.y * U + 3, w = k.w * U - 6, h = U - 6;
+    dctx.save(); dctx.shadowColor = `rgb(${r},${g},${b})`; dctx.shadowBlur = 14;
+    rr(x, y, w, h, 7); dctx.fillStyle = `rgba(${r},${g},${b},0.85)`; dctx.fill(); dctx.restore();
+    rr(x + 4, y + 3, w - 8, h - 10, 5); dctx.fillStyle = 'rgba(18,20,26,0.82)'; dctx.fill();
+    dctx.fillStyle = `rgb(${Math.min(255, r + 90)},${Math.min(255, g + 90)},${Math.min(255, b + 90)})`;
+    dctx.fillText(k.label, x + w / 2, y + h / 2 - 3);
+  }
+  drawSideStrip();
+  dctx.fillStyle = '#6b7385'; dctx.font = '12px Segoe UI'; dctx.fillText('AULA HERO 68 HE', OX + 8 * U, OY + 5 * U + 44);
+  // mouse
+  const mx = OX + 17.1 * U, my = OY - 10, mw = 2.6 * U, mh = 5.4 * U;
+  dctx.save(); dctx.beginPath();
+  dctx.moveTo(mx + mw * 0.5, my); dctx.bezierCurveTo(mx + mw * 1.05, my, mx + mw * 1.05, my + mh * 0.55, mx + mw * 0.85, my + mh);
+  dctx.lineTo(mx + mw * 0.15, my + mh); dctx.bezierCurveTo(mx - mw * 0.05, my + mh * 0.55, mx - mw * 0.05, my, mx + mw * 0.5, my);
+  dctx.fillStyle = '#17191f'; dctx.fill(); dctx.strokeStyle = '#2a2f3c'; dctx.stroke();
+  dctx.beginPath(); dctx.moveTo(mx + mw * 0.5, my + 4); dctx.lineTo(mx + mw * 0.5, my + mh * 0.38); dctx.stroke();
+  dctx.restore();
+  const [dpi, logo] = mouseZones;
+  // DPI strip: 3 small bars on left side
+  { const [r, g, b] = dpi.color; dctx.save(); dctx.shadowColor = `rgb(${r},${g},${b})`; dctx.shadowBlur = 16; dctx.fillStyle = `rgb(${r},${g},${b})`;
+    for (let i = 0; i < 3; i++) { rr(mx + 8, my + mh * 0.22 + i * 16, 7, 11, 3); dctx.fill(); } dctx.restore(); }
+  // Logo
+  { const [r, g, b] = logo.color; dctx.save(); dctx.shadowColor = `rgb(${r},${g},${b})`; dctx.shadowBlur = 26; dctx.fillStyle = `rgb(${r},${g},${b})`;
+    dctx.beginPath(); dctx.arc(mx + mw / 2, my + mh * 0.7, 15, 0, Math.PI * 2); dctx.fill();
+    dctx.fillStyle = '#17191f'; dctx.font = 'bold 18px Arial'; dctx.fillText('G', mx + mw / 2, my + mh * 0.7 + 1); dctx.restore(); }
+  dctx.fillStyle = '#6b7385'; dctx.font = '12px Segoe UI'; dctx.fillText('G502 HERO', mx + mw / 2, OY + 5 * U + 34);
+}
+let frame = 0;
+function loop(now) {
+  drawDevices();
+  const p = C || { c1: '#7c5cff', c2: '#00e5ff', size: 1, dir: 1, speed: 1 };
+  for (let i = 0; i < thumbs.length; i++) {
+    if ((frame + i) % 4) continue;
+    const th = thumbs[i];
+    if (th.id === 'ripple' || th.id === 'heatmap' || th.id === 'pulseRainbowRipple') { if (th.done) continue; th.done = true; }
+    pulseRenderGrid(th.id, now / 1000, p, th.st, th.data.data); th.ctx.putImageData(th.data, 0, 0);
+  }
+  frame++;
+  requestAnimationFrame(loop);
+}
+poll(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
