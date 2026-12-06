@@ -587,18 +587,17 @@ class AulaKB {
     this.dev.addEventListener('inputreport', e => { if ($('logFrames').checked) log('RX aula id=' + e.reportId + ': ' + hex(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice(0, 16)), 'rx'); });
   }
   pkt(cmd, sub, pages, page, payload) {
-    const d = new Uint8Array(64);
+    // checksum goes in the LAST byte of the report the device declares (63 B on HERO 68 HE)
+    const n = this.len, d = new Uint8Array(n);
     d[0] = cmd; d[1] = sub; d[3] = pages; d[4] = page; d[5] = payload.length; d.set(payload, 6);
-    let s = AULA_RID; for (let i = 0; i < 63; i++) s += d[i];
-    d[63] = 0xFF - (s & 0xFF);
+    let s = AULA_RID; for (let i = 0; i < n - 1; i++) s += d[i];
+    d[n - 1] = 0xFF - (s & 0xFF);
     return d;
   }
   async send(d, quiet) {
-    if (!quiet || $('logFrames').checked) log('TX 09: ' + hex(d.slice(0, 14)) + ' … ' + hex([d[63]]), 'tx');
+    if (!quiet || $('logFrames').checked) log('TX 09: ' + hex(d.slice(0, 14)) + ' … ' + hex([d[d.length - 1]]), 'tx');
     // serialize: WebHID rejects a write while another is in flight
-    let out = d;
-    if (this.len !== 64) { out = new Uint8Array(this.len); out.set(d.slice(0, Math.min(64, this.len))); }
-    const run = this.q.then(() => this.dev.sendReport(AULA_RID, out));
+    const run = this.q.then(() => this.dev.sendReport(AULA_RID, d));
     this.q = run.catch(() => { });
     return run;
   }
@@ -607,7 +606,7 @@ class AulaKB {
   }
   async setKeys(list, batched) { // list: [[id, r, g, b], ...]
     if (!batched) { for (const k of list) await this.send(this.pkt(0x06, 0, 1, 0, [0, ...k]), true); return; }
-    const per = 11, pages = Math.ceil(list.length / per);
+    const per = Math.floor((this.len - 7) / 5), pages = Math.ceil(list.length / per);
     for (let p = 0; p < pages; p++) {
       const pl = []; for (const k of list.slice(p * per, p * per + per)) pl.push(0, ...k);
       await this.send(this.pkt(0x06, 0, pages, p, pl), true);
