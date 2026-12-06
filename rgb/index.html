@@ -592,7 +592,11 @@ class AulaKB {
   }
   async open() {
     if (!this.dev.opened) await this.dev.open();
-    this.dev.addEventListener('inputreport', e => { if (this.waitRx) { const w = this.waitRx; this.waitRx = null; w(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength)); } if (true) log('RX aula id=' + e.reportId + ': ' + hex(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice(0, 16)), 'rx'); });
+    this.dev.addEventListener('inputreport', e => {
+      const d = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
+      if (this.waitRx && d[0] === this.waitCmd) { const w = this.waitRx; this.waitRx = null; w(d); }
+      if (d[0] === 0xFE) return; // unsolicited status (Fn brightness etc.)
+      if ($('logFrames').checked) log('RX aula id=' + e.reportId + ': ' + hex(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice(0, 16)), 'rx'); });
   }
   pkt(cmd, sub, pages, page, payload) {
     // checksum goes in the LAST byte of the report the device declares (63 B on HERO 68 HE)
@@ -605,15 +609,21 @@ class AulaKB {
   async send(d, quiet) {
     if (!quiet || $('logFrames').checked) log('TX 09: ' + hex(d.slice(0, 14)) + ' … ' + hex([d[d.length - 1]]), 'tx');
     // serialize: WebHID rejects a write while another is in flight
-    const run = this.q.then(() => this.dev.sendReport(AULA_RID, d));
+    // one command at a time, and wait for the keyboard's echo before the next one;
+    // sending without waiting makes it drop most packets
+    const run = this.q.then(async () => {
+      const ack = new Promise(res => { this.waitCmd = d[0]; this.waitRx = res; setTimeout(() => { if (this.waitRx === res) { this.waitRx = null; res(null); } }, 150); });
+      await this.dev.sendReport(AULA_RID, d);
+      const r = await ack;
+      if (!r) this.missed = (this.missed || 0) + 1;
+      return r;
+    });
     this.q = run.catch(() => { });
     return run;
   }
   // the official driver always reads (0x84) before writing an effect (0x04); mimic that handshake
   async readEffect() {
-    const got = new Promise(res => { this.waitRx = res; setTimeout(() => { if (this.waitRx === res) { this.waitRx = null; res(null); } }, 400); });
-    await this.send(this.pkt(0x84, 0x01, 1, 0, []));
-    const r = await got;
+    const r = await this.send(this.pkt(0x84, 0x01, 1, 0, []));
     if (!r) log('ما وصل رد على أمر القراءة 0x84', 'er');
     return r;
   }
@@ -631,7 +641,7 @@ class AulaKB {
   }
 }
 let kb = null; let kbLast = {};
-async function kbCustomMode() { kbLast = {}; await kb.setEffect(0x13, [0, 0, 0]); }
+async function kbCustomMode() { kbLast = {}; await kb.setEffect(0x13, [0, 0, 0]); kb.custom = true; }
 $('btnKB').onclick = async () => {
   if (!('hid' in navigator)) return;
   try {
@@ -652,7 +662,7 @@ $('btnKB').onclick = async () => {
       } catch (e) { log('الواجهة هذي رفضت: ' + e.message, 'er'); try { await dev.close(); } catch (_) { } }
     }
     if (!ok) { log('ولا واجهة قبلت الأمر. تأكد إن موقع AULA مقفول تماماً، وافصل الكيبورد وشبّكه.', 'er'); return; }
-    kbLast = {}; kb = ok; // assign only after setup so the stream loop doesn't race the handshake
+    ok.custom = S.kbStream; kbLast = {}; kb = ok; // assign only after setup so the stream loop doesn't race the handshake
     log('الكيبورد جاهز ✓');
     $('kDot').className = 'dot on'; $('kSub').textContent = 'متصل: ' + kb.dev.productName;
     $('btnKBOff').disabled = false; $('btnKBStatic').disabled = false;
@@ -664,7 +674,7 @@ $('btnKBOff').onclick = async () => {
   $('btnKBOff').disabled = true; $('btnKBStatic').disabled = true;
 };
 $('btnKBStatic').onclick = async () => {
-  if (!kb) return;
+  if (!kb) return; kb.custom = false;
   S.kbStream = false; save(); syncKbUI();
   try { await kb.setEffect(0x01, hex2rgb(S.c1)); log('لون ثابت ✓'); } catch (e) { log(e.message, 'er'); }
 };
@@ -681,6 +691,7 @@ document.querySelectorAll('.kt').forEach(b => b.onclick = async () => {
   if (t === 'off') { kbTest = false; kbLast = {}; log('رجعنا للبث'); return; }
   kbTest = true;
   while (kbBusy) await new Promise(r => setTimeout(r, 20));
+  if (!kb.custom) { await kbCustomMode(); kb.custom = true; }
   const col = { r: [255, 0, 0], g: [0, 255, 0], b: [0, 0, 255] }[t];
   const list = keys.map((k, i) => {
     let c = col || [0, 0, 0];
@@ -689,13 +700,15 @@ document.querySelectorAll('.kt').forEach(b => b.onclick = async () => {
     return [k.aid, ...c];
   });
   log('اختبار: ' + b.textContent);
-  try { await kb.setKeys(list, false); log('تم ✓'); } catch (e) { log(e.message, 'er'); }
+  kb.missed = 0;
+  try { await kb.setKeys(list, false); log('تم ✓' + (kb.missed ? ` (ما رد على ${kb.missed} أمر)` : '')); } catch (e) { log(e.message, 'er'); }
 });
 let kbBusy = false, kbT = 0;
 async function pushKB(now) {
   if (!kb || !S.kbStream || kbTest || kbBusy || now - kbT < 1000 / S.kbFps) return;
   kbT = now; kbBusy = true;
   try {
+    if (!kb.custom) await kbCustomMode();
     const ch = [];
     for (const k of keys) {
       const c = k.color.map(v => Math.round(clamp(v, 0, 255)));
