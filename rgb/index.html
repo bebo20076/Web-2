@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pulse RGB — تحكم إضاءة الكيبورد والماوس</title>
+<style>
+  :root{
+    --bg:#0b0d12; --panel:#141821; --panel2:#1b2030; --line:#262c3d;
+    --text:#e8ecf5; --muted:#8a93a8; --accent:#7c5cff; --ok:#2fd27a; --warn:#ffb020; --bad:#ff4d6a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,Arial,sans-serif;min-height:100vh}
+  header{display:flex;align-items:center;gap:14px;padding:14px 22px;border-bottom:1px solid var(--line);background:#0e1118}
+  header h1{font-size:20px;letter-spacing:.5px}
+  header h1 span{background:linear-gradient(90deg,#ff3d7f,#ffb020,#2fd27a,#20b8ff,#7c5cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+  header .fps{margin-inline-start:auto;color:var(--muted);font-size:12px;font-family:monospace}
+  .layout{display:grid;grid-template-columns:300px 1fr 330px;gap:14px;padding:14px;min-height:calc(100vh - 58px)}
+  @media (max-width:1150px){.layout{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;overflow:auto}
+  .panel h2{font-size:14px;color:var(--muted);font-weight:600;margin-bottom:10px;text-transform:uppercase;letter-spacing:1px}
+  .panel h3{font-size:13px;color:var(--muted);margin:14px 0 8px}
+  .search{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);margin-bottom:10px}
+  .effects{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .fx{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;text-align:center;font-size:12px;transition:.15s}
+  .fx:hover{border-color:#3a4260}
+  .fx.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+  .fx canvas{width:100%;height:34px;border-radius:6px;display:block;margin-bottom:6px;background:#000}
+  .fx .cat{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+  .stage{display:flex;flex-direction:column;gap:14px}
+  .preview{position:relative;background:radial-gradient(ellipse at center,#161b28 0%,#0b0d12 75%);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;justify-content:center;align-items:center}
+  #devCanvas{width:100%;max-width:980px;height:auto;display:block}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .ctrl{margin-bottom:12px}
+  .ctrl label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:5px}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  input[type=color]{width:46px;height:30px;border:none;background:none;cursor:pointer}
+  select,input[type=text],input[type=number]{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12px}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 12px;cursor:pointer;font-size:13px}
+  button:hover{border-color:#3a4260}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .device{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .device .name{font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--bad);display:inline-block}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .dot.mid{background:var(--warn)}
+  .device .sub{font-size:11px;color:var(--muted);margin:6px 0 10px;line-height:1.6}
+  .badge{font-size:10px;padding:2px 6px;border-radius:6px;background:#2a2140;color:#b9a6ff;margin-inline-start:auto}
+  .badge.exp{background:#3a2a10;color:var(--warn)}
+  .log{font-family:Consolas,monospace;font-size:10.5px;background:#07080c;border:1px solid var(--line);border-radius:8px;padding:8px;height:170px;overflow:auto;direction:ltr;text-align:left;white-space:pre-wrap;color:#9fb0c8}
+  .log .tx{color:#7cc4ff}.log .rx{color:#8ef0b0}.log .er{color:#ff7f95}
+  .note{font-size:11.5px;color:var(--muted);line-height:1.7;background:#10131b;border:1px dashed var(--line);border-radius:10px;padding:10px;margin-top:10px}
+  .note b{color:var(--text)}
+  .warnbox{background:#2a1a0a;border:1px solid #5a3a10;color:#ffd08a;padding:10px 14px;border-radius:10px;font-size:13px;display:none}
+  .mini{display:flex;gap:8px;align-items:center}
+  .mini canvas{border-radius:8px;border:1px solid var(--line);image-rendering:pixelated;width:160px;height:50px}
+  .tabs{display:flex;gap:6px;margin-bottom:10px}
+  .tabs button{flex:1;padding:6px;font-size:12px}
+  .tabs button.active{border-color:var(--accent);color:#fff}
+  .hex{width:100%;direction:ltr;font-family:monospace}
+  .kbd-hint{font-size:11px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Pulse RGB</span> — مزامنة الإضاءة</h1>
+  <div class="fps" id="fps">-- fps</div>
+</header>
+
+<div class="warnbox" id="nohid" style="margin:14px 14px 0">
+  متصفحك لا يدعم <b>WebHID</b>. المعاينة والأنماط تعمل، لكن التحكم بالأجهزة الحقيقية يحتاج <b>Chrome</b> أو <b>Edge</b> على الكمبيوتر، والموقع لازم يكون على https أو localhost.
+</div>
+
+<div class="layout">
+  <!-- Effects library -->
+  <aside class="panel">
+    <h2>مكتبة الأنماط</h2>
+    <input class="search" id="fxSearch" placeholder="ابحث عن نمط...">
+    <div class="effects" id="fxList"></div>
+  </aside>
+
+  <!-- Stage -->
+  <main class="stage">
+    <div class="preview">
+      <canvas id="devCanvas" width="1100" height="380"></canvas>
+    </div>
+    <div class="kbd-hint">اكتب على الكيبورد والصفحة مفتوحة: أنماط "تموّج" و"خريطة الكتابة" تتفاعل مع ضغطاتك.</div>
+    <div class="panel">
+      <h2>إعدادات النمط: <span id="fxName" style="color:var(--text)"></span></h2>
+      <div class="row" style="gap:24px;align-items:flex-start">
+        <div style="flex:1;min-width:220px">
+          <div class="ctrl"><label>السرعة <span id="vSpeed"></span></label><input type="range" id="speed" min="0.1" max="3" step="0.05"></div>
+          <div class="ctrl"><label>السطوع العام <span id="vBright"></span></label><input type="range" id="bright" min="0" max="1" step="0.01"></div>
+          <div class="ctrl"><label>الحجم / الكثافة <span id="vSize"></span></label><input type="range" id="size" min="0.2" max="3" step="0.05"></div>
+        </div>
+        <div style="min-width:200px">
+          <div class="ctrl"><label>اللون الأساسي</label><input type="color" id="c1"></div>
+          <div class="ctrl"><label>اللون الثاني</label><input type="color" id="c2"></div>
+          <div class="ctrl"><label>الاتجاه</label>
+            <select id="dir"><option value="1">يسار ← يمين</option><option value="-1">يمين ← يسار</option></select>
+          </div>
+        </div>
+        <div style="min-width:200px">
+          <div class="ctrl" id="audioCtrl"><label>مصدر الصوت</label>
+            <div class="row"><button id="btnMic">🎤 مايك</button><button id="btnSys">🔊 صوت النظام</button></div>
+          </div>
+          <div class="ctrl" id="screenCtrl"><label>محيط الشاشة</label>
+            <button id="btnScreen">🖥️ اختر الشاشة</button>
+          </div>
+          <div class="mini"><canvas id="fxCanvas" width="80" height="25"></canvas><span style="font-size:11px;color:var(--muted)">لوحة الرسم الأصلية</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Devices -->
+  <aside class="panel">
+    <h2>الأجهزة</h2>
+
+    <div class="device">
+      <div class="name"><span class="dot" id="mDot"></span>Logitech G502 HERO <span class="badge exp">تجريبي</span></div>
+      <div class="sub" id="mSub">غير متصل. اقفل برنامج G HUB قبل التوصيل.</div>
+      <div class="row">
+        <button class="primary" id="btnMouse">توصيل الماوس</button>
+        <button id="btnMouseOff" disabled>فصل</button>
+      </div>
+      <div class="row" style="margin-top:8px;font-size:12px;color:var(--muted)">
+        <label><input type="checkbox" id="swapZones"> تبديل المنطقتين (لو اللوقو والـDPI معكوسين)</label>
+      </div>
+    </div>
+
+    <div class="device">
+      <div class="name"><span class="dot mid" id="kDot"></span>AULA HERO 68 HE <span class="badge">معاينة فقط</span></div>
+      <div class="sub" id="kSub">البروتوكول غير معروف بعد. استخدم "مستكشف HID" بالأسفل مع تسجيلات Wireshark لنفك أوامره.</div>
+    </div>
+
+    <h3>مستكشف HID (للهندسة العكسية)</h3>
+    <div class="tabs"><button class="active" id="tabLog">السجل</button><button id="tabRaw">إرسال خام</button></div>
+    <div id="rawBox" style="display:none">
+      <div class="row" style="margin-bottom:8px">
+        <button id="btnAny">توصيل أي جهاز</button>
+        <select id="rawDev"></select>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <label style="font-size:12px">Report ID</label><input type="text" id="rawId" value="0x11" style="width:70px;direction:ltr">
+        <select id="rawKind"><option value="out">Output</option><option value="feat">Feature</option></select>
+      </div>
+      <input type="text" class="hex" id="rawHex" placeholder="FF 00 0A 80 70 00 ...">
+      <div class="row" style="margin-top:8px"><button id="btnRaw">إرسال</button><button id="btnInfo">عرض الـCollections</button></div>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="row" style="margin-top:6px"><button id="btnClear" style="font-size:11px;padding:4px 8px">مسح السجل</button><label style="font-size:11px;color:var(--muted)"><input type="checkbox" id="logFrames"> سجّل إطارات الإضاءة</label></div>
+
+    <div class="note">
+      <b>ملاحظات مهمة:</b><br>
+      • الأنماط المتحركة تشتغل <b>والصفحة مفتوحة فقط</b>، لأن الصفحة هي اللي ترسل الألوان.<br>
+      • دعم الماوس مبني على بروتوكول Logitech HID++ (ميزة 0x8070). <b>ما تجرّب على جهازك بعد</b>، فلو ما اشتغل انسخ لي السجل.<br>
+      • الكيبورد يحتاج تسجيل USB من برنامج AULA الرسمي.
+    </div>
+  </aside>
+</div>
+
+<video id="screenVid" autoplay muted playsinline style="display:none"></video>
+
+<script>
+"use strict";
+/* =========================================================
+   Core: effect canvas (80x25) -> devices sample LEDs from it
+   ========================================================= */
+const GW = 80, GH = 25;
+const fxCanvas = document.getElementById('fxCanvas');
+const fctx = fxCanvas.getContext('2d', { willReadFrequently: true });
+const img = fctx.createImageData(GW, GH);
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const hex2rgb = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+function hsv(h, s = 1, v = 1) {
+  h = ((h % 1) + 1) % 1;
+  const i = Math.floor(h * 6), f = h * 6 - i, p = v * (1 - s), q = v * (1 - f * s), t = v * (1 - (1 - f) * s);
+  const m = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][i % 6];
+  return [m[0] * 255, m[1] * 255, m[2] * 255];
+}
+const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const scale = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+
+/* ---------- Layout: AULA HERO 68 (16u wide, 5 rows) + G502 ---------- */
+const KB_ROWS = [
+  [['Escape', 'Esc', 1], ['Digit1', '1', 1], ['Digit2', '2', 1], ['Digit3', '3', 1], ['Digit4', '4', 1], ['Digit5', '5', 1], ['Digit6', '6', 1], ['Digit7', '7', 1], ['Digit8', '8', 1], ['Digit9', '9', 1], ['Digit0', '0', 1], ['Minus', '-', 1], ['Equal', '=', 1], ['Backspace', '⌫', 2], ['Home', 'Home', 1]],
+  [['Tab', 'Tab', 1.5], ['KeyQ', 'Q', 1], ['KeyW', 'W', 1], ['KeyE', 'E', 1], ['KeyR', 'R', 1], ['KeyT', 'T', 1], ['KeyY', 'Y', 1], ['KeyU', 'U', 1], ['KeyI', 'I', 1], ['KeyO', 'O', 1], ['KeyP', 'P', 1], ['BracketLeft', '[', 1], ['BracketRight', ']', 1], ['Backslash', '\\', 1.5], ['Delete', 'Del', 1]],
+  [['CapsLock', 'Caps', 1.75], ['KeyA', 'A', 1], ['KeyS', 'S', 1], ['KeyD', 'D', 1], ['KeyF', 'F', 1], ['KeyG', 'G', 1], ['KeyH', 'H', 1], ['KeyJ', 'J', 1], ['KeyK', 'K', 1], ['KeyL', 'L', 1], ['Semicolon', ';', 1], ['Quote', "'", 1], ['Enter', 'Enter', 2.25], ['PageUp', 'PgUp', 1]],
+  [['ShiftLeft', 'Shift', 2.25], ['KeyZ', 'Z', 1], ['KeyX', 'X', 1], ['KeyC', 'C', 1], ['KeyV', 'V', 1], ['KeyB', 'B', 1], ['KeyN', 'N', 1], ['KeyM', 'M', 1], ['Comma', ',', 1], ['Period', '.', 1], ['Slash', '/', 1], ['ShiftRight', 'Shift', 1.75], ['ArrowUp', '↑', 1], ['PageDown', 'PgDn', 1]],
+  [['ControlLeft', 'Ctrl', 1.25], ['MetaLeft', 'Win', 1.25], ['AltLeft', 'Alt', 1.25], ['Space', '', 6.25], ['AltRight', 'Alt', 1], ['Fn', 'Fn', 1], ['ControlRight', 'Ctrl', 1], ['ArrowLeft', '←', 1], ['ArrowDown', '↓', 1], ['ArrowRight', '→', 1]],
+];
+// Layout space: keyboard 0..16u x 0..5u ; mouse placed at x 17.2..19.6u. Total world 20u x 5u -> grid 80x25 (4 cells per unit horizontally, 5 vertically)
+const WORLD_W = 20, WORLD_H = 5;
+const keys = [];
+KB_ROWS.forEach((row, r) => {
+  let x = 0;
+  row.forEach(([code, label, w]) => {
+    keys.push({ code, label, x, y: r, w, h: 1, cx: x + w / 2, cy: r + 0.5, color: [0, 0, 0], heat: 0 });
+    x += w;
+  });
+});
+const keyByCode = Object.fromEntries(keys.map((k, i) => [k.code, i]));
+// G502 HERO has 2 RGB zones: logo (palm) and DPI indicator strip (left side)
+const mouseZones = [
+  { id: 'dpi', label: 'DPI', cx: 18.0, cy: 1.4, color: [0, 0, 0] },
+  { id: 'logo', label: 'Logo', cx: 18.4, cy: 3.6, color: [0, 0, 0] },
+];
+
+/* ---------- Settings ---------- */
+const S = Object.assign({
+  fx: 'rainbowWave', speed: 1, bright: 1, size: 1, c1: '#7c5cff', c2: '#00e5ff', dir: 1, swapZones: false,
+}, JSON.parse(localStorage.getItem('pulsergb') || '{}'));
+const save = () => localStorage.setItem('pulsergb', JSON.stringify(S));
+
+/* ---------- Input-reactive state ---------- */
+const ripples = [];
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  const i = keyByCode[e.code];
+  if (i === undefined) return;
+  const k = keys[i];
+  ripples.push({ x: k.cx, y: k.cy, t0: performance.now() / 1000, hue: Math.random() });
+  if (ripples.length > 40) ripples.shift();
+  k.heat = Math.min(1, k.heat + 0.35);
+});
+
+/* ---------- Audio ---------- */
+let analyser = null, freq = null;
+async function startAudio(system) {
+  try {
+    const stream = system
+      ? await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true })
+      : await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (!stream.getAudioTracks().length) { log('لا يوجد صوت في المصدر المختار. في Chrome فعّل "مشاركة صوت النظام".', 'er'); return; }
+    const ac = new AudioContext();
+    const src = ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
+    analyser = ac.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.75;
+    src.connect(analyser);
+    freq = new Uint8Array(analyser.frequencyBinCount);
+    log('تم تشغيل مصدر الصوت ✓');
+  } catch (e) { log('فشل الصوت: ' + e.message, 'er'); }
+}
+$('btnMic').onclick = () => startAudio(false);
+$('btnSys').onclick = () => startAudio(true);
+
+/* ---------- Screen ambience ---------- */
+const vid = $('screenVid'); let screenOn = false;
+$('btnScreen').onclick = async () => {
+  try {
+    const s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+    vid.srcObject = s; screenOn = true;
+    s.getVideoTracks()[0].onended = () => screenOn = false;
+    log('تم التقاط الشاشة ✓');
+  } catch (e) { log('فشل التقاط الشاشة: ' + e.message, 'er'); }
+};
+
+/* =========================================================
+   Effects. Two kinds:
+   - px(x,y,t,p,st): per-pixel, x in [0,20] y in [0,5] world units
+   - draw(buf,t,p,st): fills the whole buffer (stateful sims)
+   ========================================================= */
+function bandLevel(a, b) {
+  if (!analyser) return 0;
+  let s = 0; for (let i = a; i < b; i++) s += freq[i]; return s / ((b - a) * 255);
+}
+const EFFECTS = {
+  static:      { name: 'ثابت', cat: 'أساسي', px: (x, y, t, p) => p.c1 },
+  breathing:   { name: 'تنفّس', cat: 'أساسي', px: (x, y, t, p) => scale(p.c1, 0.5 - 0.5 * Math.cos(t * 2)) },
+  dualBreath:  { name: 'تنفّس لونين', cat: 'أساسي', px: (x, y, t, p) => { const ph = (t * 0.6) % 2; const c = ph < 1 ? p.c1 : p.c2; return scale(c, Math.sin((ph % 1) * Math.PI)); } },
+  spectrum:    { name: 'دورة الطيف', cat: 'أساسي', px: (x, y, t) => hsv(t * 0.1) },
+  rainbowWave: { name: 'موجة قوس قزح', cat: 'قوس قزح', px: (x, y, t, p) => hsv(p.dir * x / (12 * p.size) - t * 0.25) },
+  rainbowDiag: { name: 'قوس قزح مائل', cat: 'قوس قزح', px: (x, y, t, p) => hsv(p.dir * (x + y * 1.5) / (14 * p.size) - t * 0.25) },
+  spiral:      { name: 'دوامة', cat: 'قوس قزح', px: (x, y, t, p) => hsv(Math.atan2(y - 2.5, x - 8) / (Math.PI * 2) * p.size + t * 0.3 * p.dir) },
+  rings:       { name: 'حلقات', cat: 'قوس قزح', px: (x, y, t, p) => hsv(Math.hypot(x - 8, (y - 2.5) * 1.6) / (10 * p.size) - t * 0.3) },
+  gradient:    { name: 'تدرج متحرك', cat: 'ألوان', px: (x, y, t, p) => mix(p.c1, p.c2, 0.5 + 0.5 * Math.sin(x / (3 * p.size) - t * 1.5 * p.dir)) },
+  plasma:      { name: 'بلازما', cat: 'ألوان', px: (x, y, t, p) => { const s = p.size; const v = Math.sin(x / (2 * s) + t) + Math.sin((y / s + t) / 1.3) + Math.sin((x + y) / (3 * s) + t * 0.7) + Math.sin(Math.hypot(x - 10, y - 2.5) / (2 * s) - t); return hsv(v / 8 + t * 0.05); } },
+  aurora:      { name: 'شفق قطبي', cat: 'طبيعة', px: (x, y, t, p) => { const n = Math.sin(x * 0.35 / p.size + t * 0.7) * 0.5 + Math.sin(x * 0.13 - t * 0.4) * 0.5; const band = Math.exp(-Math.pow((y - 2.5 - n * 1.6) / 1.1, 2)); return scale(mix([20, 255, 140], [150, 60, 255], 0.5 + 0.5 * Math.sin(x * 0.2 + t * 0.3)), band); } },
+  ocean:       { name: 'محيط', cat: 'طبيعة', px: (x, y, t, p) => { const w = 0.5 + 0.5 * Math.sin(x / (2 * p.size) + Math.sin(y + t) + t * 1.2); return mix([0, 30, 120], [0, 220, 255], w * w); } },
+  lava:        { name: 'حمم', cat: 'طبيعة', px: (x, y, t, p) => { const v = Math.sin(x / (2.5 * p.size) + t * 0.6) * Math.cos(y / 1.5 - t * 0.4) + Math.sin(Math.hypot(x - 10 + Math.sin(t) * 4, y - 2.5) / p.size - t); return mix([120, 0, 0], [255, 170, 0], clamp(0.5 + v * 0.4)); } },
+  fire: {
+    name: 'نار', cat: 'طبيعة', draw(buf, t, p, st) {
+      st.h = st.h || new Float32Array(GW * (GH + 2));
+      const h = st.h, W = GW;
+      for (let x = 0; x < W; x++) h[(GH + 1) * W + x] = Math.random() < 0.35 * p.size ? 1 : Math.random() * 0.2;
+      for (let y = 0; y <= GH; y++) for (let x = 0; x < W; x++) {
+        const b = (y + 1) * W;
+        const v = (h[b + x] + h[b + ((x - 1 + W) % W)] + h[b + ((x + 1) % W)] + h[Math.min(GH + 1, y + 2) * W + x]) / 4.25;
+        h[y * W + x] = v;
+      }
+      for (let i = 0; i < GW * GH; i++) { const v = clamp(h[i] * 1.6); buf(i, [255 * clamp(v * 1.8), 255 * clamp(v * v * 1.3), 255 * clamp(v * v * v * 0.6)]); }
+    }
+  },
+  matrix: {
+    name: 'ماتريكس', cat: 'تقني', draw(buf, t, p, st) {
+      st.cols = st.cols || Array.from({ length: GW }, () => ({ y: Math.random() * -30, v: 4 + Math.random() * 8 }));
+      st.last = st.last || t; const dt = t - st.last; st.last = t;
+      for (let x = 0; x < GW; x++) {
+        const c = st.cols[x]; c.y += c.v * dt * 2;
+        if (c.y > GH + 12) { c.y = Math.random() * -20; c.v = 4 + Math.random() * 8; }
+        for (let y = 0; y < GH; y++) {
+          const d = c.y - y; const k = d < 0 ? 0 : d < 0.8 ? 1 : Math.max(0, 1 - d / (8 * p.size));
+          buf(y * GW + x, d >= 0 && d < 0.8 ? [200, 255, 200] : scale(p.c1, k));
+        }
+      }
+    }
+  },
+  twinkle: {
+    name: 'نجوم', cat: 'تقني', draw(buf, t, p, st) {
+      st.s = st.s || []; st.last = st.last || t; const dt = t - st.last; st.last = t;
+      if (Math.random() < 0.5 * p.size) st.s.push({ i: (Math.random() * GW * GH) | 0, t0: t, h: Math.random() });
+      st.s = st.s.filter(s => t - s.t0 < 1.5);
+      for (let i = 0; i < GW * GH; i++) buf(i, scale(p.c2, 0.06));
+      for (const s of st.s) { const a = Math.sin((t - s.t0) / 1.5 * Math.PI); const c = scale(mix(p.c1, [255, 255, 255], 0.4), a); for (const o of [0, 1, -1, GW, -GW]) { const j = s.i + o; if (j >= 0 && j < GW * GH) buf(j, o ? scale(c, 0.5) : c); } }
+    }
+  },
+  scanner:     { name: 'ماسح (KITT)', cat: 'تقني', px: (x, y, t, p) => { const pos = (Math.sin(t * 1.5) * 0.5 + 0.5) * 20; return scale(p.c1, Math.exp(-Math.pow((x - pos) / (1.2 * p.size), 2))); } },
+  comet:       { name: 'مذنّب', cat: 'تقني', px: (x, y, t, p) => { const L = 22; let d = ((t * 8 * p.dir - (p.dir > 0 ? x : -x)) % L + L) % L; return scale(mix(p.c1, p.c2, d / 8), Math.max(0, 1 - d / (8 * p.size))); } },
+  rain:        { name: 'مطر', cat: 'تقني', px: (x, y, t, p) => { const col = Math.floor(x * 2); const sp = 1 + (col * 7919 % 13) / 6; const ph = (t * sp * 1.4 + (col * 104729 % 97) / 10) % 3.5; const d = ph * 2 - y; return scale(p.c1, d > 0 && d < 1.5 * p.size ? 1 - d / (1.5 * p.size) : 0); } },
+  heartbeat:   { name: 'نبض القلب', cat: 'تأثيرات', px: (x, y, t, p) => { const ph = (t * 1.1) % 1; const b = Math.max(Math.exp(-Math.pow((ph - 0.1) / 0.04, 2)), 0.7 * Math.exp(-Math.pow((ph - 0.28) / 0.05, 2))); return scale(p.c1, 0.08 + b * 0.92); } },
+  police:      { name: 'شرطة', cat: 'تأثيرات', px: (x, y, t) => { const ph = Math.floor(t * 6) % 6; const left = x < 10; const on = ph < 3 ? (left && ph !== 1) : (!left && ph !== 4); return on ? (left ? [255, 0, 30] : [0, 60, 255]) : [0, 0, 0]; } },
+  strobe:      { name: 'ستروب', cat: 'تأثيرات', px: (x, y, t, p) => (Math.floor(t * 10 * p.speedRaw) % 2 ? p.c1 : [0, 0, 0]) },
+  candy:       { name: 'حلوى', cat: 'تأثيرات', px: (x, y, t, p) => (Math.floor((x + y - t * 4 * p.dir) / (1.5 * p.size)) % 2 === 0 ? p.c1 : p.c2) },
+  ripple: {
+    name: 'تموّج عند الكتابة', cat: 'تفاعلي', px: (x, y, t, p) => {
+      let c = scale(p.c2, 0.05);
+      for (const r of ripples) { const age = t - r.t0; if (age > 2) continue; const d = Math.hypot(x - r.x, (y - r.y) * 1.2); const ring = Math.exp(-Math.pow((d - age * 9) / (0.8 * p.size), 2)) * (1 - age / 2); c = mix(c, hsv(r.hue), clamp(ring)); }
+      return c;
+    }
+  },
+  heatmap: {
+    name: 'خريطة الكتابة', cat: 'تفاعلي', px: (x, y, t, p) => {
+      let v = 0; for (const k of keys) if (k.heat > 0.01) { const d = Math.hypot(x - k.cx, y - k.cy); v += k.heat * Math.exp(-d * d / (0.6 * p.size)); }
+      v = clamp(v); return v < 0.5 ? mix([0, 0, 60], [0, 255, 120], v * 2) : mix([0, 255, 120], [255, 40, 0], (v - 0.5) * 2);
+    }
+  },
+  audioBars: {
+    name: 'موسيقى: أعمدة', cat: 'صوت', audio: true, px: (x, y, t, p) => {
+      if (!analyser) return hsv(x / 20 - t * 0.1, 1, 0.15);
+      const bin = Math.floor((x / 20) * 48) + 1; const lvl = clamp(freq[bin] / 255 * 1.2 * p.size);
+      return (5 - y) / 5 <= lvl ? hsv(x / 20 * 0.8 - (5 - y) * 0.03) : [0, 0, 0];
+    }
+  },
+  audioPulse: {
+    name: 'موسيقى: نبض البيس', cat: 'صوت', audio: true, px: (x, y, t, p) => {
+      const bass = bandLevel(1, 6), hi = bandLevel(20, 60);
+      const d = Math.hypot(x - 8, (y - 2.5) * 1.6);
+      return scale(mix(p.c1, p.c2, clamp(hi * 2)), clamp(bass * 1.6 * p.size - d / 12));
+    }
+  },
+  screen: {
+    name: 'محيط الشاشة', cat: 'شاشة', screen: true, draw(buf, t, p, st) {
+      if (!screenOn || vid.readyState < 2) { for (let i = 0; i < GW * GH; i++) buf(i, [10, 10, 20]); return; }
+      st.c = st.c || document.createElement('canvas'); st.c.width = GW; st.c.height = GH;
+      const c = st.c.getContext('2d', { willReadFrequently: true }); c.drawImage(vid, 0, 0, GW, GH);
+      const d = c.getImageData(0, 0, GW, GH).data;
+      for (let i = 0; i < GW * GH; i++) buf(i, [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]);
+    }
+  },
+};
+
+/* ---------- Effect renderer ---------- */
+let fxState = {};
+function renderEffect(id, t, p, target = img) {
+  const fx = EFFECTS[id]; const D = target.data;
+  const put = (i, c) => { D[i * 4] = c[0]; D[i * 4 + 1] = c[1]; D[i * 4 + 2] = c[2]; D[i * 4 + 3] = 255; };
+  if (fx.draw) { fx.draw(put, t, p, target === img ? fxState : (thumbState[id] = thumbState[id] || {})); return; }
+  for (let gy = 0; gy < GH; gy++) for (let gx = 0; gx < GW; gx++) {
+    put(gy * GW + gx, fx.px((gx + 0.5) * WORLD_W / GW, (gy + 0.5) * WORLD_H / GH, t, p));
+  }
+}
+function sample(x, y) {
+  const gx = clamp(Math.floor(x / WORLD_W * GW), 0, GW - 1), gy = clamp(Math.floor(y / WORLD_H * GH), 0, GH - 1);
+  const i = (gy * GW + gx) * 4, D = img.data, b = S.bright;
+  return [D[i] * b, D[i + 1] * b, D[i + 2] * b];
+}
+function params() {
+  return { c1: hex2rgb(S.c1), c2: hex2rgb(S.c2), size: +S.size, dir: +S.dir, speedRaw: +S.speed };
+}
+
+/* ---------- Effect library UI ---------- */
+const thumbState = {};
+const thumbs = [];
+function buildList() {
+  const list = $('fxList'); list.innerHTML = '';
+  const q = $('fxSearch').value.trim();
+  for (const [id, fx] of Object.entries(EFFECTS)) {
+    if (q && !fx.name.includes(q) && !fx.cat.includes(q)) continue;
+    const el = document.createElement('div'); el.className = 'fx' + (S.fx === id ? ' active' : '');
+    const c = document.createElement('canvas'); c.width = GW; c.height = GH;
+    el.append(c, fx.name); const cat = document.createElement('span'); cat.className = 'cat'; cat.textContent = fx.cat; el.append(cat);
+    el.onclick = () => selectFx(id);
+    list.append(el); thumbs.push({ id, c, ctx: c.getContext('2d'), data: c.getContext('2d').createImageData(GW, GH) });
+  }
+}
+function selectFx(id) {
+  S.fx = id; fxState = {}; save(); thumbs.length = 0; buildList(); syncUI();
+}
+$('fxSearch').oninput = () => { thumbs.length = 0; buildList(); };
+
+/* ---------- Controls ---------- */
+function syncUI() {
+  $('fxName').textContent = EFFECTS[S.fx].name;
+  for (const k of ['speed', 'bright', 'size', 'c1', 'c2', 'dir']) $(k).value = S[k];
+  $('vSpeed').textContent = (+S.speed).toFixed(2) + 'x';
+  $('vBright').textContent = Math.round(S.bright * 100) + '%';
+  $('vSize').textContent = (+S.size).toFixed(2);
+  $('swapZones').checked = S.swapZones;
+  $('audioCtrl').style.opacity = EFFECTS[S.fx].audio ? 1 : 0.4;
+  $('screenCtrl').style.opacity = EFFECTS[S.fx].screen ? 1 : 0.4;
+}
+for (const k of ['speed', 'bright', 'size', 'c1', 'c2', 'dir']) $(k).addEventListener('input', e => { S[k] = e.target.value; save(); syncUI(); });
+$('swapZones').onchange = e => { S.swapZones = e.target.checked; save(); };
+
+/* ---------- Device preview drawing ---------- */
+const dc = $('devCanvas'), dctx = dc.getContext('2d');
+const U = 52, OX = 30, OY = 60;
+function rr(x, y, w, h, r) { dctx.beginPath(); dctx.roundRect(x, y, w, h, r); }
+function drawDevices() {
+  dctx.clearRect(0, 0, dc.width, dc.height);
+  // keyboard case
+  rr(OX - 16, OY - 16, 16 * U + 32, 5 * U + 32, 18); dctx.fillStyle = '#15171d'; dctx.fill(); dctx.strokeStyle = '#2a2f3c'; dctx.stroke();
+  dctx.font = '600 11px Segoe UI, Arial'; dctx.textAlign = 'center'; dctx.textBaseline = 'middle';
+  for (const k of keys) {
+    const [r, g, b] = k.color; const x = OX + k.x * U + 3, y = OY + k.y * U + 3, w = k.w * U - 6, h = U - 6;
+    dctx.save(); dctx.shadowColor = `rgb(${r},${g},${b})`; dctx.shadowBlur = 14;
+    rr(x, y, w, h, 7); dctx.fillStyle = `rgba(${r},${g},${b},0.85)`; dctx.fill(); dctx.restore();
+    rr(x + 4, y + 3, w - 8, h - 10, 5); dctx.fillStyle = 'rgba(18,20,26,0.82)'; dctx.fill();
+    dctx.fillStyle = `rgb(${Math.min(255, r + 90)},${Math.min(255, g + 90)},${Math.min(255, b + 90)})`;
+    dctx.fillText(k.label, x + w / 2, y + h / 2 - 3);
+  }
+  dctx.fillStyle = '#6b7385'; dctx.font = '12px Segoe UI'; dctx.fillText('AULA HERO 68 HE', OX + 8 * U, OY + 5 * U + 34);
+  // mouse
+  const mx = OX + 17.1 * U, my = OY - 10, mw = 2.6 * U, mh = 5.4 * U;
+  dctx.save(); dctx.beginPath();
+  dctx.moveTo(mx + mw * 0.5, my); dctx.bezierCurveTo(mx + mw * 1.05, my, mx + mw * 1.05, my + mh * 0.55, mx + mw * 0.85, my + mh);
+  dctx.lineTo(mx + mw * 0.15, my + mh); dctx.bezierCurveTo(mx - mw * 0.05, my + mh * 0.55, mx - mw * 0.05, my, mx + mw * 0.5, my);
+  dctx.fillStyle = '#17191f'; dctx.fill(); dctx.strokeStyle = '#2a2f3c'; dctx.stroke();
+  dctx.beginPath(); dctx.moveTo(mx + mw * 0.5, my + 4); dctx.lineTo(mx + mw * 0.5, my + mh * 0.38); dctx.stroke();
+  dctx.restore();
+  const [dpi, logo] = mouseZones;
+  // DPI strip: 3 small bars on left side
+  { const [r, g, b] = dpi.color; dctx.save(); dctx.shadowColor = `rgb(${r},${g},${b})`; dctx.shadowBlur = 16; dctx.fillStyle = `rgb(${r},${g},${b})`;
+    for (let i = 0; i < 3; i++) { rr(mx + 8, my + mh * 0.22 + i * 16, 7, 11, 3); dctx.fill(); } dctx.restore(); }
+  // Logo
+  { const [r, g, b] = logo.color; dctx.save(); dctx.shadowColor = `rgb(${r},${g},${b})`; dctx.shadowBlur = 26; dctx.fillStyle = `rgb(${r},${g},${b})`;
+    dctx.beginPath(); dctx.arc(mx + mw / 2, my + mh * 0.7, 15, 0, Math.PI * 2); dctx.fill();
+    dctx.fillStyle = '#17191f'; dctx.font = 'bold 18px Arial'; dctx.fillText('G', mx + mw / 2, my + mh * 0.7 + 1); dctx.restore(); }
+  dctx.fillStyle = '#6b7385'; dctx.font = '12px Segoe UI'; dctx.fillText('G502 HERO', mx + mw / 2, OY + 5 * U + 34);
+}
+
+/* =========================================================
+   Logging
+   ========================================================= */
+const logEl = $('log');
+function log(msg, cls = '') {
+  const d = document.createElement('div'); if (cls) d.className = cls;
+  d.textContent = new Date().toLocaleTimeString('en-GB') + '  ' + msg; logEl.append(d);
+  while (logEl.childNodes.length > 400) logEl.firstChild.remove();
+  logEl.scrollTop = logEl.scrollHeight;
+}
+const hex = a => Array.from(a, b => b.toString(16).padStart(2, '0')).join(' ');
+$('btnClear').onclick = () => logEl.innerHTML = '';
+$('tabLog').onclick = () => { $('rawBox').style.display = 'none'; $('tabLog').classList.add('active'); $('tabRaw').classList.remove('active'); };
+$('tabRaw').onclick = () => { $('rawBox').style.display = ''; $('tabRaw').classList.add('active'); $('tabLog').classList.remove('active'); };
+
+/* =========================================================
+   Logitech HID++ 2.0 driver (G502 HERO, wired, PID 0xC08B)
+   Long report: id 0x11, 19 bytes: [devIdx, featIdx, fn<<4|swId, params...]
+   Feature 0x8070 COLOR_LED_EFFECTS, fn 3 = SetZoneEffect(zone, effect, params..., persist)
+   ========================================================= */
+class HIDPP {
+  constructor(dev) { this.dev = dev; this.sw = 0x0A; this.waiters = []; this.feat = {}; this.devIdx = 0xFF; }
+  async open() {
+    if (!this.dev.opened) await this.dev.open();
+    this.dev.addEventListener('inputreport', e => this.onReport(e));
+  }
+  onReport(e) {
+    if (e.reportId !== 0x11 && e.reportId !== 0x10) return;
+    const d = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
+    if ($('logFrames').checked || this.waiters.length) log('RX ' + e.reportId.toString(16) + ': ' + hex(d.slice(0, 8)), 'rx');
+    const w = this.waiters[0]; if (!w) return;
+    if (d[1] === 0xFF && d[2] === w.f && (d[3] & 0x0F) === this.sw) { this.waiters.shift(); w.rej(new Error('HID++ error 0x' + d[4].toString(16))); return; }
+    if (d[1] === w.f && (d[2] >> 4) === w.fn && (d[2] & 0x0F) === this.sw) { this.waiters.shift(); w.res(d.slice(3)); }
+  }
+  async call(f, fn, params = [], wait = true) {
+    const data = new Uint8Array(19); data[0] = this.devIdx; data[1] = f; data[2] = (fn << 4) | this.sw; data.set(params.slice(0, 16), 3);
+    let p = null;
+    if (wait) p = new Promise((res, rej) => { this.waiters.push({ f, fn, res, rej }); setTimeout(() => { const i = this.waiters.findIndex(x => x.res === res); if (i >= 0) { this.waiters.splice(i, 1); rej(new Error('timeout')); } }, 800); });
+    if (wait || $('logFrames').checked) log('TX 11: ' + hex(data.slice(0, 10)), 'tx');
+    await this.dev.sendReport(0x11, data);
+    return p;
+  }
+  async feature(id) {
+    if (this.feat[id] !== undefined) return this.feat[id];
+    const r = await this.call(0x00, 0, [id >> 8, id & 0xFF]);
+    this.feat[id] = r[0]; return r[0];
+  }
+}
+
+let mouse = null;
+const mouseLast = [null, null];
+async function connectMouse() {
+  if (!('hid' in navigator)) return;
+  try {
+    const devs = await navigator.hid.requestDevice({ filters: [{ vendorId: 0x046d }] });
+    if (!devs.length) return;
+    // pick the interface that exposes the HID++ long report (vendor page 0xFF00)
+    const dev = devs.find(d => d.collections.some(c => c.usagePage === 0xFF00 || c.outputReports?.some(r => r.reportId === 0x11))) || devs[0];
+    log(`جهاز: ${dev.productName} VID=${dev.vendorId.toString(16)} PID=${dev.productId.toString(16)}`);
+    const h = new HIDPP(dev); await h.open();
+    // ping protocol version (root fn1)
+    try { const r = await h.call(0x00, 1, [0, 0, 0xAA]); log(`HID++ ${r[0]}.${r[1]} ✓`); }
+    catch (e) { log('ما رد الجهاز على ping. جرّب تختار واجهة ثانية للماوس، أو اقفل G HUB. (' + e.message + ')', 'er'); }
+    // Host mode for onboard profiles (0x8100 fn1 setMode(2)) so software colors aren't overridden
+    try { const op = await h.feature(0x8100); if (op) { await h.call(op, 1, [0x02]); log('Onboard profiles → وضع التحكم من الكمبيوتر ✓'); } }
+    catch (e) { log('0x8100 غير متاحة: ' + e.message, 'er'); }
+    const led = await h.feature(0x8070);
+    if (!led) { log('الماوس ما يدعم ميزة 0x8070. ارسل لي هذا السجل.', 'er'); return; }
+    log('ميزة الإضاءة 0x8070 في index ' + led + ' ✓');
+    try { const info = await h.call(led, 0, []); log('عدد مناطق الإضاءة: ' + info[1]); } catch (e) { }
+    h.led = led; mouse = h; mouseLast[0] = mouseLast[1] = null;
+    $('mDot').className = 'dot on'; $('mSub').textContent = 'متصل: ' + dev.productName; $('btnMouseOff').disabled = false;
+  } catch (e) { log('فشل التوصيل: ' + e.message, 'er'); }
+}
+$('btnMouse').onclick = connectMouse;
+$('btnMouseOff').onclick = async () => { if (mouse) { try { await mouse.dev.close(); } catch (e) { } } mouse = null; $('mDot').className = 'dot'; $('mSub').textContent = 'غير متصل'; $('btnMouseOff').disabled = true; };
+
+let mouseBusy = false, mouseT = 0;
+async function pushMouse(now) {
+  if (!mouse || mouseBusy || now - mouseT < 50) return; // ~20 updates/s max
+  mouseT = now; mouseBusy = true;
+  try {
+    for (let z = 0; z < 2; z++) {
+      const src = mouseZones[S.swapZones ? 1 - z : z].color.map(v => Math.round(clamp(v, 0, 255)));
+      const key = src.join(',');
+      if (mouseLast[z] === key) continue;
+      mouseLast[z] = key;
+      // [zone, effect=1 (fixed), r, g, b, 0..., persist=0 at param index 12]
+      const p = new Array(16).fill(0); p[0] = z; p[1] = 0x01; p[2] = src[0]; p[3] = src[1]; p[4] = src[2]; p[12] = 0x00;
+      await mouse.call(mouse.led, 3, p, false);
+    }
+  } catch (e) { log('خطأ إرسال للماوس: ' + e.message, 'er'); }
+  mouseBusy = false;
+}
+
+/* ---------- Generic HID explorer (for reverse-engineering the AULA) ---------- */
+const anyDevs = [];
+$('btnAny').onclick = async () => {
+  try {
+    const ds = await navigator.hid.requestDevice({ filters: [] });
+    for (const d of ds) {
+      if (!d.opened) await d.open();
+      d.addEventListener('inputreport', e => { if ($('logFrames').checked) log(`RX [${d.productName}] id=${e.reportId}: ` + hex(new Uint8Array(e.data.buffer)), 'rx'); });
+      anyDevs.push(d);
+    }
+    $('rawDev').innerHTML = anyDevs.map((d, i) => `<option value="${i}">${d.productName} (${d.vendorId.toString(16)}:${d.productId.toString(16)})</option>`).join('');
+    log('تم توصيل ' + ds.length + ' واجهة');
+  } catch (e) { log(e.message, 'er'); }
+};
+$('btnInfo').onclick = () => {
+  const d = anyDevs[+$('rawDev').value]; if (!d) return;
+  for (const c of d.collections) {
+    log(`usagePage=0x${c.usagePage.toString(16)} usage=0x${c.usage.toString(16)} | in:[${(c.inputReports || []).map(r => r.reportId)}] out:[${(c.outputReports || []).map(r => r.reportId)}] feat:[${(c.featureReports || []).map(r => r.reportId)}]`);
+  }
+};
+$('btnRaw').onclick = async () => {
+  const d = anyDevs[+$('rawDev').value]; if (!d) { log('وصّل جهاز أول', 'er'); return; }
+  const id = parseInt($('rawId').value); const bytes = new Uint8Array($('rawHex').value.trim().split(/[\s,]+/).filter(Boolean).map(x => parseInt(x, 16)));
+  try { $('rawKind').value === 'feat' ? await d.sendFeatureReport(id, bytes) : await d.sendReport(id, bytes); log(`TX id=${id}: ` + hex(bytes), 'tx'); }
+  catch (e) { log('فشل الإرسال: ' + e.message, 'er'); }
+};
+
+/* =========================================================
+   Main loop
+   ========================================================= */
+let frames = 0, fpsT = performance.now(), simT = 0, lastNow = performance.now();
+function loop(now) {
+  const dt = (now - lastNow) / 1000; lastNow = now;
+  simT += dt * S.speed;
+  if (analyser) analyser.getByteFrequencyData(freq);
+  const p = params();
+  renderEffect(S.fx, simT, p);
+  fctx.putImageData(img, 0, 0);
+  for (const k of keys) { k.color = sample(k.cx, k.cy); k.heat *= Math.pow(0.35, dt); }
+  for (const z of mouseZones) z.color = sample(z.cx, z.cy);
+  drawDevices();
+  pushMouse(now);
+  // animate a few thumbnails per frame
+  for (let i = 0; i < thumbs.length; i++) {
+    if ((frames + i) % 4) continue;
+    const th = thumbs[i]; const fx = EFFECTS[th.id];
+    if (fx.screen || fx.audio || th.id === 'ripple' || th.id === 'heatmap') { if (th.done) continue; th.done = true; }
+    renderEffect(th.id, now / 1000, p, th.data); th.ctx.putImageData(th.data, 0, 0);
+  }
+  frames++;
+  if (now - fpsT > 1000) { $('fps').textContent = frames + ' fps'; frames = 0; fpsT = now; }
+  requestAnimationFrame(loop);
+}
+// ripples use real time, not sim time
+const _ripplePx = EFFECTS.ripple.px;
+EFFECTS.ripple.px = (x, y, t, p) => _ripplePx(x, y, performance.now() / 1000, p);
+
+if (!('hid' in navigator)) { $('nohid').style.display = 'block'; $('btnMouse').disabled = true; $('btnAny').disabled = true; }
+buildList(); syncUI(); log('جاهز. اختر نمط، ثم وصّل الماوس.');
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
