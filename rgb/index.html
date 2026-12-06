@@ -136,11 +136,10 @@
       <div class="row">
         <button class="primary" id="btnKB">توصيل الكيبورد</button>
         <button id="btnKBOff" disabled>فصل</button>
-        <button id="btnKBStatic" disabled title="يحفظ لون ثابت في ذاكرة الكيبورد">لون ثابت</button>
+        <button id="btnKBStatic" disabled title="يوقف البث ويحفظ لون ثابت في ذاكرة الكيبورد">حفظ لون ثابت</button>
       </div>
       <div style="margin-top:8px;font-size:12px;color:var(--muted);line-height:1.9">
         <label><input type="checkbox" id="kbStream"> بث الأنماط المتحركة للكيبورد</label><br>
-        <label><input type="checkbox" id="kbBatch"> إرسال مجمّع (أسرع، تجريبي)</label><br>
         <div class="row" style="margin:6px 0">اختبار:
           <button class="kt" data-t="r" style="padding:4px 8px">أحمر</button>
           <button class="kt" data-t="g" style="padding:4px 8px">أخضر</button>
@@ -174,7 +173,7 @@
       <b>ملاحظات مهمة:</b><br>
       • الأنماط المتحركة تشتغل <b>والصفحة مفتوحة فقط</b>، لأن الصفحة هي اللي ترسل الألوان.<br>
       • دعم الماوس مبني على بروتوكول Logitech HID++ (ميزة 0x8070). <b>ما تجرّب على جهازك بعد</b>، فلو ما اشتغل انسخ لي السجل.<br>
-      • الكيبورد: البث المتحرك يرسل ألوان كل زر باستمرار. <b>مو متأكد</b> هل الكيبورد يحفظها في ذاكرته الدائمة كل مرة، فخلّ التحديثات قليلة لين نتأكد.
+      • الكيبورد: البث يستخدم أمر الإضاءة المباشرة (ما ينحفظ في ذاكرة الكيبورد). لما تقفل الصفحة يرجع الكيبورد لإضاءته المحفوظة. بروتوكول الكيبورد مأخوذ من مشروع OpenAula.
     </div>
   </aside>
 </div>
@@ -238,9 +237,10 @@ const mouseZones = [
 
 /* ---------- Settings ---------- */
 const S = Object.assign({
-  fx: 'rainbowWave', speed: 1, bright: 1, size: 1, c1: '#7c5cff', c2: '#00e5ff', dir: 1, swapZones: false, kbStream: true, kbBatch: false, kbFps: 6,
+  fx: 'rainbowWave', speed: 1, bright: 1, size: 1, c1: '#7c5cff', c2: '#00e5ff', dir: 1, swapZones: false, kbStream: true, kbFps: 30,
 }, JSON.parse(localStorage.getItem('pulsergb') || '{}'));
 const save = () => localStorage.setItem('pulsergb', JSON.stringify(S));
+if (!S.kbLive) { S.kbLive = 1; S.kbFps = 30; S.kbStream = true; } // migrate old slow setting
 
 /* ---------- Input-reactive state ---------- */
 const ripples = [];
@@ -574,17 +574,19 @@ async function pushMouse(now) {
 }
 
 /* =========================================================
-   AULA HERO 68 HE driver (decoded from the official web driver)
-   Output report 9, 64 bytes: [cmd, sub, 0, pages, page, len, payload..., checksum]
-   checksum = 0xFF - ((9 + sum(bytes 0..62)) & 0xFF)
-   0x04 sub1: set effect  [mode, speed?, r, g, b, brightness(0..0x14), opt]
-   0x06:      set key RGB [0x00, keyId, r, g, b] per key (mode 0x13 = custom)
+   AULA HERO 68 HE driver
+   Protocol per OpenAula (github.com/shizunavn/OpenAula, Apache-2.0):
+   Output report 9, 63 bytes: [cmd, zone, reserved, total, seq, len, data(<=56)..., checksum]
+   checksum = 0xFF - ((9 + sum(bytes 0..61)) & 0xFF)
+   Live RGB (not saved to flash): cmd 0x08 zone 1, body = groups of
+     [r, g, b, count, pos, pos, ...] split across packets at 56 bytes, max 32 groups.
+   Back to onboard lighting: cmd 0x08 zone 2 [0,0,0].
+   0x04 = onboard effect (persistent), 0x06 = onboard per-key color (persistent).
    ========================================================= */
 const AULA_RID = 9;
 class AulaKB {
   constructor(dev) {
-    this.dev = dev; this.q = Promise.resolve(); this.len = 64;
-    // use the output-report length the device itself declares
+    this.dev = dev; this.q = Promise.resolve(); this.len = 63;
     for (const c of dev.collections) for (const r of (c.outputReports || [])) if (r.reportId === AULA_RID) {
       const bits = (r.items || []).reduce((a, i) => a + i.reportSize * i.reportCount, 0);
       if (bits) this.len = bits / 8;
@@ -595,129 +597,122 @@ class AulaKB {
     this.dev.addEventListener('inputreport', e => {
       const d = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
       if (this.waitRx && d[0] === this.waitCmd) { const w = this.waitRx; this.waitRx = null; w(d); }
-      if (d[0] === 0xFE) return; // unsolicited status (Fn brightness etc.)
-      if ($('logFrames').checked) log('RX aula id=' + e.reportId + ': ' + hex(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice(0, 16)), 'rx'); });
+      if (d[0] === 0xFE) return;
+      if ($('logFrames').checked) log('RX aula: ' + hex(d.slice(0, 16)), 'rx');
+    });
   }
-  pkt(cmd, sub, pages, page, payload) {
-    // checksum goes in the LAST byte of the report the device declares (63 B on HERO 68 HE)
+  pkt(cmd, zone, total, seq, data) {
     const n = this.len, d = new Uint8Array(n);
-    d[0] = cmd; d[1] = sub; d[3] = pages; d[4] = page; d[5] = payload.length; d.set(payload, 6);
+    d[0] = cmd; d[1] = zone; d[3] = total; d[4] = seq; d[5] = data.length; d.set(data, 6);
     let s = AULA_RID; for (let i = 0; i < n - 1; i++) s += d[i];
     d[n - 1] = 0xFF - (s & 0xFF);
     return d;
   }
-  async send(d, quiet) {
+  // ack=true waits for the keyboard's echo (config commands); live frames are fire-and-forget
+  send(d, { quiet = false, ack = true } = {}) {
     if (!quiet || $('logFrames').checked) log('TX 09: ' + hex(d.slice(0, 14)) + ' … ' + hex([d[d.length - 1]]), 'tx');
-    // serialize: WebHID rejects a write while another is in flight
-    // one command at a time, and wait for the keyboard's echo before the next one;
-    // sending without waiting makes it drop most packets
     const run = this.q.then(async () => {
-      const ack = new Promise(res => { this.waitCmd = d[0]; this.waitRx = res; setTimeout(() => { if (this.waitRx === res) { this.waitRx = null; res(null); } }, 150); });
+      if (!ack) { await this.dev.sendReport(AULA_RID, d); return null; }
+      const got = new Promise(res => { this.waitCmd = d[0]; this.waitRx = res; setTimeout(() => { if (this.waitRx === res) { this.waitRx = null; res(null); } }, 200); });
       await this.dev.sendReport(AULA_RID, d);
-      const r = await ack;
-      if (!r) this.missed = (this.missed || 0) + 1;
-      return r;
+      return got;
     });
     this.q = run.catch(() => { });
     return run;
   }
-  // the official driver always reads (0x84) before writing an effect (0x04); mimic that handshake
-  async readEffect() {
-    const r = await this.send(this.pkt(0x84, 0x01, 1, 0, []));
-    if (!r) log('ما وصل رد على أمر القراءة 0x84', 'er');
-    return r;
-  }
   async setEffect(mode, rgb, bright = 0x14, speed = 0, opt = 1) {
-    await this.readEffect();
+    await this.send(this.pkt(0x84, 0x01, 1, 0, []));
     return this.send(this.pkt(0x04, 0x01, 1, 0, [mode, speed, rgb[0], rgb[1], rgb[2], bright, opt]));
   }
-  async setKeys(list, batched) { // list: [[id, r, g, b], ...]
-    if (!batched) { for (const k of list) await this.send(this.pkt(0x06, 0, 1, 0, [0, ...k]), true); return; }
-    const per = Math.floor((this.len - 7) / 5), pages = Math.ceil(list.length / per);
-    for (let p = 0; p < pages; p++) {
-      const pl = []; for (const k of list.slice(p * per, p * per + per)) pl.push(0, ...k);
-      await this.send(this.pkt(0x06, 0, pages, p, pl), true);
+  liveIdle() { return this.send(this.pkt(0x08, 2, 1, 0, [0, 0, 0]), { ack: false }); }
+  // list: [[pos, r, g, b], ...]
+  async liveFrame(list) {
+    // 1) group identical colors
+    const map = new Map();
+    for (const [pos, r, g, b] of list) {
+      const k = r + ',' + g + ',' + b;
+      if (!map.has(k)) map.set(k, { c: [r, g, b], m: [] });
+      map.get(k).m.push(pos);
     }
+    let groups = [...map.values()];
+    // 2) merge closest groups until <= 32 (black stays exact)
+    const isBlack = g => !g.c[0] && !g.c[1] && !g.c[2];
+    while (groups.length > 32) {
+      let bi = 0, bj = 1, best = Infinity;
+      for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
+        const a = groups[i], b = groups[j];
+        if (isBlack(a) || isBlack(b)) continue;
+        const d = ((a.c[0] - b.c[0]) ** 2 + (a.c[1] - b.c[1]) ** 2 + (a.c[2] - b.c[2]) ** 2) * a.m.length * b.m.length / (a.m.length + b.m.length);
+        if (d < best) { best = d; bi = i; bj = j; }
+      }
+      const a = groups[bi], b = groups[bj], t = a.m.length + b.m.length;
+      a.c = a.c.map((v, i) => (v * a.m.length + b.c[i] * b.m.length) / t);
+      a.m.push(...b.m); groups.splice(bj, 1);
+    }
+    const body = groups.flatMap(g => [...g.c.map(Math.round), g.m.length, ...g.m]);
+    const parts = [];
+    for (let i = 0; i < body.length; i += 56) parts.push(body.slice(i, i + 56));
+    for (let s = 0; s < parts.length; s++) await this.send(this.pkt(0x08, 1, parts.length, s, parts[s]), { quiet: true, ack: false });
   }
 }
-let kb = null; let kbLast = {};
-async function kbCustomMode() { kbLast = {}; await kb.setEffect(0x13, [0, 0, 0]); kb.custom = true; }
+let kb = null;
 $('btnKB').onclick = async () => {
   if (!('hid' in navigator)) return;
   try {
     const devs = await navigator.hid.requestDevice({ filters: [] });
     if (!devs.length) return;
-    const cands = devs.filter(d => d.collections.some(c => (c.outputReports || []).some(r => r.reportId === AULA_RID)));
-    if (!cands.length) { log('الجهاز المختار ما فيه report 9. تأكد إنك اخترت كيبورد AULA.', 'er'); return; }
-    let ok = null;
-    for (const [i, dev] of cands.entries()) {
-      log(`جهاز: ${dev.productName} VID=${dev.vendorId.toString(16)} PID=${dev.productId.toString(16)} واجهة ${i + 1}/${cands.length}`);
-      for (const c of dev.collections) log(`  collection page=0x${c.usagePage.toString(16)} usage=0x${c.usage.toString(16)} out=[${(c.outputReports || []).map(r => r.reportId + ':' + (r.items || []).reduce((a, i) => a + i.reportSize * i.reportCount, 0) / 8 + 'B')}] feat=[${(c.featureReports || []).map(r => r.reportId)}] in=[${(c.inputReports || []).map(r => r.reportId)}]`);
-      const k = new AulaKB(dev);
-      log('  طول التقرير المستخدم: ' + k.len + ' بايت');
-      try {
-        await k.open();
-        await k.setEffect(S.kbStream ? 0x13 : 0x01, S.kbStream ? [0, 0, 0] : hex2rgb(S.c1));
-        ok = k; break;
-      } catch (e) { log('الواجهة هذي رفضت: ' + e.message, 'er'); try { await dev.close(); } catch (_) { } }
-    }
-    if (!ok) { log('ولا واجهة قبلت الأمر. تأكد إن موقع AULA مقفول تماماً، وافصل الكيبورد وشبّكه.', 'er'); return; }
-    ok.custom = S.kbStream; kbLast = {}; kb = ok; // assign only after setup so the stream loop doesn't race the handshake
-    log('الكيبورد جاهز ✓');
-    $('kDot').className = 'dot on'; $('kSub').textContent = 'متصل: ' + kb.dev.productName;
+    const dev = devs.find(d => d.collections.some(c => (c.outputReports || []).some(r => r.reportId === AULA_RID)));
+    if (!dev) { log('الجهاز المختار ما فيه report 9. تأكد إنك اخترت كيبورد AULA.', 'er'); return; }
+    log(`جهاز: ${dev.productName} VID=${dev.vendorId.toString(16)} PID=${dev.productId.toString(16)}`);
+    const k = new AulaKB(dev); await k.open();
+    kb = k; log('الكيبورد جاهز ✓ (بث مباشر بدون حفظ في الذاكرة)');
+    $('kDot').className = 'dot on'; $('kSub').textContent = 'متصل: ' + dev.productName;
     $('btnKBOff').disabled = false; $('btnKBStatic').disabled = false;
   } catch (e) { log('فشل توصيل الكيبورد: ' + e.message, 'er'); kb = null; }
 };
+async function kbRelease() { if (kb) { try { await kb.liveIdle(); } catch (e) { } } }
+window.addEventListener('beforeunload', () => { kbRelease(); });
 $('btnKBOff').onclick = async () => {
-  if (kb) { try { await kb.dev.close(); } catch (e) { } }
+  if (kb) { await kbRelease(); try { await kb.dev.close(); } catch (e) { } }
   kb = null; $('kDot').className = 'dot'; $('kSub').textContent = 'غير متصل';
   $('btnKBOff').disabled = true; $('btnKBStatic').disabled = true;
 };
 $('btnKBStatic').onclick = async () => {
-  if (!kb) return; kb.custom = false;
-  S.kbStream = false; save(); syncKbUI();
-  try { await kb.setEffect(0x01, hex2rgb(S.c1)); log('لون ثابت ✓'); } catch (e) { log(e.message, 'er'); }
+  if (!kb) return;
+  S.kbStream = false; save(); syncKbUI(); kbTest = false;
+  try { await kb.liveIdle(); await kb.setEffect(0x01, hex2rgb(S.c1)); log('حُفظ لون ثابت في الكيبورد ✓'); } catch (e) { log(e.message, 'er'); }
 };
-function syncKbUI() { $('kbStream').checked = S.kbStream; $('kbBatch').checked = S.kbBatch; $('kbFps').value = S.kbFps; }
-$('kbStream').onchange = async e => { S.kbStream = e.target.checked; save(); if (kb && S.kbStream) { try { await kbCustomMode(); } catch (er) { log(er.message, 'er'); } } };
-$('kbBatch').onchange = e => { S.kbBatch = e.target.checked; save(); kbLast = {}; };
-$('kbFps').onchange = e => { S.kbFps = clamp(+e.target.value || 10, 1, 30); save(); syncKbUI(); };
+function syncKbUI() { $('kbStream').checked = S.kbStream; $('kbFps').value = S.kbFps; }
+$('kbStream').onchange = async e => { S.kbStream = e.target.checked; save(); if (kb && !S.kbStream) await kbRelease(); };
+$('kbFps').onchange = e => { S.kbFps = clamp(+e.target.value || 30, 1, 60); save(); syncKbUI(); };
 syncKbUI();
 
 let kbTest = false;
 document.querySelectorAll('.kt').forEach(b => b.onclick = async () => {
   if (!kb) { log('وصّل الكيبورد أول', 'er'); return; }
   const t = b.dataset.t;
-  if (t === 'off') { kbTest = false; kbLast = {}; log('رجعنا للبث'); return; }
+  if (t === 'off') { kbTest = false; log('رجعنا للبث'); return; }
   kbTest = true;
-  while (kbBusy) await new Promise(r => setTimeout(r, 20));
-  if (!kb.custom) { await kbCustomMode(); kb.custom = true; }
+  while (kbBusy) await new Promise(r => setTimeout(r, 10));
   const col = { r: [255, 0, 0], g: [0, 255, 0], b: [0, 0, 255] }[t];
-  const list = keys.map((k, i) => {
+  const list = keys.map(k => {
     let c = col || [0, 0, 0];
     if (t === 'esc' && k.code === 'Escape') c = [255, 0, 0];
     if (t === 'row' && k.y === 0) c = [0, 255, 0];
     return [k.aid, ...c];
   });
-  log('اختبار: ' + b.textContent);
-  kb.missed = 0;
-  try { await kb.setKeys(list, false); log('تم ✓' + (kb.missed ? ` (ما رد على ${kb.missed} أمر)` : '')); } catch (e) { log(e.message, 'er'); }
+  kbTestFrame = list; log('اختبار: ' + b.textContent);
 });
+let kbTestFrame = null;
+
 let kbBusy = false, kbT = 0;
 async function pushKB(now) {
-  if (!kb || !S.kbStream || kbTest || kbBusy || now - kbT < 1000 / S.kbFps) return;
+  if (!kb || !S.kbStream || kbBusy || now - kbT < 1000 / S.kbFps) return;
   kbT = now; kbBusy = true;
   try {
-    if (!kb.custom) await kbCustomMode();
-    const ch = [];
-    for (const k of keys) {
-      const c = k.color.map(v => Math.round(clamp(v, 0, 255)));
-      // skip keys whose color barely changed: fewer writes = less flicker
-      const prev = kbLast[k.aid];
-      if (prev && Math.abs(prev[0] - c[0]) + Math.abs(prev[1] - c[1]) + Math.abs(prev[2] - c[2]) < 30) continue;
-      kbLast[k.aid] = c; ch.push([k.aid, ...c]);
-    }
-    if (ch.length) await kb.setKeys(ch, S.kbBatch);
+    const list = kbTest && kbTestFrame ? kbTestFrame
+      : keys.map(k => [k.aid, ...k.color.map(v => Math.round(clamp(v, 0, 255)))]);
+    await kb.liveFrame(list);
   } catch (e) { log('خطأ إرسال للكيبورد: ' + e.message, 'er'); }
   kbBusy = false;
 }
