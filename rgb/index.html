@@ -238,7 +238,7 @@ const mouseZones = [
 
 /* ---------- Settings ---------- */
 const S = Object.assign({
-  fx: 'rainbowWave', speed: 1, bright: 1, size: 1, c1: '#7c5cff', c2: '#00e5ff', dir: 1, swapZones: false, kbStream: true, kbBatch: false, kbFps: 10,
+  fx: 'rainbowWave', speed: 1, bright: 1, size: 1, c1: '#7c5cff', c2: '#00e5ff', dir: 1, swapZones: false, kbStream: true, kbBatch: false, kbFps: 6,
 }, JSON.parse(localStorage.getItem('pulsergb') || '{}'));
 const save = () => localStorage.setItem('pulsergb', JSON.stringify(S));
 
@@ -712,9 +712,10 @@ async function pushKB(now) {
     const ch = [];
     for (const k of keys) {
       const c = k.color.map(v => Math.round(clamp(v, 0, 255)));
-      const key = c.join(',');
-      if (kbLast[k.aid] === key) continue;
-      kbLast[k.aid] = key; ch.push([k.aid, ...c]);
+      // skip keys whose color barely changed: fewer writes = less flicker
+      const prev = kbLast[k.aid];
+      if (prev && Math.abs(prev[0] - c[0]) + Math.abs(prev[1] - c[1]) + Math.abs(prev[2] - c[2]) < 30) continue;
+      kbLast[k.aid] = c; ch.push([k.aid, ...c]);
     }
     if (ch.length) await kb.setKeys(ch, S.kbBatch);
   } catch (e) { log('خطأ إرسال للكيبورد: ' + e.message, 'er'); }
