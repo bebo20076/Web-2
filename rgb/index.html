@@ -584,7 +584,7 @@ class AulaKB {
   }
   async open() {
     if (!this.dev.opened) await this.dev.open();
-    this.dev.addEventListener('inputreport', e => { if ($('logFrames').checked) log('RX aula id=' + e.reportId + ': ' + hex(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice(0, 16)), 'rx'); });
+    this.dev.addEventListener('inputreport', e => { if (this.waitRx) { const w = this.waitRx; this.waitRx = null; w(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength)); } if (true) log('RX aula id=' + e.reportId + ': ' + hex(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice(0, 16)), 'rx'); });
   }
   pkt(cmd, sub, pages, page, payload) {
     // checksum goes in the LAST byte of the report the device declares (63 B on HERO 68 HE)
@@ -601,7 +601,16 @@ class AulaKB {
     this.q = run.catch(() => { });
     return run;
   }
-  setEffect(mode, rgb, bright = 0x14, speed = 0, opt = 1) {
+  // the official driver always reads (0x84) before writing an effect (0x04); mimic that handshake
+  async readEffect() {
+    const got = new Promise(res => { this.waitRx = res; setTimeout(() => { if (this.waitRx === res) { this.waitRx = null; res(null); } }, 400); });
+    await this.send(this.pkt(0x84, 0x01, 1, 0, []));
+    const r = await got;
+    if (!r) log('ما وصل رد على أمر القراءة 0x84', 'er');
+    return r;
+  }
+  async setEffect(mode, rgb, bright = 0x14, speed = 0, opt = 1) {
+    await this.readEffect();
     return this.send(this.pkt(0x04, 0x01, 1, 0, [mode, speed, rgb[0], rgb[1], rgb[2], bright, opt]));
   }
   async setKeys(list, batched) { // list: [[id, r, g, b], ...]
