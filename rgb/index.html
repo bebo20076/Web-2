@@ -141,6 +141,14 @@
       <div style="margin-top:8px;font-size:12px;color:var(--muted);line-height:1.9">
         <label><input type="checkbox" id="kbStream"> بث الأنماط المتحركة للكيبورد</label><br>
         <label><input type="checkbox" id="kbBatch"> إرسال مجمّع (أسرع، تجريبي)</label><br>
+        <div class="row" style="margin:6px 0">اختبار:
+          <button class="kt" data-t="r" style="padding:4px 8px">أحمر</button>
+          <button class="kt" data-t="g" style="padding:4px 8px">أخضر</button>
+          <button class="kt" data-t="b" style="padding:4px 8px">أزرق</button>
+          <button class="kt" data-t="esc" style="padding:4px 8px">Esc فقط</button>
+          <button class="kt" data-t="row" style="padding:4px 8px">الصف الأول</button>
+          <button class="kt" data-t="off" style="padding:4px 8px">إيقاف الاختبار</button>
+        </div>
         <label>تحديثات في الثانية <input type="number" id="kbFps" min="1" max="30" style="width:56px"></label>
       </div>
     </div>
@@ -666,9 +674,26 @@ $('kbBatch').onchange = e => { S.kbBatch = e.target.checked; save(); kbLast = {}
 $('kbFps').onchange = e => { S.kbFps = clamp(+e.target.value || 10, 1, 30); save(); syncKbUI(); };
 syncKbUI();
 
+let kbTest = false;
+document.querySelectorAll('.kt').forEach(b => b.onclick = async () => {
+  if (!kb) { log('وصّل الكيبورد أول', 'er'); return; }
+  const t = b.dataset.t;
+  if (t === 'off') { kbTest = false; kbLast = {}; log('رجعنا للبث'); return; }
+  kbTest = true;
+  while (kbBusy) await new Promise(r => setTimeout(r, 20));
+  const col = { r: [255, 0, 0], g: [0, 255, 0], b: [0, 0, 255] }[t];
+  const list = keys.map((k, i) => {
+    let c = col || [0, 0, 0];
+    if (t === 'esc' && k.code === 'Escape') c = [255, 0, 0];
+    if (t === 'row' && k.y === 0) c = [0, 255, 0];
+    return [k.aid, ...c];
+  });
+  log('اختبار: ' + b.textContent);
+  try { await kb.setKeys(list, false); log('تم ✓'); } catch (e) { log(e.message, 'er'); }
+});
 let kbBusy = false, kbT = 0;
 async function pushKB(now) {
-  if (!kb || !S.kbStream || kbBusy || now - kbT < 1000 / S.kbFps) return;
+  if (!kb || !S.kbStream || kbTest || kbBusy || now - kbT < 1000 / S.kbFps) return;
   kbT = now; kbBusy = true;
   try {
     const ch = [];
