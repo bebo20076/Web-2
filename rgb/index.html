@@ -574,7 +574,14 @@ async function pushMouse(now) {
    ========================================================= */
 const AULA_RID = 9;
 class AulaKB {
-  constructor(dev) { this.dev = dev; this.q = Promise.resolve(); }
+  constructor(dev) {
+    this.dev = dev; this.q = Promise.resolve(); this.len = 64;
+    // use the output-report length the device itself declares
+    for (const c of dev.collections) for (const r of (c.outputReports || [])) if (r.reportId === AULA_RID) {
+      const bits = (r.items || []).reduce((a, i) => a + i.reportSize * i.reportCount, 0);
+      if (bits) this.len = bits / 8;
+    }
+  }
   async open() {
     if (!this.dev.opened) await this.dev.open();
     this.dev.addEventListener('inputreport', e => { if ($('logFrames').checked) log('RX aula id=' + e.reportId + ': ' + hex(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength).slice(0, 16)), 'rx'); });
@@ -589,7 +596,9 @@ class AulaKB {
   async send(d, quiet) {
     if (!quiet || $('logFrames').checked) log('TX 09: ' + hex(d.slice(0, 14)) + ' … ' + hex([d[63]]), 'tx');
     // serialize: WebHID rejects a write while another is in flight
-    const run = this.q.then(() => this.dev.sendReport(AULA_RID, d));
+    let out = d;
+    if (this.len !== 64) { out = new Uint8Array(this.len); out.set(d.slice(0, Math.min(64, this.len))); }
+    const run = this.q.then(() => this.dev.sendReport(AULA_RID, out));
     this.q = run.catch(() => { });
     return run;
   }
@@ -617,7 +626,9 @@ $('btnKB').onclick = async () => {
     let ok = null;
     for (const [i, dev] of cands.entries()) {
       log(`جهاز: ${dev.productName} VID=${dev.vendorId.toString(16)} PID=${dev.productId.toString(16)} واجهة ${i + 1}/${cands.length}`);
+      for (const c of dev.collections) log(`  collection page=0x${c.usagePage.toString(16)} usage=0x${c.usage.toString(16)} out=[${(c.outputReports || []).map(r => r.reportId + ':' + (r.items || []).reduce((a, i) => a + i.reportSize * i.reportCount, 0) / 8 + 'B')}] feat=[${(c.featureReports || []).map(r => r.reportId)}] in=[${(c.inputReports || []).map(r => r.reportId)}]`);
       const k = new AulaKB(dev);
+      log('  طول التقرير المستخدم: ' + k.len + ' بايت');
       try {
         await k.open();
         await k.setEffect(S.kbStream ? 0x13 : 0x01, S.kbStream ? [0, 0, 0] : hex2rgb(S.c1));
