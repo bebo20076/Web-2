@@ -15,6 +15,7 @@ What's next 👇 (see the roadmap)
 🔜 v0.3: More AULA keyboards (HERO 84 HE, WIN68 HE MAX)
 🔜 v0.4: Wooting keyboards
 🔜 v0.5: Logitech G keyboards
+🎨 Later: Effect Studio, a simple editor to create your own animations from scratch (no code)
 💡 Later: RGB case fans and laptop keyboards, with automatic device detection
 
 I'm adding devices step by step and testing each one properly, rather than shipping everything at once and hoping it works.
