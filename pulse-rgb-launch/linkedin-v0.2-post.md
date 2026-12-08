@@ -6,6 +6,8 @@
 
 Two weeks ago I shared Pulse RGB, a free, open-source app that syncs RGB lighting across your keyboard and mouse. Thanks to everyone who tried it and sent feedback 🙏
 
+💡 One thing I want to make clear: you don't need both devices. Pulse RGB works with just one keyboard or one mouse too, and gives it far more effects than its stock software (67 and counting, plus effects that react to your typing).
+
 What's new in v0.2:
 🔹 [Bug fixes reported by the community]
 🔹 [More Logitech G mice: G502 Lightspeed, G Pro, G203, G305]
