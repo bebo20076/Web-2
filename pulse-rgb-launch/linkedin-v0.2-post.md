@@ -12,9 +12,10 @@ What's new in v0.2:
 🔹 [Wireless (Lightspeed receiver) support]
 
 What's next 👇 (see the roadmap)
-🎨 v0.3: Effect Studio, a simple editor to build your own animations from scratch, no code
-✨ v0.4: "Describe it, see it": type an idea like "calm ocean at night" and AI turns it into a lighting effect
+🎨 v0.3: Effect Studio, a simple editor to build your own animations from scratch, no code, and share them as short codes
+🖱️ v0.4: Mouse-driven effects. Move or click your mouse and light flows across the keyboard
 🔜 v0.5: More keyboards (AULA HERO 84 HE, WIN68 HE MAX, Wooting, Logitech G)
+⌨️ Later: Typing practice mode, where your keyboard lights up the next key and flashes your mistakes
 💡 Later: RGB case fans and laptop keyboards, with automatic device detection
 
 I'm adding devices step by step and testing each one properly, rather than shipping everything at once and hoping it works.
