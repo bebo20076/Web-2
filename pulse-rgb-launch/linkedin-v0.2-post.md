@@ -9,14 +9,13 @@ Two weeks ago I shared Pulse RGB, a free, open-source app that syncs RGB lightin
 💡 One thing I want to make clear: you don't need both devices. Pulse RGB works with just one keyboard or one mouse too, and gives it far more effects than its stock software (67 and counting, plus effects that react to your typing).
 
 What's new in v0.2:
+🔌 OpenRGB integration: Pulse RGB's effects now work on any device OpenRGB supports, [confirm the device count before posting]
 🔹 [Bug fixes reported by the community]
-🔹 [More Logitech G mice: G502 Lightspeed, G Pro, G203, G305]
-🔹 [Wireless (Lightspeed receiver) support]
 
 What's next 👇 (see the roadmap)
 🎨 v0.3: Effect Studio, a simple editor to build your own animations from scratch, no code, and share them as short codes
 🖱️ v0.4: Mouse-driven effects. Move or click your mouse and light flows across the keyboard
-🔜 v0.5: More keyboards (AULA HERO 84 HE, WIN68 HE MAX, Wooting, Logitech G)
+🔜 v0.5: More native devices that work without OpenRGB (Logitech G mice incl. wireless, AULA F75 / F99, Wooting, Logitech G keyboards)
 ⌨️ Later: Typing practice mode, where your keyboard lights up the next key and flashes your mistakes
 💡 Later: RGB case fans and laptop keyboards, with automatic device detection
 
