@@ -188,6 +188,7 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
     val status = when {
         !hasCall || state == Call.STATE_DISCONNECTED -> tr("ended")
         state == Call.STATE_RINGING -> tr("incoming")
+        state == Call.STATE_SELECT_PHONE_ACCOUNT -> tr("choose_sim")
         state == Call.STATE_DIALING || state == Call.STATE_CONNECTING -> tr("calling")
         state == Call.STATE_HOLDING -> tr("on_hold")
         state == Call.STATE_ACTIVE -> "%02d:%02d".format(seconds / 60, seconds % 60)
@@ -330,6 +331,23 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
         }
     }
     if (showRoutes) AudioRouteDialog(audio) { showRoutes = false }
+    if (!preview && state == Call.STATE_SELECT_PHONE_ACCOUNT) {
+        val sims = remember(realCall) { Sims.forCall(ctx, realCall) }
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(tr("choose_sim")) },
+            text = {
+                Column {
+                    sims.forEachIndexed { i, sim ->
+                        Text("📶  ${i + 1}.  ${sim.label}", fontSize = 18.sp,
+                            modifier = Modifier.fillMaxWidth().clickable { CallManager.selectSim(sim.handle) }.padding(vertical = 14.dp))
+                    }
+                    if (sims.isEmpty()) Text(tr("no_sim"))
+                }
+            },
+            confirmButton = { TextButton(onClick = { CallManager.hangup() }) { Text(tr("cancel"), color = IosRed) } }
+        )
+    }
 }
 
 @Composable

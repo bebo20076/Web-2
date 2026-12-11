@@ -37,6 +37,7 @@ object CallManager {
         }
     }
 
+    fun selectSim(h: android.telecom.PhoneAccountHandle) = call.value?.phoneAccountSelected(h, false)
     fun answer() = call.value?.answer(VideoProfile.STATE_AUDIO_ONLY)
     fun hangup() {
         val c = call.value ?: return

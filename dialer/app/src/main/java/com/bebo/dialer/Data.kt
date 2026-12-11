@@ -73,7 +73,13 @@ fun placeCall(ctx: Context, number: String) {
         return
     }
     val tm = ctx.getSystemService(TelecomManager::class.java)
-    tm.placeCall(Uri.fromParts("tel", number, null), Bundle())
+    val extras = Bundle()
+    if (Prefs.simChoice > 0) {
+        Sims.list(ctx).getOrNull(Prefs.simChoice - 1)?.let {
+            extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it.handle)
+        }
+    }
+    tm.placeCall(Uri.fromParts("tel", number, null), extras)
 }
 
 fun initials(name: String): String {

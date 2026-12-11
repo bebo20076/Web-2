@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français")
 
 private val en = mapOf(
+    "choose_sim" to "Choose SIM", "no_sim" to "No SIM found — allow the Phone permission", "sim_sec" to "SIM for calls", "sim_ask" to "Ask every time",
     "edge" to "Edge lighting (incoming calls)", "off" to "Off", "edge_rainbow" to "Rainbow", "edge_pulse" to "Pulse", "edge_comet" to "Comet", "edge_neon" to "Neon", "edge_color" to "Color", "edge_width" to "Thickness", "edge_radius" to "Corner roundness", "edge_speed" to "Speed", "edge_hint" to "Tip: use “Preview incoming call” and move Corner roundness until the light hugs your screen’s corners.",
     "speed_dial" to "Speed dial", "sd_search" to "Search name or type a number", "sd_use_number" to "Use number", "sd_hint" to "Long-press 1–5 on the keypad to call instantly. Tap a slot to choose who.", "sd_empty" to "Not set — tap to choose",
     "no_bt" to "No Bluetooth device connected", "bt_settings" to "Open Bluetooth settings",
@@ -33,6 +34,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "choose_sim" to "اختر الشريحة", "no_sim" to "لم يتم العثور على شريحة — اسمح بإذن الهاتف", "sim_sec" to "الشريحة للمكالمات", "sim_ask" to "اسأل كل مرة",
     "edge" to "إضاءة الحواف (المكالمات الواردة)", "off" to "إيقاف", "edge_rainbow" to "قوس قزح", "edge_pulse" to "نبض", "edge_comet" to "مذنّب", "edge_neon" to "نيون", "edge_color" to "اللون", "edge_width" to "السُمك", "edge_radius" to "استدارة الزوايا", "edge_speed" to "السرعة", "edge_hint" to "نصيحة: افتح \"معاينة المكالمة الواردة\" وغيّر استدارة الزوايا لحد ما الإضاءة تمشي على زوايا شاشتك بالظبط.",
     "speed_dial" to "الاتصال السريع", "sd_search" to "ابحث بالاسم أو اكتب رقم", "sd_use_number" to "استخدم الرقم", "sd_hint" to "اضغط مطولاً على 1 لـ 5 في لوحة الأرقام للاتصال فورًا. اضغط على الخانة لتختار الشخص.", "sd_empty" to "غير محدد — اضغط للاختيار",
     "no_bt" to "لا يوجد جهاز بلوتوث متصل", "bt_settings" to "فتح إعدادات البلوتوث",
@@ -61,6 +63,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "choose_sim" to "Choisir la SIM", "no_sim" to "Aucune SIM trouvée — autorisez l’accès Téléphone", "sim_sec" to "SIM pour les appels", "sim_ask" to "Demander à chaque fois",
     "edge" to "Éclairage des bords (appels entrants)", "off" to "Désactivé", "edge_rainbow" to "Arc-en-ciel", "edge_pulse" to "Pulsation", "edge_comet" to "Comète", "edge_neon" to "Néon", "edge_color" to "Couleur", "edge_width" to "Épaisseur", "edge_radius" to "Arrondi des coins", "edge_speed" to "Vitesse", "edge_hint" to "Astuce : ouvrez « Aperçu d’appel entrant » et ajustez l’arrondi pour suivre les coins de votre écran.",
     "speed_dial" to "Numérotation rapide", "sd_search" to "Chercher un nom ou taper un numéro", "sd_use_number" to "Utiliser le numéro", "sd_hint" to "Appui long sur 1 à 5 du clavier pour appeler. Touchez un emplacement pour choisir.", "sd_empty" to "Non défini — touchez pour choisir",
     "no_bt" to "Aucun appareil Bluetooth connecté", "bt_settings" to "Ouvrir les réglages Bluetooth",

@@ -197,6 +197,14 @@ fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
             }
         }
 
+        Section(tr("sim_sec")) {
+            val sims = remember { Sims.list(ctx) }
+            Chips(listOf(tr("sim_ask")) + sims.map { it.label }, Prefs.simChoice.coerceAtMost(sims.size)) {
+                Prefs.simChoice = it; Prefs.save()
+            }
+            if (sims.isEmpty()) Text(tr("no_sim"), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+        }
+
         Section(tr("speed_dial")) { SpeedDialSettings() }
 
         Section(tr("perf")) {

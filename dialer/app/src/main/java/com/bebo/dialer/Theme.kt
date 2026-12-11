@@ -92,6 +92,7 @@ object Prefs {
     var edgeWidth by mutableFloatStateOf(5f)  // dp
     var edgeRadius by mutableFloatStateOf(40f) // dp, match your screen corners
     var edgeSpeed by mutableFloatStateOf(1f)
+    var simChoice by mutableIntStateOf(0)     // 0 ask every time, 1 = SIM 1, 2 = SIM 2
     var mediaVersion by mutableIntStateOf(0)  // bumped when a wallpaper/video changes
 
     fun init(ctx: Context) {
@@ -118,6 +119,7 @@ object Prefs {
         autoBlockSpam = p.getBoolean("autoBlock", false)
         keyEffectRaw = p.getInt("keyFx", 4)
         navStyle = p.getInt("nav", 0)
+        simChoice = p.getInt("sim", 0)
         edgeStyle = p.getInt("edge", 1); edgeColor = p.getInt("edgeC", 0)
         edgeWidth = p.getFloat("edgeW", 5f); edgeRadius = p.getFloat("edgeR", 40f); edgeSpeed = p.getFloat("edgeS", 1f)
         contactStyle = p.getInt("cStyle", 0)
@@ -141,7 +143,7 @@ object Prefs {
             ?.putInt("lang", lang)?.putFloat("dim", dim)?.putInt("blur", blur)
             ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)
             ?.putInt("theme", themeStyle)?.putInt("keyFx", keyEffectRaw)
-            ?.putInt("keyShape", keyShape)?.putInt("nav", navStyle)?.putInt("edge", edgeStyle)?.putInt("edgeC", edgeColor)
+            ?.putInt("keyShape", keyShape)?.putInt("nav", navStyle)?.putInt("sim", simChoice)?.putInt("edge", edgeStyle)?.putInt("edgeC", edgeColor)
             ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("full", fullscreen)
             ?.putBoolean("pip", pip)?.putBoolean("spam", spamCheck)?.putBoolean("autoBlock", autoBlockSpam)
             ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)
