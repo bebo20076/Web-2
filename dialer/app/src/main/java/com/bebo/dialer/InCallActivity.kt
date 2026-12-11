@@ -119,6 +119,10 @@ class InCallActivity : ComponentActivity() {
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Prefs.init(this)
+        Media.cached(this, Media.CALL)
+        if (android.os.Build.VERSION.SDK_INT >= 30) window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
         enableEdgeToEdge()
         val preview = intent.getBooleanExtra("preview", false)
         setContent {
@@ -333,6 +337,7 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
     if (showRoutes) AudioRouteDialog(audio) { showRoutes = false }
     if (!preview && state == Call.STATE_SELECT_PHONE_ACCOUNT) {
         val sims = remember(realCall) { Sims.forCall(ctx, realCall) }
+        var remember0 by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = {},
             title = { Text(tr("choose_sim")) },
@@ -340,7 +345,17 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                 Column {
                     sims.forEachIndexed { i, sim ->
                         Text("📶  ${i + 1}.  ${sim.label}", fontSize = 18.sp,
-                            modifier = Modifier.fillMaxWidth().clickable { CallManager.selectSim(sim.handle) }.padding(vertical = 14.dp))
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                if (remember0) {
+                                    val idx = Sims.list(ctx).indexOfFirst { it.handle == sim.handle }
+                                    if (idx >= 0) { Prefs.simChoice = idx + 1; Prefs.save() }
+                                }
+                                CallManager.selectSim(sim.handle)
+                            }.padding(vertical = 14.dp))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { remember0 = !remember0 }) {
+                        androidx.compose.material3.Checkbox(remember0, { remember0 = it })
+                        Text(tr("sim_remember"), fontSize = 15.sp)
                     }
                     if (sims.isEmpty()) Text(tr("no_sim"))
                 }

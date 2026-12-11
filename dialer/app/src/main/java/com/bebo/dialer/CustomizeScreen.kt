@@ -1,6 +1,22 @@
 package com.bebo.dialer
 
 import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.BorderOuter
+import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PhoneInTalk
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.SimCard
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -56,9 +72,20 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-private fun Section(title: String, content: @Composable () -> Unit) {
-    Text(title.uppercase(), fontSize = 13.sp, color = Color.Gray,
-        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 22.dp, bottom = 6.dp))
+private fun Section(title: String, help: String? = null, content: @Composable () -> Unit) {
+    var showHelp by remember { mutableStateOf(false) }
+    if (showHelp && help != null) AlertDialog(
+        onDismissRequest = { showHelp = false },
+        title = { Text(title) },
+        text = { Text(tr(help), fontSize = 15.sp) },
+        confirmButton = { TextButton(onClick = { showHelp = false }) { Text("OK") } }
+    )
+    Row(Modifier.fillMaxWidth().padding(start = 32.dp, end = 24.dp, top = 22.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(title.uppercase(), fontSize = 13.sp, color = Color.Gray, modifier = Modifier.weight(1f))
+        if (help != null) Icon(Icons.Filled.Info, tr("help"), tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp).clip(CircleShape).clickable { showHelp = true })
+    }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp))
             .background(if (Prefs.themeStyle != 0) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)).padding(14.dp)
@@ -104,207 +131,327 @@ private fun MediaPicker(name: String, video: Boolean) {
     }
 }
 
+class Category(val key: String, val icon: ImageVector, val sumKey: String)
+
+val Categories = listOf(
+    Category("cat_look", Icons.Filled.Palette, "sum_look"),
+    Category("cat_keypad", Icons.Filled.Dialpad, "sum_keypad"),
+    Category("cat_incoming", Icons.Filled.PhoneInTalk, "sum_incoming"),
+    Category("cat_media", Icons.Filled.Image, "sum_media"),
+    Category("cat_edge", Icons.Filled.BorderOuter, "sum_edge"),
+    Category("cat_sound", Icons.Filled.MusicNote, "sum_sound"),
+    Category("cat_sim", Icons.Filled.SimCard, "sum_sim"),
+    Category("cat_spam", Icons.Filled.Shield, "sum_spam"),
+    Category("cat_access", Icons.Filled.RecordVoiceOver, "sum_access"),
+    Category("cat_system", Icons.Filled.Settings, "sum_system"),
+)
+
+/** Settings home: a list of categories; tapping one opens its page. */
 @Composable
-fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
+fun SettingsScreen(isDefault: Boolean, requestDefault: () -> Unit, onClose: () -> Unit) {
+    var open by remember { mutableStateOf<Category?>(null) }
+    BackHandler { if (open != null) open = null else onClose() }
     val ctx = LocalContext.current
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        LargeTitle(tr("customize"))
-
-        Button(
-            onClick = { ctx.startActivity(Intent(ctx, InCallActivity::class.java).putExtra("preview", true)) },
-            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = IosGreen),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(50.dp)
-        ) { Text(tr("preview"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
-
-        Section(tr("style")) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                itemsIndexed(listOf("th_classic", "th_glass", "th_neon", "th_amoled", "th_gradient")) { i, k ->
-                    val a = Accents[Prefs.accent]
-                    val bg = when (i) {
-                        0 -> Brush.verticalGradient(listOf(Color(0xFFF2F2F7), Color(0xFFD1D1D6)))
-                        1 -> Brush.linearGradient(listOf(a.copy(alpha = 0.7f), Color(0xFF151530), Color(0xFFFF2D55).copy(alpha = 0.5f)))
-                        2 -> Brush.verticalGradient(listOf(Color.Black, Color(0xFF07070C)))
-                        3 -> Brush.verticalGradient(listOf(Color.Black, Color.Black))
-                        else -> Brush.linearGradient(listOf(a, Color(0xFF2A0845), Color.Black))
-                    }
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier.width(70.dp).height(96.dp).clip(RoundedCornerShape(14.dp)).background(bg)
-                                .border(if (Prefs.themeStyle == i) 3.dp else 1.dp,
-                                    if (Prefs.themeStyle == i) a else Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
-                                .clickable { Prefs.themeStyle = i; Prefs.save() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Box(Modifier.size(26.dp).clip(CircleShape)
-                                .background(if (i == 0) Color(0xFFE5E5EA) else Color.White.copy(alpha = 0.18f))
-                                .then(if (i == 2) Modifier.border(1.5.dp, a, CircleShape) else Modifier))
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 30.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = { if (open != null) open = null else onClose() }) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+                Text(" " + if (open != null) tr("settings") else tr("back"))
+            }
+        }
+        val cat = open
+        if (cat == null) {
+            LargeTitle(tr("settings"))
+            Button(
+                onClick = { ctx.startActivity(Intent(ctx, InCallActivity::class.java).putExtra("preview", true)) },
+                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = IosGreen),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(50.dp)
+            ) { Text(tr("preview"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+            Column(
+                Modifier.padding(16.dp).fillMaxWidth().glass(RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Categories.forEachIndexed { i, c ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { open = c }.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(Accents[(i + Prefs.accent) % Accents.size]),
+                            contentAlignment = Alignment.Center) {
+                            Icon(c.icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
                         }
-                        Text(tr(k), fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp))
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(tr(c.key), fontSize = 17.sp, color = MaterialTheme.colorScheme.onBackground)
+                            Text(tr(c.sumKey), fontSize = 12.sp, color = Color.Gray, maxLines = 1)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.Gray)
                     }
+                    if (i < Categories.lastIndex) androidx.compose.material3.HorizontalDivider(
+                        Modifier.padding(start = 60.dp), color = Color.Gray.copy(alpha = 0.2f))
                 }
             }
-            ToggleRow(tr("glass_call"), Prefs.glassCall) { Prefs.glassCall = it }
-            Text(tr("nav_style"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
-            Chips(listOf(tr("nav_bar"), tr("nav_float"), tr("nav_min")), Prefs.navStyle) { Prefs.navStyle = it; Prefs.save() }
-            Text(tr("contact_style"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
-            Chips(listOf(tr("cs_list"), tr("cs_grid"), tr("cs_compact")), Prefs.contactStyle) { Prefs.contactStyle = it; Prefs.save() }
-            Text(tr("key_shape"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
-            Segmented(listOf(tr("sh_circle"), tr("sh_rounded"), tr("sh_square"), tr("sh_minimal")), Prefs.keyShape) {
-                Prefs.keyShape = it; Prefs.save()
-            }
-            Text(tr("key_fx"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
-            Chips(listOf(tr("fx_none"), tr("fx_bounce"), tr("fx_glow"), tr("fx_wave"), tr("fx_all"),
-                tr("fx_ripple"), tr("fx_rainbow"), tr("fx_sparkle"), tr("fx_jelly")), Prefs.keyEffectRaw) {
-                Prefs.keyEffectRaw = it; Prefs.save()
-            }
-            Row(Modifier.padding(top = 14.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
-                KeyButton("1", "", isDark()) {}
-                KeyButton("2", "ABC", isDark()) {}
-                KeyButton("3", "DEF", isDark()) {}
+        } else {
+            LargeTitle(tr(cat.key))
+            when (cat.key) {
+                "cat_look" -> LookPage()
+                "cat_keypad" -> KeypadPage()
+                "cat_incoming" -> IncomingPage()
+                "cat_media" -> MediaPage()
+                "cat_edge" -> EdgePage()
+                "cat_sound" -> SoundPage()
+                "cat_sim" -> SimPage()
+                "cat_spam" -> SpamPage()
+                "cat_access" -> AccessPage()
+                "cat_system" -> SystemPage(isDefault, requestDefault)
             }
         }
+    }
+}
 
-        Section(tr("edge")) {
-            Chips(listOf(tr("off"), tr("edge_rainbow"), tr("edge_pulse"), tr("edge_comet"), tr("edge_neon")), Prefs.edgeStyle) {
-                Prefs.edgeStyle = it; Prefs.save()
-            }
-            if (Prefs.edgeStyle != 0) {
-                Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center) {
-                    // phone-shaped preview at 40% scale
-                    Box(Modifier.width(150.dp).height(300.dp).clip(RoundedCornerShape((Prefs.edgeRadius * 0.4f).dp))
-                        .background(Color.Black)) {
-                        EdgeLight(Modifier.fillMaxSize(), scale = 0.4f)
-                        Text(if (Prefs.lite) tr("lite") else "", color = Color.Gray, fontSize = 11.sp,
-                            modifier = Modifier.align(Alignment.Center).padding(8.dp))
-                    }
+@Composable
+private fun Label(key: String) = Text(tr(key), color = MaterialTheme.colorScheme.onBackground,
+    modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+
+@Composable
+private fun Hint(key: String) = Text(tr(key), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+
+@Composable
+private fun LookPage() {
+    Section(tr("style"), "help_style") {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            itemsIndexed(listOf("th_classic", "th_glass", "th_neon", "th_amoled", "th_gradient")) { i, k ->
+                val a = Accents[Prefs.accent]
+                val bg = when (i) {
+                    0 -> Brush.verticalGradient(listOf(Color(0xFFF2F2F7), Color(0xFFD1D1D6)))
+                    1 -> Brush.linearGradient(listOf(a.copy(alpha = 0.7f), Color(0xFF151530), Color(0xFFFF2D55).copy(alpha = 0.5f)))
+                    2 -> Brush.verticalGradient(listOf(Color.Black, Color(0xFF07070C)))
+                    3 -> Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                    else -> Brush.linearGradient(listOf(a, Color(0xFF2A0845), Color.Black))
                 }
-                Text(tr("edge_color"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EdgeColors.forEachIndexed { i, c ->
-                        val fill = if (c == Color.Unspecified) Brush.sweepGradient(Accents) else Brush.linearGradient(listOf(c, c))
-                        Box(Modifier.size(28.dp).clip(CircleShape).background(fill)
-                            .border(if (Prefs.edgeColor == i) 3.dp else 0.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
-                            .clickable { Prefs.edgeColor = i; Prefs.save() })
-                    }
-                }
-                Text(tr("edge_width"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 10.dp))
-                Slider(Prefs.edgeWidth, { Prefs.edgeWidth = it }, valueRange = 2f..16f, onValueChangeFinished = { Prefs.save() })
-                Text(tr("edge_radius"), color = MaterialTheme.colorScheme.onBackground)
-                Slider(Prefs.edgeRadius, { Prefs.edgeRadius = it }, valueRange = 0f..70f, onValueChangeFinished = { Prefs.save() })
-                Text(tr("edge_speed"), color = MaterialTheme.colorScheme.onBackground)
-                Slider(Prefs.edgeSpeed, { Prefs.edgeSpeed = it }, valueRange = 0.3f..3f, onValueChangeFinished = { Prefs.save() })
-                Text(tr("edge_hint"), color = Color.Gray, fontSize = 13.sp)
-            }
-        }
-
-        Section(tr("sim_sec")) {
-            val sims = remember { Sims.list(ctx) }
-            Chips(listOf(tr("sim_ask")) + sims.map { it.label }, Prefs.simChoice.coerceAtMost(sims.size)) {
-                Prefs.simChoice = it; Prefs.save()
-            }
-            if (sims.isEmpty()) Text(tr("no_sim"), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-        }
-
-        Section(tr("speed_dial")) { SpeedDialSettings() }
-
-        Section(tr("perf")) {
-            ToggleRow(tr("lite"), Prefs.lite) { Prefs.lite = it }
-            Text(tr("lite_hint"), color = Color.Gray, fontSize = 13.sp)
-        }
-
-        Section(tr("screen")) {
-            ToggleRow(tr("fullscreen"), Prefs.fullscreen) { Prefs.fullscreen = it }
-            ToggleRow(tr("pip"), Prefs.pip) { Prefs.pip = it }
-            Text(tr("pip_hint"), color = Color.Gray, fontSize = 13.sp)
-        }
-
-        Section(tr("spam_sec")) {
-            ToggleRow(tr("spam_check"), Prefs.spamCheck) { Prefs.spamCheck = it }
-            ToggleRow(tr("auto_block"), Prefs.autoBlockSpam) { Prefs.autoBlockSpam = it }
-            Text(tr("spam_hint"), color = Color.Gray, fontSize = 13.sp)
-        }
-
-        Section(tr("access")) {
-            Text(tr("access_hint"), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
-            ToggleRow(tr("announce"), Prefs.announceCaller) { Prefs.announceCaller = it; if (it) Speech.init(ctx) }
-            ToggleRow(tr("speak_keys"), Prefs.speakKeys) { Prefs.speakKeys = it; if (it) Speech.init(ctx) }
-            ToggleRow(tr("large_text"), Prefs.largeText) { Prefs.largeText = it }
-            ToggleRow(tr("flash"), Prefs.flashAlert) { Prefs.flashAlert = it }
-            ToggleRow(tr("screen_flash"), Prefs.screenFlash) { Prefs.screenFlash = it }
-            ToggleRow(tr("vibe"), Prefs.strongVibe) { Prefs.strongVibe = it }
-            OutlinedButton(onClick = { Speech.init(ctx); Speech.say("Bebo ${trNow("is_calling")}") },
-                modifier = Modifier.padding(top = 6.dp)) { Text(tr("test_voice")) }
-        }
-
-        Section(tr("language")) {
-            Segmented(Languages, Prefs.lang) { Prefs.lang = it; Prefs.save() }
-        }
-
-        Section(tr("incoming_style")) {
-            Segmented(listOf(tr("st_buttons"), tr("st_slide"), tr("st_pulse")), Prefs.incomingStyle) {
-                Prefs.incomingStyle = it; Prefs.save()
-            }
-        }
-
-        Section(tr("video_call")) {
-            MediaPicker(Media.VIDEO, video = true)
-            ToggleRow(tr("video_sound"), Prefs.videoSound) { Prefs.videoSound = it }
-        }
-
-        Section(tr("wall_call")) { MediaPicker(Media.CALL, video = false) }
-        Section(tr("wall_app")) { MediaPicker(Media.MAIN, video = false) }
-
-        Section(tr("dim") + " / " + tr("blur")) {
-            Text(tr("dim"), color = MaterialTheme.colorScheme.onBackground)
-            Slider(Prefs.dim, { Prefs.dim = it }, valueRange = 0f..0.85f, onValueChangeFinished = { Prefs.save() })
-            Text(tr("blur"), color = MaterialTheme.colorScheme.onBackground)
-            Slider(Prefs.blur.toFloat(), { Prefs.blur = it.toInt() }, valueRange = 0f..30f, onValueChangeFinished = { Prefs.save() })
-        }
-
-        Section(tr("accent")) {
-            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                Accents.forEachIndexed { i, c ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
-                        Modifier.size(32.dp).clip(CircleShape).background(c)
-                            .clickable { Prefs.accent = i; Prefs.save() },
+                        Modifier.width(70.dp).height(96.dp).clip(RoundedCornerShape(14.dp)).background(bg)
+                            .border(if (Prefs.themeStyle == i) 3.dp else 1.dp,
+                                if (Prefs.themeStyle == i) a else Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                            .clickable { Prefs.themeStyle = i; Prefs.save() },
                         contentAlignment = Alignment.Center
-                    ) { if (Prefs.accent == i) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(18.dp)) }
-                }
-            }
-        }
-
-        Section(tr("appearance")) {
-            Segmented(listOf(tr("system"), tr("light"), tr("dark")), Prefs.darkMode) { Prefs.darkMode = it; Prefs.save() }
-        }
-
-        Section(tr("call_bg")) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                itemsIndexed(CallBackgrounds) { i, bg ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(
-                            Modifier.width(64.dp).height(110.dp).clip(RoundedCornerShape(14.dp))
-                                .background(Brush.verticalGradient(bg.colors))
-                                .then(if (Prefs.callBg == i) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)) else Modifier)
-                                .clickable { Prefs.callBg = i; Prefs.save() }
-                        )
-                        Text(bg.name, fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp))
+                    ) {
+                        Box(Modifier.size(26.dp).clip(CircleShape)
+                            .background(if (i == 0) Color(0xFFE5E5EA) else Color.White.copy(alpha = 0.18f))
+                            .then(if (i == 2) Modifier.border(1.5.dp, a, CircleShape) else Modifier))
                     }
+                    Text(tr(k), fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }
-
-        Section(tr("keypad_sec")) {
-            ToggleRow(tr("outlined"), Prefs.outlinedKeys) { Prefs.outlinedKeys = it }
-            ToggleRow(tr("letters"), Prefs.showLetters) { Prefs.showLetters = it }
-            ToggleRow(tr("haptics"), Prefs.haptics) { Prefs.haptics = it }
-            Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                KeyButton("5", "JKL", isDark()) {}
+    }
+    Section(tr("accent"), "help_accent") {
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Accents.forEachIndexed { i, c ->
+                Box(Modifier.size(32.dp).clip(CircleShape).background(c).clickable { Prefs.accent = i; Prefs.save() },
+                    contentAlignment = Alignment.Center) {
+                    if (Prefs.accent == i) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                }
             }
         }
+    }
+    Section(tr("appearance"), "help_appearance") {
+        Segmented(listOf(tr("system"), tr("light"), tr("dark")), Prefs.darkMode) { Prefs.darkMode = it; Prefs.save() }
+        if (Prefs.themeStyle != 0) Hint("appearance_note")
+    }
+    Section(tr("nav_style"), "help_nav") {
+        Chips(listOf(tr("nav_bar"), tr("nav_float"), tr("nav_min")), Prefs.navStyle) { Prefs.navStyle = it; Prefs.save() }
+    }
+    Section(tr("contact_style"), "help_contacts") {
+        Chips(listOf(tr("cs_list"), tr("cs_grid"), tr("cs_compact")), Prefs.contactStyle) { Prefs.contactStyle = it; Prefs.save() }
+    }
+}
 
-        Section(tr("default_app")) {
-            if (isDefault) Text(tr("is_default"), color = IosGreen, fontWeight = FontWeight.SemiBold)
-            else OutlinedButton(onClick = requestDefault) { Text(tr("set_default")) }
+@Composable
+private fun KeypadPage() {
+    Section(tr("key_shape"), "help_shape") {
+        Chips(listOf(tr("sh_circle"), tr("sh_rounded"), tr("sh_square"), tr("sh_minimal")), Prefs.keyShape) {
+            Prefs.keyShape = it; Prefs.save()
         }
+    }
+    Section(tr("key_fx"), "help_fx") {
+        Chips(listOf(tr("fx_none"), tr("fx_bounce"), tr("fx_glow"), tr("fx_wave"), tr("fx_all"),
+            tr("fx_ripple"), tr("fx_rainbow"), tr("fx_sparkle"), tr("fx_jelly")), Prefs.keyEffectRaw) {
+            Prefs.keyEffectRaw = it; Prefs.save()
+        }
+        Row(Modifier.padding(top = 14.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
+            KeyButton("1", "", isDark()) {}
+            KeyButton("2", "ABC", isDark()) {}
+            KeyButton("3", "DEF", isDark()) {}
+        }
+        if (Prefs.lite) Hint("lite_on_note")
+    }
+    Section(tr("keypad_sec"), "help_keypad") {
+        ToggleRow(tr("outlined"), Prefs.outlinedKeys) { Prefs.outlinedKeys = it }
+        ToggleRow(tr("letters"), Prefs.showLetters) { Prefs.showLetters = it }
+        ToggleRow(tr("haptics"), Prefs.haptics) { Prefs.haptics = it }
+    }
+}
+
+@Composable
+private fun IncomingPage() {
+    Section(tr("incoming_style"), "help_incoming") {
+        Segmented(listOf(tr("st_buttons"), tr("st_slide"), tr("st_pulse")), Prefs.incomingStyle) {
+            Prefs.incomingStyle = it; Prefs.save()
+        }
+        ToggleRow(tr("glass_call"), Prefs.glassCall) { Prefs.glassCall = it }
+    }
+    Section(tr("call_bg"), "help_call_bg") {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            itemsIndexed(CallBackgrounds) { i, bg ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        Modifier.width(64.dp).height(110.dp).clip(RoundedCornerShape(14.dp))
+                            .background(Brush.verticalGradient(bg.colors))
+                            .then(if (Prefs.callBg == i) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(14.dp)) else Modifier)
+                            .clickable { Prefs.callBg = i; Prefs.save() }
+                    )
+                    Text(bg.name, fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MediaPage() {
+    Section(tr("video_call"), "help_video") {
+        MediaPicker(Media.VIDEO, video = true)
+        ToggleRow(tr("video_sound"), Prefs.videoSound) { Prefs.videoSound = it }
+    }
+    Section(tr("wall_call"), "help_wall_call") { MediaPicker(Media.CALL, video = false) }
+    Section(tr("wall_app"), "help_wall_app") { MediaPicker(Media.MAIN, video = false) }
+    Section(tr("dim") + " / " + tr("blur"), "help_dim") {
+        Text(tr("dim"), color = MaterialTheme.colorScheme.onBackground)
+        Slider(Prefs.dim, { Prefs.dim = it }, valueRange = 0f..0.85f, onValueChangeFinished = { Prefs.save() })
+        Text(tr("blur"), color = MaterialTheme.colorScheme.onBackground)
+        Slider(Prefs.blur.toFloat(), { Prefs.blur = it.toInt() }, valueRange = 0f..30f, onValueChangeFinished = { Prefs.save() })
+    }
+}
+
+@Composable
+private fun EdgePage() {
+    val ctx = LocalContext.current
+    Section(tr("edge"), "help_edge") {
+        Chips(listOf(tr("off"), tr("edge_rainbow"), tr("edge_pulse"), tr("edge_comet"), tr("edge_neon")), Prefs.edgeStyle) {
+            Prefs.edgeStyle = it; Prefs.save()
+        }
+        if (Prefs.edgeStyle != 0) {
+            Button(onClick = { ctx.startActivity(Intent(ctx, EdgePreviewActivity::class.java)) },
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp)) { Text(tr("edge_full_preview")) }
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center) {
+                Box(Modifier.width(150.dp).height(300.dp).clip(RoundedCornerShape((Prefs.edgeRadius * 0.4f).dp))
+                    .background(Color.Black)) {
+                    EdgeLight(Modifier.fillMaxSize(), scale = 0.4f)
+                }
+            }
+            Label("edge_color")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                EdgeColors.forEachIndexed { i, c ->
+                    val fill = if (c == Color.Unspecified) Brush.sweepGradient(Accents) else Brush.linearGradient(listOf(c, c))
+                    Box(Modifier.size(28.dp).clip(CircleShape).background(fill)
+                        .border(if (Prefs.edgeColor == i) 3.dp else 0.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
+                        .clickable { Prefs.edgeColor = i; Prefs.save() })
+                }
+            }
+            Label("edge_width")
+            Slider(Prefs.edgeWidth, { Prefs.edgeWidth = it }, valueRange = 2f..16f, onValueChangeFinished = { Prefs.save() })
+            Text(tr("edge_radius"), color = MaterialTheme.colorScheme.onBackground)
+            Slider(Prefs.edgeRadius, { Prefs.edgeRadius = it }, valueRange = 0f..70f, onValueChangeFinished = { Prefs.save() })
+            Text(tr("edge_speed"), color = MaterialTheme.colorScheme.onBackground)
+            Slider(Prefs.edgeSpeed, { Prefs.edgeSpeed = it }, valueRange = 0.3f..3f, onValueChangeFinished = { Prefs.save() })
+            if (Prefs.lite) Hint("lite_on_note")
+        }
+    }
+}
+
+@Composable
+private fun SoundPage() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) { Media.save(ctx, uri, Ringback.CUSTOM_FILE) }
+            if (ok) { Prefs.ringback = 7; Prefs.save(); Toast.makeText(ctx, trNow("saved"), Toast.LENGTH_SHORT).show() }
+        }
+    }
+    Section(tr("ringback"), "help_ringback") {
+        Chips(listOf(tr("rb_off"), "🐦 " + tr("rb_bird"), "🐱 " + tr("rb_cat"), "🦆 " + tr("rb_duck"),
+            "👾 " + tr("rb_8bit"), "🔫 " + tr("rb_laser"), "🫧 " + tr("rb_bubbles"), "📁 " + tr("rb_custom")), Prefs.ringback) {
+            if (it == 7) pickAudio.launch(arrayOf("audio/*"))
+            else { Prefs.ringback = it; Prefs.save(); Ringback.start(ctx, it, preview = true) }
+        }
+        if (Prefs.ringback != 0) OutlinedButton(onClick = { Ringback.start(ctx, Prefs.ringback, preview = true) },
+            modifier = Modifier.padding(top = 10.dp)) { Text("▶ " + tr("listen")) }
+        Hint("rb_note")
+    }
+    val vibes = listOf(tr("vb_off"), tr("vb_tap"), tr("vb_double"), tr("vb_long"), tr("vb_heart"))
+    Section(tr("vibe_answer"), "help_vibes") {
+        Chips(vibes, Prefs.vibeAnswer) { Prefs.vibeAnswer = it; Prefs.save(); if (it > 0) CallVibes.play(ctx, it - 1) }
+    }
+    Section(tr("vibe_end")) {
+        Chips(vibes, Prefs.vibeEnd) { Prefs.vibeEnd = it; Prefs.save(); if (it > 0) CallVibes.play(ctx, it - 1) }
+    }
+}
+
+@Composable
+private fun SimPage() {
+    val ctx = LocalContext.current
+    Section(tr("sim_sec"), "help_sim") {
+        val sims = remember { Sims.list(ctx) }
+        Chips(listOf(tr("sim_ask")) + sims.map { it.label }, Prefs.simChoice.coerceAtMost(sims.size)) {
+            Prefs.simChoice = it; Prefs.save()
+        }
+        if (sims.isEmpty()) Hint("no_sim")
+    }
+    Section(tr("speed_dial"), "help_speed") { SpeedDialSettings() }
+}
+
+@Composable
+private fun SpamPage() {
+    Section(tr("spam_sec"), "help_spam") {
+        ToggleRow(tr("spam_check"), Prefs.spamCheck) { Prefs.spamCheck = it }
+        ToggleRow(tr("auto_block"), Prefs.autoBlockSpam) { Prefs.autoBlockSpam = it }
+        Hint("spam_hint")
+    }
+}
+
+@Composable
+private fun AccessPage() {
+    val ctx = LocalContext.current
+    Section(tr("access"), "help_access") {
+        ToggleRow(tr("announce"), Prefs.announceCaller) { Prefs.announceCaller = it; if (it) Speech.init(ctx) }
+        ToggleRow(tr("speak_keys"), Prefs.speakKeys) { Prefs.speakKeys = it; if (it) Speech.init(ctx) }
+        ToggleRow(tr("large_text"), Prefs.largeText) { Prefs.largeText = it }
+        ToggleRow(tr("flash"), Prefs.flashAlert) { Prefs.flashAlert = it }
+        ToggleRow(tr("screen_flash"), Prefs.screenFlash) { Prefs.screenFlash = it }
+        ToggleRow(tr("vibe"), Prefs.strongVibe) { Prefs.strongVibe = it }
+        OutlinedButton(onClick = { Speech.init(ctx); Speech.say("Bebo ${trNow("is_calling")}") },
+            modifier = Modifier.padding(top = 6.dp)) { Text(tr("test_voice")) }
+    }
+}
+
+@Composable
+private fun SystemPage(isDefault: Boolean, requestDefault: () -> Unit) {
+    Section(tr("language"), "help_language") {
+        Segmented(Languages, Prefs.lang) { Prefs.lang = it; Prefs.save() }
+    }
+    Section(tr("perf"), "help_lite") {
+        ToggleRow(tr("lite"), Prefs.lite) { Prefs.lite = it }
+        Hint("lite_hint")
+    }
+    Section(tr("screen"), "help_screen") {
+        ToggleRow(tr("fullscreen"), Prefs.fullscreen) { Prefs.fullscreen = it }
+        ToggleRow(tr("pip"), Prefs.pip) { Prefs.pip = it }
+        Hint("pip_hint")
+    }
+    Section(tr("default_app"), "help_default") {
+        if (isDefault) Text(tr("is_default"), color = IosGreen, fontWeight = FontWeight.SemiBold)
+        else OutlinedButton(onClick = requestDefault) { Text(tr("set_default")) }
     }
 }

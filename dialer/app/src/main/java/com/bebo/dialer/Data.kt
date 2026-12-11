@@ -66,7 +66,7 @@ fun lookupName(ctx: Context, number: String): String? {
 }
 
 @SuppressLint("MissingPermission")
-fun placeCall(ctx: Context, number: String) {
+fun placeCall(ctx: Context, number: String, sim: android.telecom.PhoneAccountHandle? = null) {
     if (number.isBlank()) return
     if (!ctx.has(Manifest.permission.CALL_PHONE)) {
         Toast.makeText(ctx, trNow("allow_phone"), Toast.LENGTH_SHORT).show()
@@ -74,7 +74,8 @@ fun placeCall(ctx: Context, number: String) {
     }
     val tm = ctx.getSystemService(TelecomManager::class.java)
     val extras = Bundle()
-    if (Prefs.simChoice > 0) {
+    if (sim != null) extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, sim)
+    else if (Prefs.simChoice > 0) {
         Sims.list(ctx).getOrNull(Prefs.simChoice - 1)?.let {
             extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, it.handle)
         }

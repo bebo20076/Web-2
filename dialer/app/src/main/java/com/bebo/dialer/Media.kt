@@ -69,10 +69,17 @@ object Media {
         ctx.contentResolver.openInputStream(uri)!!.use { i ->
             file(ctx, name).outputStream().use { i.copyTo(it) }
         }
+        cache.remove(name)
         true
     } catch (_: Exception) { false }
 
-    fun delete(ctx: Context, name: String) { file(ctx, name).delete() }
+    fun delete(ctx: Context, name: String) { file(ctx, name).delete(); cache.remove(name) }
+
+    /** Decoded wallpapers kept in memory so they show on the first frame. */
+    val cache = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+
+    fun cached(ctx: Context, name: String): ImageBitmap? =
+        cache[name] ?: loadBitmap(ctx, name)?.also { cache[name] = it }
 
     fun loadBitmap(ctx: Context, name: String, maxSide: Int = 1600): ImageBitmap? {
         val f = file(ctx, name)
@@ -108,8 +115,8 @@ fun Modifier.placed(xf: Xf): Modifier = this.graphicsLayer {
 @Composable
 fun PhotoBackground(name: String, dimColor: Color = Color.Black) {
     val ctx = LocalContext.current
-    val bmp by produceState<ImageBitmap?>(null, name, Prefs.mediaVersion) {
-        value = withContext(Dispatchers.IO) { Media.loadBitmap(ctx, name) }
+    val bmp by produceState(Media.cache[name], name, Prefs.mediaVersion) {
+        value = withContext(Dispatchers.IO) { Media.cached(ctx, name) }
     }
     bmp?.let {
         Box(Modifier.fillMaxSize().clipToBounds()) {

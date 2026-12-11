@@ -28,20 +28,31 @@ class CallService : InCallService() {
         }
         CallManager.add(call)
         showUi(call)
+        @Suppress("DEPRECATION")
+        if (call.state == Call.STATE_DIALING || call.state == Call.STATE_CONNECTING) Ringback.start(this)
         if (ringingNow) {
             val spoken = lookupName(this, number) ?: if (number.isEmpty()) trNow("unknown") else number.toList().joinToString(" ")
             val spam = Spam.check(this, number, call)
             RingAssist.start(this, spoken, spam != SpamLevel.OK)
         }
         call.registerCallback(object : Call.Callback() {
+            var last = call.state
             override fun onStateChanged(c: Call, state: Int) {
                 if (state != Call.STATE_RINGING) RingAssist.stop(this@CallService)
+                val outgoing = last == Call.STATE_DIALING || last == Call.STATE_CONNECTING
+                if (state == Call.STATE_DIALING || state == Call.STATE_CONNECTING) Ringback.start(this@CallService)
+                else Ringback.stop()
+                if (state == Call.STATE_ACTIVE && outgoing && Prefs.vibeAnswer > 0) CallVibes.play(this@CallService, Prefs.vibeAnswer - 1)
+                if (state == Call.STATE_DISCONNECTED && (last == Call.STATE_ACTIVE || last == Call.STATE_HOLDING) && Prefs.vibeEnd > 0)
+                    CallVibes.play(this@CallService, Prefs.vibeEnd - 1)
+                last = state
             }
         })
     }
 
     override fun onCallRemoved(call: Call) {
         RingAssist.stop(this)
+        Ringback.stop()
         if (CallManager.call.value == call && Recorder.isRecording) { Recorder.stop(this); CallManager.recording.value = false }
         CallManager.remove(call)
         getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)

@@ -101,14 +101,15 @@ fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing
 @Composable
 fun FavoritesScreen(refresh: Int) {
     val ctx = LocalContext.current
-    var list by remember { mutableStateOf<List<Contact>>(emptyList()) }
-    LaunchedEffect(refresh) { list = withContext(Dispatchers.IO) { loadContacts(ctx).filter { it.starred } } }
+    val list = Repo.contacts.filter { it.starred }
+    var sheet by remember { mutableStateOf<Contact?>(null) }
+    sheet?.let { ContactSheet(it) { sheet = null } }
     Column {
         LargeTitle(tr("favorites"))
         if (list.isEmpty()) Empty(tr("no_fav"))
-        if (Prefs.contactStyle == 1) ContactGrid(list) { placeCall(ctx, it.number) }
+        if (Prefs.contactStyle == 1) ContactGrid(list) { sheet = it }
         else LazyColumn {
-            items(list) { c -> ContactRow(c.name, c.number) { placeCall(ctx, c.number) } }
+            items(list) { c -> ContactRow(c.name, c.number) { sheet = c } }
         }
     }
 }
@@ -116,9 +117,8 @@ fun FavoritesScreen(refresh: Int) {
 @Composable
 fun RecentsScreen(refresh: Int) {
     val ctx = LocalContext.current
-    var list by remember { mutableStateOf<List<RecentCall>>(emptyList()) }
+    val list = Repo.recents
     var missedOnly by remember { mutableStateOf(false) }
-    LaunchedEffect(refresh) { list = withContext(Dispatchers.IO) { loadRecents(ctx) } }
     val shown = if (missedOnly) list.filter { it.type == CallLog.Calls.MISSED_TYPE } else list
     Column {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
@@ -156,9 +156,10 @@ fun RecentsScreen(refresh: Int) {
 @Composable
 fun ContactsScreen(refresh: Int) {
     val ctx = LocalContext.current
-    var list by remember { mutableStateOf<List<Contact>>(emptyList()) }
+    val list = Repo.contacts
     var query by remember { mutableStateOf("") }
-    LaunchedEffect(refresh) { list = withContext(Dispatchers.IO) { loadContacts(ctx) } }
+    var sheet by remember { mutableStateOf<Contact?>(null) }
+    sheet?.let { ContactSheet(it) { sheet = null } }
     val digits = query.filter { it.isDigit() }
     val shown = list.filter {
         query.isBlank() || it.name.contains(query, true) ||
@@ -180,7 +181,7 @@ fun ContactsScreen(refresh: Int) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(RoundedCornerShape(12.dp))
         )
         if (shown.isEmpty()) Empty(tr("no_contacts"))
-        if (Prefs.contactStyle == 1) ContactGrid(shown) { placeCall(ctx, it.number) }
+        if (Prefs.contactStyle == 1) ContactGrid(shown) { sheet = it }
         else LazyColumn {
             var last = ""
             shown.forEach { c ->
@@ -194,7 +195,7 @@ fun ContactsScreen(refresh: Int) {
                                 .padding(horizontal = 16.dp, vertical = 2.dp))
                     }
                 }
-                item { ContactRow(c.name, c.number) { placeCall(ctx, c.number) } }
+                item { ContactRow(c.name, c.number) { sheet = c } }
             }
         }
     }

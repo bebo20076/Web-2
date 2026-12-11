@@ -38,6 +38,8 @@ import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -68,21 +70,24 @@ enum class Tab(val key: String, val icon: ImageVector) {
     Recents("recents", Icons.Filled.AccessTime),
     Contacts("contacts", Icons.Filled.AccountCircle),
     Keypad("keypad", Icons.Filled.Dialpad),
-    Customize("customize", Icons.Filled.Palette),
 }
 
 class MainActivity : ComponentActivity() {
     private var dialNumber by mutableStateOf("")
     private var openKeypad by mutableIntStateOf(0)
+    private var resumes by mutableIntStateOf(0)
+
+    override fun onResume() { super.onResume(); resumes++ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
+        Media.cached(this, Media.MAIN) // decode wallpaper before the first frame
         enableEdgeToEdge()
         handle(intent)
         setContent {
             LaunchedEffect(Prefs.fullscreen) { applyFullscreen(Prefs.fullscreen) }
-            DialerTheme { App(dialNumber, openKeypad) }
+            DialerTheme { App(dialNumber, openKeypad, resumes) }
         }
     }
 
@@ -99,9 +104,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun App(dialNumber: String, openKeypad: Int) {
+fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
     val ctx = LocalContext.current
     var tab by remember { mutableStateOf(Tab.Keypad) }
+    var settings by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     val roleManager = remember { ctx.getSystemService(RoleManager::class.java) }
     var isDefault by remember { mutableStateOf(roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) }
@@ -124,6 +130,7 @@ fun App(dialNumber: String, openKeypad: Int) {
         permLauncher.launch(perms.toTypedArray())
     }
     LaunchedEffect(openKeypad) { if (openKeypad > 0) tab = Tab.Keypad }
+    LaunchedEffect(refresh, resumes) { Repo.refresh(ctx, refresh * 1000 + resumes) }
 
     val requestDefault = {
         roleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER))
@@ -136,14 +143,14 @@ fun App(dialNumber: String, openKeypad: Int) {
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
-            if (Prefs.navStyle != 0) FancyNav(tab) { tab = it } else
+            if (Prefs.navStyle != 0) FancyNav(tab) { tab = it; settings = false } else
             NavigationBar(
                 containerColor = if (Prefs.glass) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
                 modifier = Modifier.glass(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
             ) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
-                        selected = tab == t, onClick = { tab = t },
+                        selected = tab == t && !settings, onClick = { tab = t; settings = false },
                         icon = { Icon(t.icon, tr(t.key)) },
                         label = { Text(tr(t.key), fontSize = 10.sp, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
@@ -174,14 +181,13 @@ fun App(dialNumber: String, openKeypad: Int) {
                 }
             }
             Box(Modifier.weight(1f)) {
+                if (settings) SettingsScreen(isDefault, requestDefault) { settings = false } else
                 AnimatedContent(
                     targetState = tab, label = "tabs",
                     transitionSpec = {
                         if (Prefs.lite) EnterTransition.None togetherWith ExitTransition.None
                         else {
-                            val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                            (fadeIn(tween(240)) + slideInHorizontally(tween(280)) { it / 6 * dir } + scaleIn(tween(280), 0.97f)) togetherWith
-                                fadeOut(tween(160))
+                            fadeIn(tween(170)) togetherWith fadeOut(tween(110))
                         }
                     }
                 ) { t ->
@@ -190,9 +196,9 @@ fun App(dialNumber: String, openKeypad: Int) {
                         Tab.Recents -> RecentsScreen(refresh)
                         Tab.Contacts -> ContactsScreen(refresh)
                         Tab.Keypad -> KeypadScreen(dialNumber, openKeypad)
-                        Tab.Customize -> CustomizeScreen(isDefault, requestDefault)
                     }
                 }
+                if (!settings) SettingsGear(Modifier.align(Alignment.BottomStart).padding(14.dp)) { settings = true }
             }
         }
     }
@@ -226,5 +232,23 @@ fun FancyNav(tab: Tab, onSelect: (Tab) -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** Small settings gear: a tap only shows a hint, a long press opens settings (hard to hit by accident). */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun SettingsGear(modifier: Modifier, onOpen: () -> Unit) {
+    val ctx = LocalContext.current
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    Box(
+        modifier.size(34.dp).clip(CircleShape).background(Color.Gray.copy(alpha = 0.18f))
+            .combinedClickable(
+                onClick = { android.widget.Toast.makeText(ctx, trNow("hold_settings"), android.widget.Toast.LENGTH_SHORT).show() },
+                onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onOpen() }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(Icons.Filled.Settings, tr("settings"), tint = Color.Gray, modifier = Modifier.size(18.dp))
     }
 }
