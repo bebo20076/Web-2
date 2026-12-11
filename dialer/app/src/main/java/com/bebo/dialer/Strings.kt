@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français")
 
 private val en = mapOf(
+    "is_calling" to "is calling you", "glass_call" to "Glass style on call screen", "access" to "Accessibility", "access_hint" to "Helps if you can’t hear or see well.", "announce" to "Announce caller name out loud", "speak_keys" to "Speak digits as I dial", "large_text" to "Larger text", "flash" to "Blink camera flash on calls", "screen_flash" to "Flash the screen on calls", "vibe" to "Strong vibration on calls", "test_voice" to "Test the voice",
     "style" to "Style", "glass" to "Glass style", "key_fx" to "Key press effect", "fx_none" to "None", "fx_bounce" to "Bounce", "fx_glow" to "Glow", "fx_wave" to "Wave", "fx_all" to "All",
     "favorites" to "Favorites", "recents" to "Recents", "contacts" to "Contacts", "keypad" to "Keypad",
     "customize" to "Customize", "make_default" to "Make this your default Phone app to get the custom call screen.",
@@ -27,6 +28,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "is_calling" to "يتصل بك", "glass_call" to "ستايل زجاجي في شاشة المكالمة", "access" to "إمكانية الوصول", "access_hint" to "تساعدك لو عندك صعوبة في السمع أو النظر.", "announce" to "نطق اسم المتصل بصوت عالٍ", "speak_keys" to "نطق الأرقام أثناء الطلب", "large_text" to "تكبير الخط", "flash" to "وميض فلاش الكاميرا عند الاتصال", "screen_flash" to "وميض الشاشة عند الاتصال", "vibe" to "اهتزاز قوي عند الاتصال", "test_voice" to "تجربة الصوت",
     "style" to "الستايل", "glass" to "ستايل زجاجي", "key_fx" to "تأثير الضغط", "fx_none" to "بدون", "fx_bounce" to "ارتداد", "fx_glow" to "توهج", "fx_wave" to "موجة", "fx_all" to "الكل",
     "favorites" to "المفضلة", "recents" to "الأخيرة", "contacts" to "جهات الاتصال", "keypad" to "لوحة الأرقام",
     "customize" to "تخصيص", "make_default" to "اجعل هذا التطبيق تطبيق الهاتف الافتراضي لتفعيل شاشة المكالمة المخصصة.",
@@ -49,6 +51,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "is_calling" to "vous appelle", "glass_call" to "Style verre sur l’écran d’appel", "access" to "Accessibilité", "access_hint" to "Aide si vous entendez ou voyez mal.", "announce" to "Annoncer le nom de l’appelant", "speak_keys" to "Prononcer les chiffres composés", "large_text" to "Texte plus grand", "flash" to "Flash de l’appareil photo lors des appels", "screen_flash" to "Clignotement de l’écran lors des appels", "vibe" to "Vibration forte lors des appels", "test_voice" to "Tester la voix",
     "style" to "Style", "glass" to "Style verre", "key_fx" to "Effet de touche", "fx_none" to "Aucun", "fx_bounce" to "Rebond", "fx_glow" to "Lueur", "fx_wave" to "Onde", "fx_all" to "Tout",
     "favorites" to "Favoris", "recents" to "Récents", "contacts" to "Contacts", "keypad" to "Clavier",
     "customize" to "Personnaliser", "make_default" to "Définissez cette app comme Téléphone par défaut pour l'écran d'appel personnalisé.",

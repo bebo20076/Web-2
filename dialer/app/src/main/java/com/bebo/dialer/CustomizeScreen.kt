@@ -57,7 +57,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 22.dp, bottom = 6.dp))
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)).padding(14.dp)
+            .background(if (Prefs.glass) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)).padding(14.dp)
     ) { content() }
 }
 
@@ -112,6 +112,7 @@ fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
 
         Section(tr("style")) {
             ToggleRow(tr("glass"), Prefs.glass) { Prefs.glass = it }
+            ToggleRow(tr("glass_call"), Prefs.glassCall) { Prefs.glassCall = it }
             Text(tr("key_fx"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
             Segmented(listOf(tr("fx_none"), tr("fx_bounce"), tr("fx_glow"), tr("fx_wave"), tr("fx_all")), Prefs.keyEffect) {
                 Prefs.keyEffect = it; Prefs.save()
@@ -121,6 +122,18 @@ fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
                 KeyButton("2", "ABC", isDark()) {}
                 KeyButton("3", "DEF", isDark()) {}
             }
+        }
+
+        Section("♿ " + tr("access")) {
+            Text(tr("access_hint"), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
+            ToggleRow(tr("announce"), Prefs.announceCaller) { Prefs.announceCaller = it; if (it) Speech.init(ctx) }
+            ToggleRow(tr("speak_keys"), Prefs.speakKeys) { Prefs.speakKeys = it; if (it) Speech.init(ctx) }
+            ToggleRow(tr("large_text"), Prefs.largeText) { Prefs.largeText = it }
+            ToggleRow(tr("flash"), Prefs.flashAlert) { Prefs.flashAlert = it }
+            ToggleRow(tr("screen_flash"), Prefs.screenFlash) { Prefs.screenFlash = it }
+            ToggleRow(tr("vibe"), Prefs.strongVibe) { Prefs.strongVibe = it }
+            OutlinedButton(onClick = { Speech.init(ctx); Speech.say("Bebo ${trNow("is_calling")}") },
+                modifier = Modifier.padding(top = 6.dp)) { Text(tr("test_voice")) }
         }
 
         Section(tr("language")) {

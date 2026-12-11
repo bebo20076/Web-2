@@ -221,6 +221,8 @@ fun KeypadScreen(initial: String, trigger: Int) {
     var number by remember(initial, trigger) { mutableStateOf(initial) }
     val dark = isDark()
     val tap = { if (Prefs.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    val say: (String) -> Unit = { d -> if (Prefs.speakKeys) Speech.say(when (d) { "*" -> "star"; "#" -> "hash"; else -> d }) }
+    LaunchedEffect(Unit) { if (Prefs.speakKeys) Speech.init(ctx) }
     val name = remember(number) { if (number.length >= 3) lookupName(ctx, number) else null }
 
     Column(
@@ -241,7 +243,7 @@ fun KeypadScreen(initial: String, trigger: Int) {
                     row.forEach { (d, l) ->
                         KeyButton(d, l, dark,
                             onLong = if (d == "0") ({ tap(); number += "+" }) else null
-                        ) { tap(); number += d }
+                        ) { tap(); say(d); number += d }
                     }
                 }
             }

@@ -11,13 +11,29 @@ import androidx.core.app.NotificationCompat
 
 class CallService : InCallService() {
 
+    override fun onCreate() {
+        super.onCreate()
+        Prefs.init(this)
+    }
+
     override fun onCallAdded(call: Call) {
         CallManager.service = this
         CallManager.add(call)
         showUi(call)
+        @Suppress("DEPRECATION")
+        if (call.state == Call.STATE_RINGING) {
+            val number = call.details?.handle?.schemeSpecificPart ?: ""
+            RingAssist.start(this, lookupName(this, number) ?: if (number.isEmpty()) trNow("unknown") else number.toList().joinToString(" "))
+        }
+        call.registerCallback(object : Call.Callback() {
+            override fun onStateChanged(c: Call, state: Int) {
+                if (state != Call.STATE_RINGING) RingAssist.stop(this@CallService)
+            }
+        })
     }
 
     override fun onCallRemoved(call: Call) {
+        RingAssist.stop(this)
         CallManager.remove(call)
         getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
     }

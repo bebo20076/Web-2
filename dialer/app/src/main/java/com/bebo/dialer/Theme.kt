@@ -21,6 +21,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -61,6 +63,13 @@ object Prefs {
     var videoSound by mutableStateOf(false)
     var glass by mutableStateOf(true)        // glass style on/off
     var keyEffect by mutableIntStateOf(4)     // 0 none, 1 bounce, 2 glow, 3 wave, 4 all
+    var glassCall by mutableStateOf(true)      // glass buttons on the call screen
+    var announceCaller by mutableStateOf(false)
+    var flashAlert by mutableStateOf(false)
+    var screenFlash by mutableStateOf(false)
+    var strongVibe by mutableStateOf(false)
+    var speakKeys by mutableStateOf(false)
+    var largeText by mutableStateOf(false)
     var mediaVersion by mutableIntStateOf(0)  // bumped when a wallpaper/video changes
 
     fun init(ctx: Context) {
@@ -80,6 +89,13 @@ object Prefs {
         videoSound = p.getBoolean("vSound", false)
         glass = p.getBoolean("glass", true)
         keyEffect = p.getInt("keyFx", 4)
+        glassCall = p.getBoolean("glassCall", true)
+        announceCaller = p.getBoolean("announce", false)
+        flashAlert = p.getBoolean("flash", false)
+        screenFlash = p.getBoolean("sFlash", false)
+        strongVibe = p.getBoolean("vibe", false)
+        speakKeys = p.getBoolean("speakKeys", false)
+        largeText = p.getBoolean("large", false)
     }
 
     fun save() {
@@ -89,7 +105,10 @@ object Prefs {
             ?.putBoolean("letters", showLetters)
             ?.putInt("lang", lang)?.putFloat("dim", dim)?.putInt("blur", blur)
             ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)
-            ?.putBoolean("glass", glass)?.putInt("keyFx", keyEffect)?.apply()
+            ?.putBoolean("glass", glass)?.putInt("keyFx", keyEffect)
+            ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)
+            ?.putBoolean("flash", flashAlert)?.putBoolean("sFlash", screenFlash)?.putBoolean("vibe", strongVibe)
+            ?.putBoolean("speakKeys", speakKeys)?.putBoolean("large", largeText)?.apply()
     }
 }
 
@@ -104,17 +123,19 @@ fun isDark(): Boolean = if (Prefs.glass) true else when (Prefs.darkMode) {
 fun DialerTheme(content: @Composable () -> Unit) {
     val accent = Accents[Prefs.accent]
     val scheme = if (Prefs.glass) darkColorScheme(
-        primary = accent, background = Color(0xFF0B0B14), surface = Color.Transparent,
+        primary = accent, onPrimary = Color.White, background = Color(0xFF0B0B14), surface = Color.Transparent,
         surfaceVariant = Color.White.copy(alpha = 0.13f), onBackground = Color.White, onSurface = Color.White,
     ) else if (isDark()) darkColorScheme(
-        primary = accent, background = Color.Black, surface = Color.Black,
+        primary = accent, onPrimary = Color.White, background = Color.Black, surface = Color.Black,
         surfaceVariant = Color(0xFF1C1C1E), onBackground = Color.White, onSurface = Color.White,
     ) else lightColorScheme(
-        primary = accent, background = Color.White, surface = Color.White,
+        primary = accent, onPrimary = Color.White, background = Color.White, surface = Color.White,
         surfaceVariant = Color(0xFFF2F2F7), onBackground = Color.Black, onSurface = Color.Black,
     )
     val dir = if (Prefs.lang == 1) LayoutDirection.Rtl else LayoutDirection.Ltr
-    CompositionLocalProvider(LocalLayoutDirection provides dir) {
+    val d = LocalDensity.current
+    val density = if (Prefs.largeText) Density(d.density, d.fontScale * 1.3f) else d
+    CompositionLocalProvider(LocalLayoutDirection provides dir, LocalDensity provides density) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
 }

@@ -110,6 +110,9 @@ fun InCallScreen(preview: Boolean, onFinish: () -> Unit) {
         if (state == Call.STATE_ACTIVE) while (true) { delay(1000); seconds++ }
     }
 
+    LaunchedEffect(preview) {
+        if (preview && Prefs.announceCaller) { Speech.init(ctx); delay(600); if (previewState == Call.STATE_RINGING) Speech.say("Bebo ${trNow("is_calling")}") }
+    }
     val answer: () -> Unit = { if (preview) previewState = Call.STATE_ACTIVE else CallManager.answer() }
     val hangup: () -> Unit = {
         if (preview) { previewState = Call.STATE_DISCONNECTED; onFinish() } else CallManager.hangup()
@@ -136,6 +139,11 @@ fun InCallScreen(preview: Boolean, onFinish: () -> Unit) {
             PhotoBackground(Media.CALL)
         }
 
+        if (ringing && Prefs.screenFlash) {
+            val ft = rememberInfiniteTransition(label = "flash")
+            val fa by ft.animateFloat(0f, 0.85f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "fa")
+            Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = fa)))
+        }
         Box(Modifier.fillMaxSize().systemBarsPadding()) {
             Column(
                 Modifier.fillMaxWidth().padding(top = 60.dp),
@@ -228,7 +236,8 @@ private fun SlideToAnswer(onAnswer: () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(
             Modifier.padding(horizontal = 30.dp).fillMaxWidth().height(76.dp)
-                .clip(RoundedCornerShape(38.dp)).background(Color.White.copy(alpha = 0.22f))
+                .glass(RoundedCornerShape(38.dp), Prefs.glassCall)
+                .clip(RoundedCornerShape(38.dp)).background(Color.White.copy(alpha = if (Prefs.glassCall) 0.14f else 0.22f))
         ) {
             val density = LocalDensity.current
             val maxPx = with(density) { (maxWidth - 76.dp).toPx() }
@@ -262,7 +271,10 @@ private fun RoundAction(label: String, icon: ImageVector, color: Color, bounce: 
     val s by t.animateFloat(1f, if (bounce) 1.12f else 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "s")
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(76.dp).scale(s).clip(CircleShape).background(color).clickable(onClick = onClick),
+            Modifier.size(76.dp).scale(s).glass(CircleShape, Prefs.glassCall).clip(CircleShape)
+                .background(if (Prefs.glassCall) Brush.verticalGradient(listOf(color.copy(alpha = 0.75f), color.copy(alpha = 0.45f)))
+                            else Brush.verticalGradient(listOf(color, color)))
+                .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) { Icon(icon, label, tint = Color.White, modifier = Modifier.size(36.dp)) }
         if (label.isNotEmpty()) Text(label, color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
@@ -273,8 +285,8 @@ private fun RoundAction(label: String, icon: ImageVector, color: Color, bounce: 
 private fun Control(label: String, icon: ImageVector, active: Boolean, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(76.dp).clip(CircleShape)
-                .background(if (active) Color.White else Color.White.copy(alpha = 0.18f))
+            Modifier.size(76.dp).glass(CircleShape, Prefs.glassCall && !active).clip(CircleShape)
+                .background(if (active) Color.White else Color.White.copy(alpha = if (Prefs.glassCall) 0.12f else 0.18f))
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) { Icon(icon, label, tint = if (active) Color.Black else Color.White, modifier = Modifier.size(32.dp)) }
