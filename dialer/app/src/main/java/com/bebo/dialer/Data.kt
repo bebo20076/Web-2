@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.CallLog
 import android.provider.ContactsContract
+import android.provider.ContactsContract.CommonDataKinds.Phone as P
 import android.telecom.TelecomManager
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -21,7 +22,7 @@ fun Context.has(perm: String) =
 fun loadContacts(ctx: Context): List<Contact> {
     if (!ctx.has(Manifest.permission.READ_CONTACTS)) return emptyList()
     val out = LinkedHashMap<String, Contact>()
-    val P = ContactsContract.CommonDataKinds.Phone
+
     try {
         ctx.contentResolver.query(
             P.CONTENT_URI, arrayOf(P.DISPLAY_NAME, P.NUMBER, P.STARRED),
