@@ -163,6 +163,8 @@ fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
             }
         }
 
+        Section(tr("speed_dial")) { SpeedDialSettings() }
+
         Section(tr("perf")) {
             ToggleRow(tr("lite"), Prefs.lite) { Prefs.lite = it }
             Text(tr("lite_hint"), color = Color.Gray, fontSize = 13.sp)

@@ -239,6 +239,8 @@ fun KeypadScreen(initial: String, trigger: Int) {
     val say: (String) -> Unit = { d -> if (Prefs.speakKeys) Speech.say(when (d) { "*" -> "star"; "#" -> "hash"; else -> d }) }
     LaunchedEffect(Unit) { if (Prefs.speakKeys) Speech.init(ctx) }
     val name = remember(number) { if (number.length >= 3) lookupName(ctx, number) else null }
+    var assignSlot by remember { mutableStateOf<Int?>(null) }
+    assignSlot?.let { s -> SpeedDialPicker(s) { assignSlot = null } }
 
     Column(
         Modifier.fillMaxSize().padding(bottom = 20.dp),
@@ -257,7 +259,19 @@ fun KeypadScreen(initial: String, trigger: Int) {
                 Row(horizontalArrangement = Arrangement.spacedBy(26.dp), modifier = Modifier.padding(vertical = 7.dp)) {
                     row.forEach { (d, l) ->
                         KeyButton(d, l, dark,
-                            onLong = if (d == "0") ({ tap(); number += "+" }) else null
+                            onLong = when {
+                                d == "0" -> ({ tap(); number += "+" })
+                                d.toIntOrNull() in SpeedDial.slots -> ({
+                                    tap()
+                                    val slot = d.toInt()
+                                    val c = SpeedDial.get(ctx, slot)
+                                    if (c != null) {
+                                        android.widget.Toast.makeText(ctx, "${trNow("calling")} ${c.name}", android.widget.Toast.LENGTH_SHORT).show()
+                                        placeCall(ctx, c.number)
+                                    } else assignSlot = slot
+                                })
+                                else -> null
+                            }
                         ) { tap(); say(d); number += d }
                     }
                 }
@@ -273,7 +287,13 @@ fun KeypadScreen(initial: String, trigger: Int) {
                 contentAlignment = Alignment.Center
             ) { Icon(Icons.Filled.Phone, "Call", tint = Color.White, modifier = Modifier.size(36.dp)) }
             Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
-                if (number.isNotEmpty()) IconButton(onClick = { tap(); number = number.dropLast(1) }) {
+                if (number.isNotEmpty()) Box(
+                    Modifier.size(56.dp).clip(CircleShape).combinedClickable(
+                        onClick = { tap(); number = number.dropLast(1) },
+                        onLongClick = { if (Prefs.haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress); number = "" }
+                    ),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(Icons.AutoMirrored.Filled.Backspace, "Delete", tint = Color.Gray, modifier = Modifier.size(30.dp))
                 }
             }
