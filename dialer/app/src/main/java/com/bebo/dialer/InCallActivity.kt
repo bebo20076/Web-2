@@ -4,6 +4,7 @@ import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import androidx.compose.runtime.key
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
@@ -207,9 +208,11 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
 
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(CallBackgrounds[Prefs.callBg].colors))) {
         // Background layers: video while ringing (if set), otherwise photo (if set), otherwise gradient.
-        if (ringing && videoFile != null && !Prefs.lite) {
-            VideoBackground(videoFile, Prefs.videoSound, xf = Prefs.xf(Media.VIDEO))
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = Prefs.dim * 0.6f)))
+        if (videoFile != null && !Prefs.lite) {
+            // video plays behind the whole call; sound only while ringing (if enabled)
+            key(ringing) { VideoBackground(videoFile, ringing && Prefs.videoSound, xf = Prefs.xf(Media.VIDEO)) }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+                Color.Black.copy(alpha = Prefs.dim * 0.5f), Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
         } else if (hasPhoto) {
             PhotoBackground(Media.CALL)
         }
@@ -235,12 +238,14 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                 }
                 if (ringing && Prefs.incomingStyle == 2 && !Prefs.lite) {
                     PulseAvatar(name)
-                } else if (!showKeys) {
+                } else if (!showKeys && (videoFile == null || Prefs.lite)) {
                     CallAvatar(name, 110.dp)
-                }
+                } else if (!showKeys) Spacer(Modifier.height(40.dp))
                 Spacer(Modifier.height(16.dp))
                 Text(if (showKeys && dtmf.isNotEmpty()) dtmf else name, color = Color.White,
                     fontSize = 34.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 20.dp))
+                if (!preview && number.isNotBlank() && name != number && !showKeys)
+                    Text("${tr("mobile")}  $number", color = Color.White.copy(alpha = 0.9f), fontSize = 17.sp)
                 Text(status, color = Color.White.copy(alpha = 0.8f), fontSize = 18.sp)
                 if (recording) Text("● REC", color = IosRed, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
                 if (!preview && number.isNotBlank() && lookupName(ctx, number) == null) {

@@ -102,14 +102,12 @@ fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing
 fun FavoritesScreen(refresh: Int) {
     val ctx = LocalContext.current
     val list = Repo.contacts.filter { it.starred }
-    var sheet by remember { mutableStateOf<Contact?>(null) }
-    sheet?.let { ContactSheet(it) { sheet = null } }
     Column {
         LargeTitle(tr("favorites"))
         if (list.isEmpty()) Empty(tr("no_fav"))
-        if (Prefs.contactStyle == 1) ContactGrid(list) { sheet = it }
+        if (Prefs.contactStyle == 1) ContactGrid(list) { Repo.open = it }
         else LazyColumn {
-            items(list) { c -> ContactRow(c.name, c.number) { sheet = c } }
+            items(list) { c -> ContactRow(c.name, c.number) { Repo.open = c } }
         }
     }
 }
@@ -146,7 +144,9 @@ fun RecentsScreen(refresh: Int) {
                         Spam.setReported(ctx, r.number, now)
                         android.widget.Toast.makeText(ctx, trNow(if (now) "reported" else "unreported"), android.widget.Toast.LENGTH_SHORT).show()
                     },
-                ) { placeCall(ctx, r.number) }
+                ) {
+                    Repo.open = Contact(r.name?.takeIf { it.isNotBlank() } ?: r.number, r.number, false)
+                }
                 HorizontalDivider(Modifier.padding(start = 72.dp), color = Color.Gray.copy(alpha = 0.2f))
             }
         }
@@ -158,8 +158,6 @@ fun ContactsScreen(refresh: Int) {
     val ctx = LocalContext.current
     val list = Repo.contacts
     var query by remember { mutableStateOf("") }
-    var sheet by remember { mutableStateOf<Contact?>(null) }
-    sheet?.let { ContactSheet(it) { sheet = null } }
     val digits = query.filter { it.isDigit() }
     val shown = list.filter {
         query.isBlank() || it.name.contains(query, true) ||
@@ -181,7 +179,7 @@ fun ContactsScreen(refresh: Int) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(RoundedCornerShape(12.dp))
         )
         if (shown.isEmpty()) Empty(tr("no_contacts"))
-        if (Prefs.contactStyle == 1) ContactGrid(shown) { sheet = it }
+        if (Prefs.contactStyle == 1) ContactGrid(shown) { Repo.open = it }
         else LazyColumn {
             var last = ""
             shown.forEach { c ->
@@ -195,7 +193,7 @@ fun ContactsScreen(refresh: Int) {
                                 .padding(horizontal = 16.dp, vertical = 2.dp))
                     }
                 }
-                item { ContactRow(c.name, c.number) { sheet = c } }
+                item { ContactRow(c.name, c.number) { Repo.open = c } }
             }
         }
     }

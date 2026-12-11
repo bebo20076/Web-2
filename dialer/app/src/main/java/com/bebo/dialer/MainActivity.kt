@@ -123,7 +123,7 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
         val perms = mutableListOf(
             Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS,
             Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE,
-            Manifest.permission.RECORD_AUDIO,
+            Manifest.permission.RECORD_AUDIO, Manifest.permission.WRITE_CONTACTS,
         )
         if (Build.VERSION.SDK_INT >= 31) perms += Manifest.permission.BLUETOOTH_CONNECT
         if (Build.VERSION.SDK_INT >= 33) perms += Manifest.permission.POST_NOTIFICATIONS
@@ -198,7 +198,8 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
                         Tab.Keypad -> KeypadScreen(dialNumber, openKeypad)
                     }
                 }
-                if (!settings) SettingsGear(Modifier.align(Alignment.BottomStart).padding(14.dp)) { settings = true }
+                Repo.open?.let { ContactPage(it) { Repo.open = null } }
+                if (!settings && Repo.open == null) SettingsGear(Modifier.align(Alignment.BottomStart).padding(14.dp)) { settings = true }
             }
         }
     }

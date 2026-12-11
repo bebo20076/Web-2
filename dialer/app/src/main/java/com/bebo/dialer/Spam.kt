@@ -51,6 +51,8 @@ object Spam {
         return SpamLevel.OK
     }
 
+    fun countryCode(iso: String): String? = CountryCodes[iso]
+
     private val CountryCodes = mapOf(
         "EG" to "20", "SA" to "966", "AE" to "971", "KW" to "965", "QA" to "974", "JO" to "962",
         "FR" to "33", "US" to "1", "GB" to "44", "DE" to "49", "MA" to "212", "DZ" to "213", "TN" to "216",

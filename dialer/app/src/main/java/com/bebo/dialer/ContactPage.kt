@@ -1,0 +1,277 @@
+package com.bebo.dialer
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.CallLog
+import android.provider.ContactsContract
+import android.text.format.DateFormat
+import android.text.format.DateUtils
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.CallMissed
+import androidx.compose.material.icons.automirrored.filled.CallReceived
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Message
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Date
+
+private val cardShape = RoundedCornerShape(26.dp)
+
+@Composable
+private fun Modifier.card(): Modifier = this.glass(cardShape).clip(cardShape)
+    .background(if (Prefs.themeStyle == 0) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.09f))
+
+fun callTypeIcon(type: Int): Pair<ImageVector, Color> = when (type) {
+    CallLog.Calls.OUTGOING_TYPE -> Icons.AutoMirrored.Filled.CallMade to IosGreen
+    CallLog.Calls.INCOMING_TYPE -> Icons.AutoMirrored.Filled.CallReceived to Color.Gray
+    CallLog.Calls.REJECTED_TYPE, CallLog.Calls.BLOCKED_TYPE -> Icons.Filled.Block to Color(0xFF3D7BFF)
+    else -> Icons.AutoMirrored.Filled.CallMissed to IosRed
+}
+
+fun callTypeText(r: RecentCall): String {
+    val label = when (r.type) {
+        CallLog.Calls.OUTGOING_TYPE -> trNow("t_out")
+        CallLog.Calls.INCOMING_TYPE -> trNow("t_in")
+        CallLog.Calls.REJECTED_TYPE -> trNow("t_declined")
+        CallLog.Calls.BLOCKED_TYPE -> trNow("t_blocked")
+        else -> trNow("t_missed")
+    }
+    val answered = r.type == CallLog.Calls.OUTGOING_TYPE || r.type == CallLog.Calls.INCOMING_TYPE
+    return if (answered && r.duration > 0) "$label, ${formatDuration(r.duration)}" else label
+}
+
+/** Full-screen contact page: info, SIM per contact, call/message/video, WhatsApp, history. */
+@Composable
+fun ContactPage(c: Contact, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    var showHistory by remember { mutableStateOf(false) }
+    BackHandler { if (showHistory) showHistory = false else onClose() }
+    val history = remember(c.number, Repo.recents) { Repo.historyFor(c.number) }
+    val sims = remember { Sims.list(ctx) }
+    var simPick by remember { mutableIntStateOf(ContactSim.get(ctx, c.number)) }
+    var simMenu by remember { mutableStateOf(false) }
+    val id = remember(c) { if (c.id != 0L) c.id else lookupContactId(ctx, c.number) }
+    var starred by remember { mutableStateOf(c.starred) }
+    var blocked by remember { mutableStateOf(Spam.isReported(ctx, c.number)) }
+    val hasWhatsApp = remember {
+        listOf("com.whatsapp", "com.whatsapp.w4b").any {
+            try { ctx.packageManager.getPackageInfo(it, 0); true } catch (_: Exception) { false }
+        }
+    }
+    val saved = id != 0L
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        if (Prefs.glass) GlassBackdrop()
+        Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+            Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(CircleShape).clickable { if (showHistory) showHistory = false else onClose() },
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("back"), tint = MaterialTheme.colorScheme.onBackground)
+                }
+                if (showHistory) {
+                    Avatar(c.name, 40.dp)
+                    Column(Modifier.padding(start = 10.dp)) {
+                        Text(c.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
+                        Text(c.number, fontSize = 13.sp, color = Color.Gray)
+                    }
+                }
+            }
+
+            if (!showHistory) {
+                // ---- header card
+                Column(Modifier.padding(horizontal = 14.dp).fillMaxWidth().card().padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(c.name, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text("${tr("mobile")}  ${c.number}", fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                                modifier = Modifier.padding(top = 4.dp))
+                        }
+                        Avatar(c.name, 64.dp)
+                    }
+                    // SIM pill
+                    if (sims.size > 1) Box(Modifier.padding(top = 12.dp)) {
+                        Row(
+                            Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Gray.copy(alpha = 0.25f))
+                                .clickable { simMenu = true }.padding(horizontal = 18.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(if (simPick == 0) tr("use_default") else "SIM $simPick · ${sims.getOrNull(simPick - 1)?.label ?: ""}",
+                                color = MaterialTheme.colorScheme.onBackground, fontSize = 15.sp)
+                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onBackground)
+                        }
+                        DropdownMenu(simMenu, { simMenu = false }) {
+                            DropdownMenuItem({ Text(tr("use_default")) }, { simPick = 0; ContactSim.set(ctx, c.number, 0); simMenu = false })
+                            sims.forEachIndexed { i, s ->
+                                DropdownMenuItem({ Text("SIM ${i + 1} · ${s.label}") },
+                                    { simPick = i + 1; ContactSim.set(ctx, c.number, i + 1); simMenu = false })
+                            }
+                        }
+                    }
+                    // last call
+                    history.firstOrNull()?.let { r ->
+                        val (ic, col) = callTypeIcon(r.type)
+                        Row(Modifier.padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(ic, null, tint = col, modifier = Modifier.size(18.dp))
+                            Text(" " + callTypeText(r), color = col, fontSize = 14.sp)
+                        }
+                        Text(DateUtils.getRelativeTimeSpanString(r.date).toString() + " · " +
+                            DateFormat.getTimeFormat(ctx).format(Date(r.date)), color = Color.Gray, fontSize = 13.sp)
+                    }
+                    // actions
+                    Row(Modifier.fillMaxWidth().padding(top = 18.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        RoundBtn(Icons.Filled.Phone, IosGreen, tr("call")) { placeCall(ctx, c.number) }
+                        RoundBtn(Icons.AutoMirrored.Filled.Message, Color(0xFF2E9BFF), tr("message")) {
+                            try { ctx.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + c.number))) } catch (_: Exception) {}
+                        }
+                        RoundBtn(Icons.Filled.Videocam, Color(0xFF1FB15A), tr("video")) { placeCall(ctx, c.number, video = true) }
+                    }
+                }
+
+                if (hasWhatsApp) Row(
+                    Modifier.padding(14.dp).fillMaxWidth().card().clickable {
+                        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + intlNumber(ctx, c.number)))) } catch (_: Exception) {}
+                    }.padding(horizontal = 20.dp, vertical = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("WhatsApp", fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF25D366)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.AutoMirrored.Filled.Message, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+
+                Text(tr("history"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 60.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(30.dp))
+                        .background(Color.Gray.copy(alpha = 0.25f)).clickable { showHistory = true }.padding(vertical = 16.dp),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            } else {
+                // ---- history grouped by day
+                if (history.isEmpty()) Text(tr("no_recent"), color = Color.Gray, modifier = Modifier.padding(24.dp))
+                history.groupBy { DateUtils.formatDateTime(ctx, it.date, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY) }
+                    .forEach { (day, calls) ->
+                        Text(day, color = Color.Gray, fontSize = 14.sp, modifier = Modifier.padding(start = 26.dp, top = 14.dp, bottom = 8.dp))
+                        Column(Modifier.padding(horizontal = 14.dp).fillMaxWidth().card()) {
+                            calls.forEachIndexed { i, r ->
+                                val (ic, col) = callTypeIcon(r.type)
+                                Column(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) {
+                                    Text(DateFormat.getTimeFormat(ctx).format(Date(r.date)), fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(ic, null, tint = col, modifier = Modifier.size(18.dp))
+                                        Text(" " + callTypeText(r), color = col, fontSize = 15.sp)
+                                    }
+                                }
+                                if (i < calls.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 20.dp), color = Color.Gray.copy(alpha = 0.25f))
+                            }
+                        }
+                    }
+            }
+        }
+
+        // ---- bottom bar
+        Row(
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp)
+                .fillMaxWidth().glass(RoundedCornerShape(30.dp)).clip(RoundedCornerShape(30.dp))
+                .background(if (Prefs.themeStyle == 0) MaterialTheme.colorScheme.surfaceVariant else Color(0xEE202028))
+                .padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            if (saved) BarBtn(if (starred) Icons.Filled.Star else Icons.Filled.StarBorder, tr("favorites"),
+                if (starred) Color(0xFFFFCC00) else null) {
+                if (setStarred(ctx, id, !starred)) starred = !starred
+                else Toast.makeText(ctx, trNow("need_contacts_write"), Toast.LENGTH_SHORT).show()
+            }
+            if (saved) BarBtn(Icons.Filled.Edit, tr("edit")) {
+                try {
+                    ctx.startActivity(Intent(Intent.ACTION_EDIT,
+                        android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id)))
+                } catch (_: Exception) {}
+            } else BarBtn(Icons.Filled.PersonAdd, tr("add_contact")) {
+                try {
+                    ctx.startActivity(Intent(Intent.ACTION_INSERT, ContactsContract.Contacts.CONTENT_URI)
+                        .putExtra(ContactsContract.Intents.Insert.PHONE, c.number))
+                } catch (_: Exception) {}
+            }
+            BarBtn(Icons.Filled.Share, tr("share")) {
+                val text = "${c.name}\n${c.number}"
+                ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+            }
+            BarBtn(Icons.Filled.Block, tr(if (blocked) "unblock" else "block"), if (blocked) IosRed else null) {
+                blocked = !blocked
+                Spam.setReported(ctx, c.number, blocked)
+                if (blocked) { Prefs.autoBlockSpam = true; Prefs.save() }
+                Toast.makeText(ctx, trNow(if (blocked) "blocked_note" else "unreported"), Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoundBtn(icon: ImageVector, color: Color, label: String, onClick: () -> Unit) {
+    Box(Modifier.size(60.dp).clip(CircleShape).background(Color.Gray.copy(alpha = 0.22f)).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = color, modifier = Modifier.size(28.dp))
+    }
+}
+
+@Composable
+private fun BarBtn(icon: ImageVector, label: String, tint: Color? = null, onClick: () -> Unit) {
+    Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Icon(icon, label, tint = tint ?: MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(2.dp))
+        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onBackground)
+    }
+}
+
+@Suppress("unused") private val keepWidth = Modifier.width(0.dp)
