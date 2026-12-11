@@ -143,7 +143,7 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
-            if (Prefs.navStyle != 0) FancyNav(tab) { tab = it; settings = false } else
+            if (Prefs.navStyle != 0) FancyNav(tab, onSettings = { settings = true }) { tab = it; settings = false } else
             NavigationBar(
                 containerColor = if (Prefs.glass) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
                 modifier = Modifier.glass(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
@@ -161,6 +161,7 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
                         )
                     )
                 }
+                Box(Modifier.align(Alignment.CenterVertically).padding(end = 10.dp)) { SettingsGear(Modifier) { settings = true } }
             }
         }
     ) { pad ->
@@ -199,7 +200,7 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
                     }
                 }
                 Repo.open?.let { ContactPage(it) { Repo.open = null } }
-                if (!settings && Repo.open == null) SettingsGear(Modifier.align(Alignment.BottomStart).padding(14.dp)) { settings = true }
+
             }
         }
     }
@@ -208,7 +209,7 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
 
 /** Floating pill (navStyle 1) or minimal icons (navStyle 2). */
 @Composable
-fun FancyNav(tab: Tab, onSelect: (Tab) -> Unit) {
+fun FancyNav(tab: Tab, onSettings: () -> Unit, onSelect: (Tab) -> Unit) {
     val floating = Prefs.navStyle == 1
     val shape = RoundedCornerShape(32.dp)
     Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = if (floating) 18.dp else 0.dp, vertical = if (floating) 10.dp else 4.dp)) {
@@ -232,6 +233,7 @@ fun FancyNav(tab: Tab, onSelect: (Tab) -> Unit) {
                         .background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent))
                 }
             }
+            SettingsGear(Modifier, onSettings)
         }
     }
 }
@@ -243,7 +245,7 @@ fun SettingsGear(modifier: Modifier, onOpen: () -> Unit) {
     val ctx = LocalContext.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Box(
-        modifier.size(34.dp).clip(CircleShape).background(Color.Gray.copy(alpha = 0.18f))
+        modifier.size(30.dp).clip(CircleShape).background(Color.Gray.copy(alpha = 0.15f))
             .combinedClickable(
                 onClick = { android.widget.Toast.makeText(ctx, trNow("hold_settings"), android.widget.Toast.LENGTH_SHORT).show() },
                 onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onOpen() }
