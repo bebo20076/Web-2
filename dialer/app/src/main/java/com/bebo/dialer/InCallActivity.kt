@@ -179,7 +179,8 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
         }
     }
     val answer: () -> Unit = {
-        if (!Prefs.lite) scope.launch { answerFx.snapTo(0f); answerFx.animateTo(1f, tween(650)) } if (preview) previewState = Call.STATE_ACTIVE else CallManager.answer() }
+        if (!Prefs.lite) scope.launch { answerFx.snapTo(0f); answerFx.animateTo(1f, tween(650)) }
+        if (preview) previewState = Call.STATE_ACTIVE else CallManager.answer() }
     val hangup: () -> Unit = {
         if (preview) { previewState = Call.STATE_DISCONNECTED; onFinish() } else CallManager.hangup()
     }
