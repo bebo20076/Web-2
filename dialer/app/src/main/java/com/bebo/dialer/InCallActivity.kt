@@ -183,7 +183,7 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(CallBackgrounds[Prefs.callBg].colors))) {
         // Background layers: video while ringing (if set), otherwise photo (if set), otherwise gradient.
         if (ringing && videoFile != null && !Prefs.lite) {
-            VideoBackground(videoFile, Prefs.videoSound)
+            VideoBackground(videoFile, Prefs.videoSound, xf = Prefs.xf(Media.VIDEO))
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = Prefs.dim * 0.6f)))
         } else if (hasPhoto) {
             PhotoBackground(Media.CALL)
@@ -211,7 +211,7 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                 if (ringing && Prefs.incomingStyle == 2 && !Prefs.lite) {
                     PulseAvatar(name)
                 } else if (!showKeys) {
-                    Avatar(name, 96.dp)
+                    CallAvatar(name, 110.dp)
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(if (showKeys && dtmf.isNotEmpty()) dtmf else name, color = Color.White,
@@ -373,7 +373,7 @@ private fun PulseAvatar(name: String) {
                     .background(Accents[Prefs.accent].copy(alpha = 0.5f))
             )
         }
-        Avatar(name, 110.dp)
+        CallAvatar(name, 110.dp)
     }
 }
 

@@ -77,11 +77,14 @@ fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing
                icon: (@Composable () -> Unit)? = null, badge: String = "", onLong: (() -> Unit)? = null,
                onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLong).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLong)
+            .padding(horizontal = 16.dp, vertical = if (Prefs.contactStyle == 2) 5.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Avatar(name)
-        Spacer(Modifier.width(12.dp))
+        if (Prefs.contactStyle != 2) {
+            Avatar(name)
+            Spacer(Modifier.width(12.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(name, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (subColor == IosRed) IosRed else MaterialTheme.colorScheme.onBackground)
@@ -103,7 +106,8 @@ fun FavoritesScreen(refresh: Int) {
     Column {
         LargeTitle(tr("favorites"))
         if (list.isEmpty()) Empty(tr("no_fav"))
-        LazyColumn {
+        if (Prefs.contactStyle == 1) ContactGrid(list) { placeCall(ctx, it.number) }
+        else LazyColumn {
             items(list) { c -> ContactRow(c.name, c.number) { placeCall(ctx, c.number) } }
         }
     }
@@ -176,7 +180,8 @@ fun ContactsScreen(refresh: Int) {
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(RoundedCornerShape(12.dp))
         )
         if (shown.isEmpty()) Empty(tr("no_contacts"))
-        LazyColumn {
+        if (Prefs.contactStyle == 1) ContactGrid(shown) { placeCall(ctx, it.number) }
+        else LazyColumn {
             var last = ""
             shown.forEach { c ->
                 val letter = c.name.first().uppercase().let { if (it[0].isLetter()) it else "#" }
@@ -271,6 +276,31 @@ fun KeypadScreen(initial: String, trigger: Int) {
                 if (number.isNotEmpty()) IconButton(onClick = { tap(); number = number.dropLast(1) }) {
                     Icon(Icons.AutoMirrored.Filled.Backspace, "Delete", tint = Color.Gray, modifier = Modifier.size(30.dp))
                 }
+            }
+        }
+    }
+}
+
+/** Grid of big avatars (contactStyle 1). */
+@Composable
+fun ContactGrid(list: List<Contact>, onClick: (Contact) -> Unit) {
+    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(list.size) { i ->
+            val c = list[i]
+            Column(
+                Modifier.glass(RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable { onClick(c) }.padding(vertical = 14.dp, horizontal = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Avatar(c.name, 64.dp)
+                Text(c.name, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp))
             }
         }
     }

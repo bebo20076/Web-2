@@ -38,6 +38,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -76,11 +79,13 @@ private fun MediaPicker(name: String, video: Boolean) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val has = remember(Prefs.mediaVersion) { Media.exists(ctx, name) }
+    var editing by remember { mutableStateOf(false) }
+    if (editing) MediaEditor(name, video) { editing = false }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) scope.launch {
             val ok = withContext(Dispatchers.IO) { Media.save(ctx, uri, name) }
             Prefs.mediaVersion++
-            if (ok) Toast.makeText(ctx, trNow("saved"), Toast.LENGTH_SHORT).show()
+            if (ok) { Prefs.setXf(name, Xf()); editing = true }
         }
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -90,7 +95,7 @@ private fun MediaPicker(name: String, video: Boolean) {
                 else ActivityResultContracts.PickVisualMedia.ImageOnly))
         }) { Text(tr(if (video) "choose_video" else "choose_image")) }
         if (has) {
-            Icon(Icons.Filled.Check, null, tint = IosGreen)
+            OutlinedButton(onClick = { editing = true }) { Text(tr("adjust")) }
             TextButton(onClick = { Media.delete(ctx, name); Prefs.mediaVersion++ }) {
                 Text(tr("remove"), color = IosRed)
             }
@@ -138,12 +143,17 @@ fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
                 }
             }
             ToggleRow(tr("glass_call"), Prefs.glassCall) { Prefs.glassCall = it }
+            Text(tr("nav_style"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+            Chips(listOf(tr("nav_bar"), tr("nav_float"), tr("nav_min")), Prefs.navStyle) { Prefs.navStyle = it; Prefs.save() }
+            Text(tr("contact_style"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+            Chips(listOf(tr("cs_list"), tr("cs_grid"), tr("cs_compact")), Prefs.contactStyle) { Prefs.contactStyle = it; Prefs.save() }
             Text(tr("key_shape"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
             Segmented(listOf(tr("sh_circle"), tr("sh_rounded"), tr("sh_square"), tr("sh_minimal")), Prefs.keyShape) {
                 Prefs.keyShape = it; Prefs.save()
             }
             Text(tr("key_fx"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
-            Segmented(listOf(tr("fx_none"), tr("fx_bounce"), tr("fx_glow"), tr("fx_wave"), tr("fx_all")), Prefs.keyEffectRaw) {
+            Chips(listOf(tr("fx_none"), tr("fx_bounce"), tr("fx_glow"), tr("fx_wave"), tr("fx_all"),
+                tr("fx_ripple"), tr("fx_rainbow"), tr("fx_sparkle"), tr("fx_jelly")), Prefs.keyEffectRaw) {
                 Prefs.keyEffectRaw = it; Prefs.save()
             }
             Row(Modifier.padding(top = 14.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {

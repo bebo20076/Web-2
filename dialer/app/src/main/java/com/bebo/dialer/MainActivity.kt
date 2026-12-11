@@ -11,6 +11,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -120,6 +127,7 @@ fun App(dialNumber: String, openKeypad: Int) {
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
+            if (Prefs.navStyle != 0) FancyNav(tab) { tab = it } else
             NavigationBar(
                 containerColor = if (Prefs.glass) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
                 modifier = Modifier.glass(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
@@ -168,4 +176,34 @@ fun App(dialNumber: String, openKeypad: Int) {
         }
     }
 }
+}
+
+/** Floating pill (navStyle 1) or minimal icons (navStyle 2). */
+@Composable
+fun FancyNav(tab: Tab, onSelect: (Tab) -> Unit) {
+    val floating = Prefs.navStyle == 1
+    val shape = RoundedCornerShape(32.dp)
+    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = if (floating) 18.dp else 0.dp, vertical = if (floating) 10.dp else 4.dp)) {
+        Row(
+            (if (floating) Modifier.fillMaxWidth().glass(shape).clip(shape)
+                .background(if (Prefs.glass) Color.White.copy(alpha = 0.10f) else MaterialTheme.colorScheme.surfaceVariant)
+            else Modifier.fillMaxWidth()).padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically
+        ) {
+            Tab.entries.forEach { t ->
+                val sel = t == tab
+                Column(
+                    Modifier.clip(RoundedCornerShape(20.dp))
+                        .background(if (sel && floating) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f) else Color.Transparent)
+                        .clickable { onSelect(t) }.padding(horizontal = 14.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Icon(t.icon, tr(t.key), tint = if (sel) MaterialTheme.colorScheme.primary else Color.Gray,
+                        modifier = Modifier.size(if (floating) 24.dp else 27.dp))
+                    if (!floating) Box(Modifier.padding(top = 4.dp).size(5.dp).clip(CircleShape)
+                        .background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent))
+                }
+            }
+        }
+    }
 }

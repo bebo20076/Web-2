@@ -6,9 +6,36 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
-import android.view.Gravity
-import android.widget.FrameLayout
-import android.widget.VideoView
+import android.graphics.SurfaceTexture
+import android.media.MediaPlayer
+import android.view.Surface
+import android.view.TextureView
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -69,6 +96,14 @@ object Media {
     }
 }
 
+/** User placement for a wallpaper/video: zoom + offset (fractions of the frame). */
+data class Xf(val scale: Float = 1f, val x: Float = 0f, val y: Float = 0f)
+
+fun Modifier.placed(xf: Xf): Modifier = this.graphicsLayer {
+    scaleX = xf.scale; scaleY = xf.scale
+    translationX = xf.x * size.width; translationY = xf.y * size.height
+}
+
 /** Full-screen photo with blur + darkness overlay. Draws nothing if no photo is set. */
 @Composable
 fun PhotoBackground(name: String, dimColor: Color = Color.Black) {
@@ -77,41 +112,131 @@ fun PhotoBackground(name: String, dimColor: Color = Color.Black) {
         value = withContext(Dispatchers.IO) { Media.loadBitmap(ctx, name) }
     }
     bmp?.let {
-        Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().clipToBounds()) {
             Image(
                 it, null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().then(if (Prefs.blur > 0 && !Prefs.lite) Modifier.blur(Prefs.blur.dp) else Modifier)
+                modifier = Modifier.fillMaxSize().placed(Prefs.xf(name))
+                    .then(if (Prefs.blur > 0 && !Prefs.lite) Modifier.blur(Prefs.blur.dp) else Modifier)
             )
             Box(Modifier.fillMaxSize().background(dimColor.copy(alpha = Prefs.dim)))
         }
     }
 }
 
-/** Looping, center-cropped video. */
+private fun centerCrop(tv: TextureView, vw: Int, vh: Int) {
+    if (vw == 0 || vh == 0 || tv.width == 0 || tv.height == 0) return
+    val w = tv.width.toFloat(); val h = tv.height.toFloat()
+    val s = max(w / vw, h / vh)
+    tv.setTransform(Matrix().apply { setScale(vw * s / w, vh * s / h, w / 2, h / 2) })
+}
+
+/** Looping, center-cropped video (TextureView, so it can be clipped to a circle). */
 @Composable
-fun VideoBackground(file: File, withSound: Boolean) {
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { c ->
-            FrameLayout(c).apply {
-                val frame = this
-                val v = VideoView(c)
-                addView(v, FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER))
-                v.setVideoPath(file.path)
-                v.setOnPreparedListener { mp ->
-                    mp.isLooping = true
-                    if (!withSound) mp.setVolume(0f, 0f)
-                    v.post {
-                        if (v.width > 0 && v.height > 0) {
-                            val s = max(frame.width.toFloat() / v.width, frame.height.toFloat() / v.height)
-                            v.scaleX = s; v.scaleY = s
+fun VideoBackground(file: File, withSound: Boolean, modifier: Modifier = Modifier.fillMaxSize(), xf: Xf = Xf()) {
+    Box(modifier.clipToBounds()) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize().placed(xf),
+            factory = { c ->
+                TextureView(c).apply {
+                    val tv = this
+                    var mp: MediaPlayer? = null
+                    surfaceTextureListener = object : TextureView.SurfaceTextureListener {
+                        override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
+                            try {
+                                val p = MediaPlayer()
+                                p.setDataSource(file.path)
+                                p.setSurface(Surface(st))
+                                p.isLooping = true
+                                if (!withSound) p.setVolume(0f, 0f)
+                                p.setOnVideoSizeChangedListener { _, vw, vh -> centerCrop(tv, vw, vh) }
+                                p.setOnPreparedListener { it.start() }
+                                p.setOnErrorListener { _, _, _ -> true }
+                                p.prepareAsync()
+                                mp = p
+                            } catch (_: Exception) {}
+                        }
+                        override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
+                            mp?.let { centerCrop(tv, it.videoWidth, it.videoHeight) }
+                        }
+                        override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
+                            try { mp?.release() } catch (_: Exception) {}
+                            mp = null
+                            return true
+                        }
+                        override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
+                    }
+                }
+            }
+        )
+    }
+}
+
+/** Caller circle: shows your call video (muted) or call photo, else initials. */
+@Composable
+fun CallAvatar(name: String, size: Dp) {
+    val ctx = LocalContext.current
+    val video = remember(Prefs.mediaVersion) { Media.file(ctx, Media.VIDEO).takeIf { it.exists() } }
+    val photo by produceState<ImageBitmap?>(null, Prefs.mediaVersion) {
+        value = withContext(Dispatchers.IO) { Media.loadBitmap(ctx, Media.CALL, 700) }
+    }
+    val m = Modifier.size(size).clip(CircleShape)
+        .border(2.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+    when {
+        video != null && !Prefs.lite -> VideoBackground(video, withSound = false, modifier = m)
+        photo != null -> Image(photo!!, null, contentScale = ContentScale.Crop, modifier = m)
+        else -> Avatar(name, size)
+    }
+}
+
+/** Full-screen editor: pinch to zoom, drag to move. Preview frame has a phone's shape. */
+@Composable
+fun MediaEditor(name: String, video: Boolean, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    val start = Prefs.xf(name)
+    var scale by remember { mutableFloatStateOf(start.scale) }
+    var ox by remember { mutableFloatStateOf(start.x) }
+    var oy by remember { mutableFloatStateOf(start.y) }
+    val bmp by produceState<ImageBitmap?>(null) {
+        if (!video) value = withContext(Dispatchers.IO) { Media.loadBitmap(ctx, name) }
+    }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier.fillMaxSize().background(Color.Black).padding(vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(tr("adjust_hint"), color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp,
+                modifier = Modifier.padding(bottom = 12.dp, start = 16.dp, end = 16.dp))
+            BoxWithConstraints(
+                Modifier.weight(1f).aspectRatio(9f / 19.5f).clip(RoundedCornerShape(28.dp))
+                    .border(2.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(28.dp))
+                    .pointerInput(Unit) {
+                        detectTransformGestures { _, pan, zoom, _ ->
+                            scale = (scale * zoom).coerceIn(1f, 5f)
+                            val lim = (scale - 1f) / 2f
+                            ox = (ox + pan.x / size.width).coerceIn(-lim, lim)
+                            oy = (oy + pan.y / size.height).coerceIn(-lim, lim)
                         }
                     }
-                    v.start()
+            ) {
+                val xf = Xf(scale, ox, oy)
+                if (video) VideoBackground(Media.file(ctx, name), false, Modifier.fillMaxSize(), xf)
+                else bmp?.let {
+                    Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().placed(xf))
                 }
-                v.setOnErrorListener { _, _, _ -> true }
+                // small preview of the caller circle + buttons so you can see where things land
+                Column(Modifier.align(Alignment.TopCenter).padding(top = maxHeight * 0.08f),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.size(maxWidth * 0.26f).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)))
+                    Text("Bebo", color = Color.White, fontSize = 18.sp, modifier = Modifier.padding(top = 6.dp))
+                }
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = maxHeight * 0.07f)
+                    .size(maxWidth * 0.2f).clip(CircleShape).background(IosRed.copy(alpha = 0.7f)))
+            }
+            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TextButton(onClick = onClose) { Text(tr("cancel"), color = Color.White) }
+                TextButton(onClick = { scale = 1f; ox = 0f; oy = 0f }) { Text(tr("reset"), color = Color.White) }
+                Button(onClick = { Prefs.setXf(name, Xf(scale, ox, oy)); onClose() }) { Text(tr("save")) }
             }
         }
-    )
+    }
 }
