@@ -4,6 +4,13 @@ import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import android.provider.MediaStore
 import android.telecom.CallAudioState
 import android.util.Rational
@@ -160,7 +167,19 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
     LaunchedEffect(preview) {
         if (preview && Prefs.announceCaller) { Speech.init(ctx); delay(600); if (previewState == Call.STATE_RINGING) Speech.say("Bebo ${trNow("is_calling")}") }
     }
-    val answer: () -> Unit = { if (preview) previewState = Call.STATE_ACTIVE else CallManager.answer() }
+    val scope = rememberCoroutineScope()
+    val answerFx = remember { Animatable(1f) }      // green burst when answering
+    val enter = remember { Animatable(1f) }         // controls sliding in after answer
+    var wasRinging by remember { mutableStateOf(false) }
+    LaunchedEffect(ringing0(state)) {
+        if (ringing0(state)) wasRinging = true
+        else if (wasRinging) {
+            wasRinging = false
+            if (!Prefs.lite) { enter.snapTo(0f); enter.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 300f)) }
+        }
+    }
+    val answer: () -> Unit = {
+        if (!Prefs.lite) scope.launch { answerFx.snapTo(0f); answerFx.animateTo(1f, tween(650)) } if (preview) previewState = Call.STATE_ACTIVE else CallManager.answer() }
     val hangup: () -> Unit = {
         if (preview) { previewState = Call.STATE_DISCONNECTED; onFinish() } else CallManager.hangup()
     }
@@ -229,7 +248,8 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
             }
 
             Column(
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 50.dp),
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 50.dp)
+                    .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 260f },
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (ringing) {
@@ -298,6 +318,14 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                     RoundAction("", Icons.Filled.CallEnd, IosRed) { hangup() }
                 }
             }
+        }
+    }
+    if (ringing) EdgeLight()
+    if (answerFx.value < 1f) {
+        val p = answerFx.value
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(IosGreen.copy(alpha = (1f - p) * 0.55f), radius = size.maxDimension * 1.1f * p,
+                center = Offset(size.width * 0.72f, size.height * 0.85f))
         }
     }
     if (showRoutes) AudioRouteDialog(audio) { showRoutes = false }
@@ -447,3 +475,5 @@ private fun Control(label: String, icon: ImageVector, active: Boolean, onClick: 
         Text(label, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
     }
 }
+
+private fun ringing0(s: Int) = s == Call.STATE_RINGING

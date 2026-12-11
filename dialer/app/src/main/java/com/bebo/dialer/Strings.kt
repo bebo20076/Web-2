@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français")
 
 private val en = mapOf(
+    "edge" to "Edge lighting (incoming calls)", "off" to "Off", "edge_rainbow" to "Rainbow", "edge_pulse" to "Pulse", "edge_comet" to "Comet", "edge_neon" to "Neon", "edge_color" to "Color", "edge_width" to "Thickness", "edge_radius" to "Corner roundness", "edge_speed" to "Speed", "edge_hint" to "Tip: use “Preview incoming call” and move Corner roundness until the light hugs your screen’s corners.",
     "speed_dial" to "Speed dial", "sd_search" to "Search name or type a number", "sd_use_number" to "Use number", "sd_hint" to "Long-press 1–5 on the keypad to call instantly. Tap a slot to choose who.", "sd_empty" to "Not set — tap to choose",
     "no_bt" to "No Bluetooth device connected", "bt_settings" to "Open Bluetooth settings",
     "fx_ripple" to "Ripple", "fx_rainbow" to "Rainbow", "fx_sparkle" to "Sparkle", "fx_jelly" to "Jelly", "nav_style" to "Bottom bar", "nav_bar" to "Classic bar", "nav_float" to "Floating", "nav_min" to "Minimal", "contact_style" to "Contacts layout", "cs_list" to "List", "cs_grid" to "Grid", "cs_compact" to "Compact", "adjust" to "Adjust", "adjust_hint" to "Pinch to zoom, drag to move", "cancel" to "Cancel", "reset" to "Reset", "save" to "Save",
@@ -32,6 +33,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "edge" to "إضاءة الحواف (المكالمات الواردة)", "off" to "إيقاف", "edge_rainbow" to "قوس قزح", "edge_pulse" to "نبض", "edge_comet" to "مذنّب", "edge_neon" to "نيون", "edge_color" to "اللون", "edge_width" to "السُمك", "edge_radius" to "استدارة الزوايا", "edge_speed" to "السرعة", "edge_hint" to "نصيحة: افتح \"معاينة المكالمة الواردة\" وغيّر استدارة الزوايا لحد ما الإضاءة تمشي على زوايا شاشتك بالظبط.",
     "speed_dial" to "الاتصال السريع", "sd_search" to "ابحث بالاسم أو اكتب رقم", "sd_use_number" to "استخدم الرقم", "sd_hint" to "اضغط مطولاً على 1 لـ 5 في لوحة الأرقام للاتصال فورًا. اضغط على الخانة لتختار الشخص.", "sd_empty" to "غير محدد — اضغط للاختيار",
     "no_bt" to "لا يوجد جهاز بلوتوث متصل", "bt_settings" to "فتح إعدادات البلوتوث",
     "fx_ripple" to "تموج", "fx_rainbow" to "قوس قزح", "fx_sparkle" to "شرارات", "fx_jelly" to "جيلي", "nav_style" to "الشريط السفلي", "nav_bar" to "كلاسيك", "nav_float" to "عائم", "nav_min" to "بسيط", "contact_style" to "شكل جهات الاتصال", "cs_list" to "قائمة", "cs_grid" to "شبكة", "cs_compact" to "مضغوط", "adjust" to "تعديل", "adjust_hint" to "قرّب بإصبعين واسحب للتحريك", "cancel" to "إلغاء", "reset" to "إعادة ضبط", "save" to "حفظ",
@@ -59,6 +61,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "edge" to "Éclairage des bords (appels entrants)", "off" to "Désactivé", "edge_rainbow" to "Arc-en-ciel", "edge_pulse" to "Pulsation", "edge_comet" to "Comète", "edge_neon" to "Néon", "edge_color" to "Couleur", "edge_width" to "Épaisseur", "edge_radius" to "Arrondi des coins", "edge_speed" to "Vitesse", "edge_hint" to "Astuce : ouvrez « Aperçu d’appel entrant » et ajustez l’arrondi pour suivre les coins de votre écran.",
     "speed_dial" to "Numérotation rapide", "sd_search" to "Chercher un nom ou taper un numéro", "sd_use_number" to "Utiliser le numéro", "sd_hint" to "Appui long sur 1 à 5 du clavier pour appeler. Touchez un emplacement pour choisir.", "sd_empty" to "Non défini — touchez pour choisir",
     "no_bt" to "Aucun appareil Bluetooth connecté", "bt_settings" to "Ouvrir les réglages Bluetooth",
     "fx_ripple" to "Onde pleine", "fx_rainbow" to "Arc-en-ciel", "fx_sparkle" to "Étincelles", "fx_jelly" to "Gelée", "nav_style" to "Barre du bas", "nav_bar" to "Classique", "nav_float" to "Flottante", "nav_min" to "Minimal", "contact_style" to "Affichage des contacts", "cs_list" to "Liste", "cs_grid" to "Grille", "cs_compact" to "Compact", "adjust" to "Ajuster", "adjust_hint" to "Pincez pour zoomer, glissez pour déplacer", "cancel" to "Annuler", "reset" to "Réinitialiser", "save" to "Enregistrer",

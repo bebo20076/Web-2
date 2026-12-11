@@ -163,6 +163,39 @@ fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
             }
         }
 
+        Section(tr("edge")) {
+            Chips(listOf(tr("off"), tr("edge_rainbow"), tr("edge_pulse"), tr("edge_comet"), tr("edge_neon")), Prefs.edgeStyle) {
+                Prefs.edgeStyle = it; Prefs.save()
+            }
+            if (Prefs.edgeStyle != 0) {
+                Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.Center) {
+                    // phone-shaped preview at 40% scale
+                    Box(Modifier.width(150.dp).height(300.dp).clip(RoundedCornerShape((Prefs.edgeRadius * 0.4f).dp))
+                        .background(Color.Black)) {
+                        EdgeLight(Modifier.fillMaxSize(), scale = 0.4f)
+                        Text(if (Prefs.lite) tr("lite") else "", color = Color.Gray, fontSize = 11.sp,
+                            modifier = Modifier.align(Alignment.Center).padding(8.dp))
+                    }
+                }
+                Text(tr("edge_color"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 12.dp, bottom = 6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    EdgeColors.forEachIndexed { i, c ->
+                        val fill = if (c == Color.Unspecified) Brush.sweepGradient(Accents) else Brush.linearGradient(listOf(c, c))
+                        Box(Modifier.size(28.dp).clip(CircleShape).background(fill)
+                            .border(if (Prefs.edgeColor == i) 3.dp else 0.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
+                            .clickable { Prefs.edgeColor = i; Prefs.save() })
+                    }
+                }
+                Text(tr("edge_width"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 10.dp))
+                Slider(Prefs.edgeWidth, { Prefs.edgeWidth = it }, valueRange = 2f..16f, onValueChangeFinished = { Prefs.save() })
+                Text(tr("edge_radius"), color = MaterialTheme.colorScheme.onBackground)
+                Slider(Prefs.edgeRadius, { Prefs.edgeRadius = it }, valueRange = 0f..70f, onValueChangeFinished = { Prefs.save() })
+                Text(tr("edge_speed"), color = MaterialTheme.colorScheme.onBackground)
+                Slider(Prefs.edgeSpeed, { Prefs.edgeSpeed = it }, valueRange = 0.3f..3f, onValueChangeFinished = { Prefs.save() })
+                Text(tr("edge_hint"), color = Color.Gray, fontSize = 13.sp)
+            }
+        }
+
         Section(tr("speed_dial")) { SpeedDialSettings() }
 
         Section(tr("perf")) {

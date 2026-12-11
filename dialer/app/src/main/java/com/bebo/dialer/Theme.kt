@@ -87,6 +87,11 @@ object Prefs {
         xfs[name] = v
         sp?.edit()?.putFloat(name + "_s", v.scale)?.putFloat(name + "_x", v.x)?.putFloat(name + "_y", v.y)?.apply()
     }
+    var edgeStyle by mutableIntStateOf(1)     // 0 off, 1 rainbow, 2 pulse, 3 comet, 4 neon
+    var edgeColor by mutableIntStateOf(0)     // index in EdgeColors (0 = accent)
+    var edgeWidth by mutableFloatStateOf(5f)  // dp
+    var edgeRadius by mutableFloatStateOf(40f) // dp, match your screen corners
+    var edgeSpeed by mutableFloatStateOf(1f)
     var mediaVersion by mutableIntStateOf(0)  // bumped when a wallpaper/video changes
 
     fun init(ctx: Context) {
@@ -113,6 +118,8 @@ object Prefs {
         autoBlockSpam = p.getBoolean("autoBlock", false)
         keyEffectRaw = p.getInt("keyFx", 4)
         navStyle = p.getInt("nav", 0)
+        edgeStyle = p.getInt("edge", 1); edgeColor = p.getInt("edgeC", 0)
+        edgeWidth = p.getFloat("edgeW", 5f); edgeRadius = p.getFloat("edgeR", 40f); edgeSpeed = p.getFloat("edgeS", 1f)
         contactStyle = p.getInt("cStyle", 0)
         listOf(Media.MAIN, Media.CALL, Media.VIDEO).forEach {
             xfs[it] = Xf(p.getFloat(it + "_s", 1f), p.getFloat(it + "_x", 0f), p.getFloat(it + "_y", 0f))
@@ -134,7 +141,8 @@ object Prefs {
             ?.putInt("lang", lang)?.putFloat("dim", dim)?.putInt("blur", blur)
             ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)
             ?.putInt("theme", themeStyle)?.putInt("keyFx", keyEffectRaw)
-            ?.putInt("keyShape", keyShape)?.putInt("nav", navStyle)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("full", fullscreen)
+            ?.putInt("keyShape", keyShape)?.putInt("nav", navStyle)?.putInt("edge", edgeStyle)?.putInt("edgeC", edgeColor)
+            ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("full", fullscreen)
             ?.putBoolean("pip", pip)?.putBoolean("spam", spamCheck)?.putBoolean("autoBlock", autoBlockSpam)
             ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)
             ?.putBoolean("flash", flashAlert)?.putBoolean("sFlash", screenFlash)?.putBoolean("vibe", strongVibe)

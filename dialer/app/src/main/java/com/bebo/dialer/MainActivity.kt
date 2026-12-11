@@ -11,6 +11,15 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -165,12 +174,24 @@ fun App(dialNumber: String, openKeypad: Int) {
                 }
             }
             Box(Modifier.weight(1f)) {
-                when (tab) {
-                    Tab.Favorites -> FavoritesScreen(refresh)
-                    Tab.Recents -> RecentsScreen(refresh)
-                    Tab.Contacts -> ContactsScreen(refresh)
-                    Tab.Keypad -> KeypadScreen(dialNumber, openKeypad)
-                    Tab.Customize -> CustomizeScreen(isDefault, requestDefault)
+                AnimatedContent(
+                    targetState = tab, label = "tabs",
+                    transitionSpec = {
+                        if (Prefs.lite) EnterTransition.None togetherWith ExitTransition.None
+                        else {
+                            val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                            (fadeIn(tween(240)) + slideInHorizontally(tween(280)) { it / 6 * dir } + scaleIn(tween(280), 0.97f)) togetherWith
+                                fadeOut(tween(160))
+                        }
+                    }
+                ) { t ->
+                    when (t) {
+                        Tab.Favorites -> FavoritesScreen(refresh)
+                        Tab.Recents -> RecentsScreen(refresh)
+                        Tab.Contacts -> ContactsScreen(refresh)
+                        Tab.Keypad -> KeypadScreen(dialNumber, openKeypad)
+                        Tab.Customize -> CustomizeScreen(isDefault, requestDefault)
+                    }
                 }
             }
         }
