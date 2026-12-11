@@ -64,7 +64,10 @@ class MainActivity : ComponentActivity() {
         Prefs.init(this)
         enableEdgeToEdge()
         handle(intent)
-        setContent { DialerTheme { App(dialNumber, openKeypad) } }
+        setContent {
+            LaunchedEffect(Prefs.fullscreen) { applyFullscreen(Prefs.fullscreen) }
+            DialerTheme { App(dialNumber, openKeypad) }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -98,7 +101,9 @@ fun App(dialNumber: String, openKeypad: Int) {
         val perms = mutableListOf(
             Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS,
             Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE,
+            Manifest.permission.RECORD_AUDIO,
         )
+        if (Build.VERSION.SDK_INT >= 31) perms += Manifest.permission.BLUETOOTH_CONNECT
         if (Build.VERSION.SDK_INT >= 33) perms += Manifest.permission.POST_NOTIFICATIONS
         permLauncher.launch(perms.toTypedArray())
     }
@@ -110,6 +115,7 @@ fun App(dialNumber: String, openKeypad: Int) {
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     if (Prefs.glass) GlassBackdrop()
+    if (Prefs.themeStyle == 4) GradientBackdrop()
     PhotoBackground(Media.MAIN, MaterialTheme.colorScheme.background)
     Scaffold(
         containerColor = Color.Transparent,

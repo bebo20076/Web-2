@@ -12,6 +12,8 @@ object CallManager {
     val muted = MutableStateFlow(false)
     val speaker = MutableStateFlow(false)
     var service: CallService? = null
+    val audio = MutableStateFlow<CallAudioState?>(null)
+    val recording = MutableStateFlow(false)
 
     private val callback = object : Call.Callback() {
         override fun onStateChanged(c: Call, newState: Int) {
@@ -50,6 +52,11 @@ object CallManager {
         call.value?.stopDtmfTone()
     }
     fun setMuted(m: Boolean) = service?.setMuted(m)
+
+    @Suppress("DEPRECATION")
+    fun route(r: Int) = service?.setAudioRoute(r)
+
+    fun bluetooth(d: android.bluetooth.BluetoothDevice) = service?.requestBluetoothAudio(d)
 
     @Suppress("DEPRECATION")
     fun setSpeaker(on: Boolean) = service?.setAudioRoute(

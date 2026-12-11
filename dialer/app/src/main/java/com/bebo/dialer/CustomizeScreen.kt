@@ -57,7 +57,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
         modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 22.dp, bottom = 6.dp))
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp))
-            .background(if (Prefs.glass) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)).padding(14.dp)
+            .background(if (Prefs.themeStyle != 0) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)).padding(14.dp)
     ) { content() }
 }
 
@@ -111,11 +111,40 @@ fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
         ) { Text(tr("preview"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
 
         Section(tr("style")) {
-            ToggleRow(tr("glass"), Prefs.glass) { Prefs.glass = it }
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                itemsIndexed(listOf("th_classic", "th_glass", "th_neon", "th_amoled", "th_gradient")) { i, k ->
+                    val a = Accents[Prefs.accent]
+                    val bg = when (i) {
+                        0 -> Brush.verticalGradient(listOf(Color(0xFFF2F2F7), Color(0xFFD1D1D6)))
+                        1 -> Brush.linearGradient(listOf(a.copy(alpha = 0.7f), Color(0xFF151530), Color(0xFFFF2D55).copy(alpha = 0.5f)))
+                        2 -> Brush.verticalGradient(listOf(Color.Black, Color(0xFF07070C)))
+                        3 -> Brush.verticalGradient(listOf(Color.Black, Color.Black))
+                        else -> Brush.linearGradient(listOf(a, Color(0xFF2A0845), Color.Black))
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.width(70.dp).height(96.dp).clip(RoundedCornerShape(14.dp)).background(bg)
+                                .border(if (Prefs.themeStyle == i) 3.dp else 1.dp,
+                                    if (Prefs.themeStyle == i) a else Color.Gray.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                                .clickable { Prefs.themeStyle = i; Prefs.save() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(Modifier.size(26.dp).clip(CircleShape)
+                                .background(if (i == 0) Color(0xFFE5E5EA) else Color.White.copy(alpha = 0.18f))
+                                .then(if (i == 2) Modifier.border(1.5.dp, a, CircleShape) else Modifier))
+                        }
+                        Text(tr(k), fontSize = 12.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+            }
             ToggleRow(tr("glass_call"), Prefs.glassCall) { Prefs.glassCall = it }
+            Text(tr("key_shape"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+            Segmented(listOf(tr("sh_circle"), tr("sh_rounded"), tr("sh_square"), tr("sh_minimal")), Prefs.keyShape) {
+                Prefs.keyShape = it; Prefs.save()
+            }
             Text(tr("key_fx"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
-            Segmented(listOf(tr("fx_none"), tr("fx_bounce"), tr("fx_glow"), tr("fx_wave"), tr("fx_all")), Prefs.keyEffect) {
-                Prefs.keyEffect = it; Prefs.save()
+            Segmented(listOf(tr("fx_none"), tr("fx_bounce"), tr("fx_glow"), tr("fx_wave"), tr("fx_all")), Prefs.keyEffectRaw) {
+                Prefs.keyEffectRaw = it; Prefs.save()
             }
             Row(Modifier.padding(top = 14.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
                 KeyButton("1", "", isDark()) {}
@@ -124,7 +153,24 @@ fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
             }
         }
 
-        Section("♿ " + tr("access")) {
+        Section(tr("perf")) {
+            ToggleRow(tr("lite"), Prefs.lite) { Prefs.lite = it }
+            Text(tr("lite_hint"), color = Color.Gray, fontSize = 13.sp)
+        }
+
+        Section(tr("screen")) {
+            ToggleRow(tr("fullscreen"), Prefs.fullscreen) { Prefs.fullscreen = it }
+            ToggleRow(tr("pip"), Prefs.pip) { Prefs.pip = it }
+            Text(tr("pip_hint"), color = Color.Gray, fontSize = 13.sp)
+        }
+
+        Section(tr("spam_sec")) {
+            ToggleRow(tr("spam_check"), Prefs.spamCheck) { Prefs.spamCheck = it }
+            ToggleRow(tr("auto_block"), Prefs.autoBlockSpam) { Prefs.autoBlockSpam = it }
+            Text(tr("spam_hint"), color = Color.Gray, fontSize = 13.sp)
+        }
+
+        Section(tr("access")) {
             Text(tr("access_hint"), color = Color.Gray, fontSize = 13.sp, modifier = Modifier.padding(bottom = 6.dp))
             ToggleRow(tr("announce"), Prefs.announceCaller) { Prefs.announceCaller = it; if (it) Speech.init(ctx) }
             ToggleRow(tr("speak_keys"), Prefs.speakKeys) { Prefs.speakKeys = it; if (it) Speech.init(ctx) }

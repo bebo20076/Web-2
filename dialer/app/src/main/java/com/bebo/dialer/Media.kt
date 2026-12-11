@@ -80,7 +80,7 @@ fun PhotoBackground(name: String, dimColor: Color = Color.Black) {
         Box(Modifier.fillMaxSize()) {
             Image(
                 it, null, contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize().then(if (Prefs.blur > 0) Modifier.blur(Prefs.blur.dp) else Modifier)
+                modifier = Modifier.fillMaxSize().then(if (Prefs.blur > 0 && !Prefs.lite) Modifier.blur(Prefs.blur.dp) else Modifier)
             )
             Box(Modifier.fillMaxSize().background(dimColor.copy(alpha = Prefs.dim)))
         }

@@ -63,6 +63,8 @@ fun KeyButton(
     val wave = fx == 3 || fx == 4
     val accent = MaterialTheme.colorScheme.primary
     val glassOn = Prefs.glass && !onDark
+    val neonOn = Prefs.neon && !onDark
+    val minimal = Prefs.keyShape == 3 && !onDark
 
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -77,12 +79,20 @@ fun KeyButton(
     val base = when {
         onDark -> Color.White.copy(alpha = 0.18f)
         glassOn -> Color.White.copy(alpha = 0.12f)
+        minimal -> Color.Transparent
+        Prefs.themeStyle == 3 -> Color(0xFF161616)
+        neonOn -> Color.Black
+        Prefs.themeStyle == 4 -> Color.Black.copy(alpha = 0.3f)
         dark -> Color(0xFF333333)
         else -> Color(0xFFE5E5EA)
     }
     val fill = lerp(base, accent, glowAmt * 0.85f)
     val text = if (dark || onDark || glowAmt > 0.5f) Color.White else Color.Black
-    val shape = CircleShape
+    val shape = when (Prefs.keyShape) {
+        1 -> RoundedCornerShape(26)
+        2 -> RoundedCornerShape(12)
+        else -> CircleShape
+    }
 
     var m = Modifier.size(size)
         .drawBehind {
@@ -92,9 +102,10 @@ fun KeyButton(
                 style = Stroke(width = 3.dp.toPx() * (1f - p) + 1f)
             )
             if (glowAmt > 0f) drawCircle(accent.copy(alpha = glowAmt * 0.35f), radius = this.size.minDimension / 2 * 1.18f)
+            if (neonOn && !Prefs.lite) drawCircle(accent.copy(alpha = 0.18f), radius = this.size.minDimension / 2 * 1.08f)
         }
         .scale(scale)
-    if (glassOn) m = m.glass(shape)
+    if (glassOn || neonOn) m = m.glass(shape, true)
     m = m.clip(shape)
     m = if (Prefs.outlinedKeys && !onDark && !glassOn)
         m.border(1.5.dp, accent, shape).background(accent.copy(alpha = glowAmt * 0.85f))

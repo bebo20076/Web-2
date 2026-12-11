@@ -61,8 +61,17 @@ object Prefs {
     var blur by mutableIntStateOf(0)
     var incomingStyle by mutableIntStateOf(0) // 0 buttons, 1 slide, 2 pulse
     var videoSound by mutableStateOf(false)
-    var glass by mutableStateOf(true)        // glass style on/off
-    var keyEffect by mutableIntStateOf(4)     // 0 none, 1 bounce, 2 glow, 3 wave, 4 all
+    var themeStyle by mutableIntStateOf(1)    // 0 classic, 1 glass, 2 neon, 3 amoled, 4 gradient
+    var keyShape by mutableIntStateOf(0)      // 0 circle, 1 rounded, 2 square, 3 minimal
+    var lite by mutableStateOf(false)         // low-end mode: no animations/effects/video
+    var fullscreen by mutableStateOf(false)
+    var pip by mutableStateOf(true)           // shrink call to a small window when leaving it
+    var spamCheck by mutableStateOf(true)
+    var autoBlockSpam by mutableStateOf(false)
+    var keyEffectRaw by mutableIntStateOf(4)  // 0 none, 1 bounce, 2 glow, 3 wave, 4 all
+    val glass: Boolean get() = themeStyle == 1 && !lite
+    val neon: Boolean get() = themeStyle == 2
+    val keyEffect: Int get() = if (lite) 0 else keyEffectRaw
     var glassCall by mutableStateOf(true)      // glass buttons on the call screen
     var announceCaller by mutableStateOf(false)
     var flashAlert by mutableStateOf(false)
@@ -87,8 +96,14 @@ object Prefs {
         blur = p.getInt("blur", 0)
         incomingStyle = p.getInt("inStyle", 0)
         videoSound = p.getBoolean("vSound", false)
-        glass = p.getBoolean("glass", true)
-        keyEffect = p.getInt("keyFx", 4)
+        themeStyle = p.getInt("theme", if (p.getBoolean("glass", true)) 1 else 0)
+        keyShape = p.getInt("keyShape", 0)
+        lite = p.getBoolean("lite", false)
+        fullscreen = p.getBoolean("full", false)
+        pip = p.getBoolean("pip", true)
+        spamCheck = p.getBoolean("spam", true)
+        autoBlockSpam = p.getBoolean("autoBlock", false)
+        keyEffectRaw = p.getInt("keyFx", 4)
         glassCall = p.getBoolean("glassCall", true)
         announceCaller = p.getBoolean("announce", false)
         flashAlert = p.getBoolean("flash", false)
@@ -105,7 +120,9 @@ object Prefs {
             ?.putBoolean("letters", showLetters)
             ?.putInt("lang", lang)?.putFloat("dim", dim)?.putInt("blur", blur)
             ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)
-            ?.putBoolean("glass", glass)?.putInt("keyFx", keyEffect)
+            ?.putInt("theme", themeStyle)?.putInt("keyFx", keyEffectRaw)
+            ?.putInt("keyShape", keyShape)?.putBoolean("lite", lite)?.putBoolean("full", fullscreen)
+            ?.putBoolean("pip", pip)?.putBoolean("spam", spamCheck)?.putBoolean("autoBlock", autoBlockSpam)
             ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)
             ?.putBoolean("flash", flashAlert)?.putBoolean("sFlash", screenFlash)?.putBoolean("vibe", strongVibe)
             ?.putBoolean("speakKeys", speakKeys)?.putBoolean("large", largeText)?.apply()
@@ -113,7 +130,7 @@ object Prefs {
 }
 
 @Composable
-fun isDark(): Boolean = if (Prefs.glass) true else when (Prefs.darkMode) {
+fun isDark(): Boolean = if (Prefs.themeStyle != 0) true else when (Prefs.darkMode) {
     1 -> false
     2 -> true
     else -> isSystemInDarkTheme()
@@ -125,6 +142,13 @@ fun DialerTheme(content: @Composable () -> Unit) {
     val scheme = if (Prefs.glass) darkColorScheme(
         primary = accent, onPrimary = Color.White, background = Color(0xFF0B0B14), surface = Color.Transparent,
         surfaceVariant = Color.White.copy(alpha = 0.13f), onBackground = Color.White, onSurface = Color.White,
+    ) else if (Prefs.themeStyle == 2 || Prefs.themeStyle == 3) darkColorScheme(
+        primary = accent, onPrimary = Color.White, background = Color.Black, surface = Color.Black,
+        surfaceVariant = if (Prefs.themeStyle == 2) Color(0xFF07070C) else Color(0xFF0E0E0E),
+        onBackground = Color.White, onSurface = Color.White,
+    ) else if (Prefs.themeStyle == 4) darkColorScheme(
+        primary = accent, onPrimary = Color.White, background = Color(0xFF120A1F), surface = Color.Transparent,
+        surfaceVariant = Color.Black.copy(alpha = 0.35f), onBackground = Color.White, onSurface = Color.White,
     ) else if (isDark()) darkColorScheme(
         primary = accent, onPrimary = Color.White, background = Color.Black, surface = Color.Black,
         surfaceVariant = Color(0xFF1C1C1E), onBackground = Color.White, onSurface = Color.White,
@@ -142,7 +166,8 @@ fun DialerTheme(content: @Composable () -> Unit) {
 
 /** Frosted-glass look: translucent fill + light-catching gradient border. No-op when glass is off. */
 fun Modifier.glass(shape: Shape, on: Boolean = Prefs.glass): Modifier =
-    if (!on) this else this
+    if (Prefs.neon && on) this.border(1.2.dp, Accents[Prefs.accent].copy(alpha = 0.85f), shape)
+    else if (!on) this else this
         .border(
             1.dp,
             Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.25f))),
@@ -161,3 +186,12 @@ fun GlassBackdrop() {
             .background(Brush.radialGradient(listOf(Color(0xFF5AC8FA).copy(alpha = 0.30f), Color.Transparent), center = Offset(200f, 2300f), radius = 800f))
     )
 }
+
+/** Vivid backdrop for the "Gradient" style. */
+@Composable
+fun GradientBackdrop() {
+    val accent = Accents[Prefs.accent]
+    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(accent, Color(0xFF2A0845), Color(0xFF000000)))))
+}
+
+val KeyShapes = listOf("●", "▢", "■", "∅")

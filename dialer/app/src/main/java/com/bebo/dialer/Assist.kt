@@ -53,13 +53,14 @@ object RingAssist {
     private var running = false
     private var torchOn = false
 
-    fun start(ctx: Context, name: String) {
+    fun start(ctx: Context, name: String, spam: Boolean = false) {
         if (running) return
         running = true
         val app = ctx.applicationContext
-        if (Prefs.announceCaller) {
+        if (Prefs.announceCaller || spam) {
             Speech.init(app)
-            val line = "$name ${trNow("is_calling")}"
+            val warn = if (spam) trNow("spam_warning") + ". " else ""
+            val line = if (Prefs.announceCaller) "$warn$name ${trNow("is_calling")}" else warn
             val speak = object : Runnable {
                 override fun run() {
                     if (!stillRinging()) return stop(app)

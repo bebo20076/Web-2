@@ -4,6 +4,7 @@ import android.provider.CallLog
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,10 +72,12 @@ fun Empty(text: String) {
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing: String = "",
-               icon: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+               icon: (@Composable () -> Unit)? = null, badge: String = "", onLong: (() -> Unit)? = null,
+               onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLong).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Avatar(name)
@@ -85,6 +88,7 @@ fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing
             Row(verticalAlignment = Alignment.CenterVertically) {
                 icon?.invoke()
                 Text(sub, fontSize = 14.sp, color = Color.Gray, maxLines = 1)
+                if (badge.isNotEmpty()) Text("  ⚠ $badge", fontSize = 13.sp, color = IosRed, fontWeight = FontWeight.Bold)
             }
         }
         if (trailing.isNotEmpty()) Text(trailing, fontSize = 14.sp, color = Color.Gray)
@@ -132,6 +136,12 @@ fun RecentsScreen(refresh: Int) {
                     subColor = if (missed) IosRed else Color.Gray,
                     trailing = DateUtils.getRelativeTimeSpanString(r.date).toString(),
                     icon = { Icon(icon, null, tint = Color.Gray, modifier = Modifier.size(14.dp).padding(end = 2.dp)) },
+                    badge = if (remember(r.number, Prefs.mediaVersion) { Spam.isReported(ctx, r.number) }) tr("spam") else "",
+                    onLong = {
+                        val now = !Spam.isReported(ctx, r.number)
+                        Spam.setReported(ctx, r.number, now)
+                        android.widget.Toast.makeText(ctx, trNow(if (now) "reported" else "unreported"), android.widget.Toast.LENGTH_SHORT).show()
+                    },
                 ) { placeCall(ctx, r.number) }
                 HorizontalDivider(Modifier.padding(start = 72.dp), color = Color.Gray.copy(alpha = 0.2f))
             }

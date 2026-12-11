@@ -18,12 +18,20 @@ class CallService : InCallService() {
 
     override fun onCallAdded(call: Call) {
         CallManager.service = this
+        @Suppress("DEPRECATION")
+        val ringingNow = call.state == Call.STATE_RINGING
+        val number = call.details?.handle?.schemeSpecificPart ?: ""
+        if (ringingNow && Prefs.autoBlockSpam && Spam.isReported(this, number)) {
+            @Suppress("DEPRECATION")
+            call.reject(false, null)
+            return
+        }
         CallManager.add(call)
         showUi(call)
-        @Suppress("DEPRECATION")
-        if (call.state == Call.STATE_RINGING) {
-            val number = call.details?.handle?.schemeSpecificPart ?: ""
-            RingAssist.start(this, lookupName(this, number) ?: if (number.isEmpty()) trNow("unknown") else number.toList().joinToString(" "))
+        if (ringingNow) {
+            val spoken = lookupName(this, number) ?: if (number.isEmpty()) trNow("unknown") else number.toList().joinToString(" ")
+            val spam = Spam.check(this, number, call)
+            RingAssist.start(this, spoken, spam != SpamLevel.OK)
         }
         call.registerCallback(object : Call.Callback() {
             override fun onStateChanged(c: Call, state: Int) {
@@ -34,12 +42,14 @@ class CallService : InCallService() {
 
     override fun onCallRemoved(call: Call) {
         RingAssist.stop(this)
+        if (CallManager.call.value == call && Recorder.isRecording) { Recorder.stop(this); CallManager.recording.value = false }
         CallManager.remove(call)
         getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
     }
 
     @Deprecated("Deprecated in Java")
     override fun onCallAudioStateChanged(audioState: CallAudioState) {
+        CallManager.audio.value = audioState
         CallManager.muted.value = audioState.isMuted
         CallManager.speaker.value = audioState.route == CallAudioState.ROUTE_SPEAKER
     }
