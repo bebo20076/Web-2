@@ -1,0 +1,258 @@
+package com.bebo.dialer
+
+import android.provider.CallLog
+import android.text.format.DateUtils
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.CallMissed
+import androidx.compose.material.icons.automirrored.filled.CallReceived
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+fun LargeTitle(text: String) {
+    Text(text, fontSize = 34.sp, fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
+}
+
+@Composable
+fun Empty(text: String) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(text, color = Color.Gray)
+    }
+}
+
+@Composable
+fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing: String = "",
+               icon: (@Composable () -> Unit)? = null, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Avatar(name)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (subColor == IosRed) IosRed else MaterialTheme.colorScheme.onBackground)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                icon?.invoke()
+                Text(sub, fontSize = 14.sp, color = Color.Gray, maxLines = 1)
+            }
+        }
+        if (trailing.isNotEmpty()) Text(trailing, fontSize = 14.sp, color = Color.Gray)
+    }
+}
+
+@Composable
+fun FavoritesScreen(refresh: Int) {
+    val ctx = LocalContext.current
+    var list by remember { mutableStateOf<List<Contact>>(emptyList()) }
+    LaunchedEffect(refresh) { list = withContext(Dispatchers.IO) { loadContacts(ctx).filter { it.starred } } }
+    Column {
+        LargeTitle("Favorites")
+        if (list.isEmpty()) Empty("No favorites — star contacts in your contacts app")
+        LazyColumn {
+            items(list) { c -> ContactRow(c.name, c.number) { placeCall(ctx, c.number) } }
+        }
+    }
+}
+
+@Composable
+fun RecentsScreen(refresh: Int) {
+    val ctx = LocalContext.current
+    var list by remember { mutableStateOf<List<RecentCall>>(emptyList()) }
+    var missedOnly by remember { mutableStateOf(false) }
+    LaunchedEffect(refresh) { list = withContext(Dispatchers.IO) { loadRecents(ctx) } }
+    val shown = if (missedOnly) list.filter { it.type == CallLog.Calls.MISSED_TYPE } else list
+    Column {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
+            Segmented(listOf("All", "Missed"), if (missedOnly) 1 else 0) { missedOnly = it == 1 }
+        }
+        LargeTitle("Recents")
+        if (shown.isEmpty()) Empty("No recent calls")
+        LazyColumn {
+            items(shown) { r ->
+                val missed = r.type == CallLog.Calls.MISSED_TYPE || r.type == CallLog.Calls.REJECTED_TYPE
+                val icon = when (r.type) {
+                    CallLog.Calls.OUTGOING_TYPE -> Icons.AutoMirrored.Filled.CallMade
+                    CallLog.Calls.INCOMING_TYPE -> Icons.AutoMirrored.Filled.CallReceived
+                    else -> Icons.AutoMirrored.Filled.CallMissed
+                }
+                ContactRow(
+                    name = r.name?.takeIf { it.isNotBlank() } ?: r.number.ifEmpty { "Unknown" },
+                    sub = if (r.name.isNullOrBlank()) "phone" else r.number,
+                    subColor = if (missed) IosRed else Color.Gray,
+                    trailing = DateUtils.getRelativeTimeSpanString(r.date).toString(),
+                    icon = { Icon(icon, null, tint = Color.Gray, modifier = Modifier.size(14.dp).padding(end = 2.dp)) },
+                ) { placeCall(ctx, r.number) }
+                HorizontalDivider(Modifier.padding(start = 72.dp), color = Color.Gray.copy(alpha = 0.2f))
+            }
+        }
+    }
+}
+
+@Composable
+fun ContactsScreen(refresh: Int) {
+    val ctx = LocalContext.current
+    var list by remember { mutableStateOf<List<Contact>>(emptyList()) }
+    var query by remember { mutableStateOf("") }
+    LaunchedEffect(refresh) { list = withContext(Dispatchers.IO) { loadContacts(ctx) } }
+    val digits = query.filter { it.isDigit() }
+    val shown = list.filter {
+        query.isBlank() || it.name.contains(query, true) ||
+            (digits.isNotEmpty() && it.number.filter { d -> d.isDigit() }.contains(digits))
+    }
+    Column {
+        LargeTitle("Contacts")
+        TextField(
+            value = query, onValueChange = { query = it },
+            placeholder = { Text("Search") },
+            leadingIcon = { Icon(Icons.Filled.Search, null) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            colors = TextFieldDefaults.colors(
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            ),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+        if (shown.isEmpty()) Empty("No contacts")
+        LazyColumn {
+            var last = ""
+            shown.forEach { c ->
+                val letter = c.name.first().uppercase().let { if (it[0].isLetter()) it else "#" }
+                if (letter != last) {
+                    last = letter
+                    item {
+                        Text(letter, fontWeight = FontWeight.Bold, color = Color.Gray,
+                            modifier = Modifier.fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .padding(horizontal = 16.dp, vertical = 2.dp))
+                    }
+                }
+                item { ContactRow(c.name, c.number) { placeCall(ctx, c.number) } }
+            }
+        }
+    }
+}
+
+@Composable
+fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(2.dp)
+    ) {
+        options.forEachIndexed { i, s ->
+            val sel = i == selected
+            Box(
+                Modifier.clip(RoundedCornerShape(7.dp))
+                    .background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable { onSelect(i) }.padding(horizontal = 18.dp, vertical = 6.dp)
+            ) {
+                Text(s, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (sel) Color.White else MaterialTheme.colorScheme.onBackground)
+            }
+        }
+    }
+}
+
+fun formatNumber(n: String): String {
+    val d = n
+    return when {
+        d.startsWith("+") || d.any { !it.isDigit() } -> d
+        d.length == 11 -> "${d.substring(0, 4)} ${d.substring(4, 7)} ${d.substring(7)}"
+        d.length > 7 -> "${d.substring(0, 3)} ${d.substring(3, 6)} ${d.substring(6)}"
+        else -> d
+    }
+}
+
+@Composable
+fun KeypadScreen(initial: String, trigger: Int) {
+    val ctx = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    var number by remember(initial, trigger) { mutableStateOf(initial) }
+    val dark = isDark()
+    val tap = { if (Prefs.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    val name = remember(number) { if (number.length >= 3) lookupName(ctx, number) else null }
+
+    Column(
+        Modifier.fillMaxSize().padding(bottom = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        Text(formatNumber(number), fontSize = if (number.length > 13) 28.sp else 38.sp,
+            color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
+            modifier = Modifier.padding(horizontal = 24.dp))
+        Text(name ?: "", color = MaterialTheme.colorScheme.primary, fontSize = 16.sp,
+            modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
+        Keys.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(26.dp), modifier = Modifier.padding(vertical = 7.dp)) {
+                row.forEach { (d, l) ->
+                    KeyButton(d, l, dark,
+                        onLong = if (d == "0") ({ tap(); number += "+" }) else null
+                    ) { tap(); number += d }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+            Spacer(Modifier.size(78.dp))
+            Box(
+                Modifier.size(78.dp).clip(CircleShape).background(IosGreen)
+                    .clickable { tap(); placeCall(ctx, number) },
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Filled.Phone, "Call", tint = Color.White, modifier = Modifier.size(36.dp)) }
+            Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
+                if (number.isNotEmpty()) IconButton(onClick = { tap(); number = number.dropLast(1) }) {
+                    Icon(Icons.AutoMirrored.Filled.Backspace, "Delete", tint = Color.Gray, modifier = Modifier.size(30.dp))
+                }
+            }
+        }
+    }
+}
