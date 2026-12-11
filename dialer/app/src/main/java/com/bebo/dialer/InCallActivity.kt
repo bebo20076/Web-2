@@ -272,9 +272,9 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                         Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                             Control(tr("mute"), Icons.Filled.MicOff, muted) { CallManager.setMuted(!muted) }
                             Control(tr("keypad"), Icons.Filled.Dialpad, false) { showKeys = true }
-                            Control(if (btAvailable) tr("audio") else tr("speaker"), audioIcon,
+                            Control(tr("audio"), audioIcon,
                                 route == CallAudioState.ROUTE_SPEAKER || route == CallAudioState.ROUTE_BLUETOOTH) {
-                                if (btAvailable) showRoutes = true else CallManager.setSpeaker(!speaker)
+                                showRoutes = true
                             }
                         }
                         Spacer(Modifier.height(22.dp))
@@ -323,6 +323,12 @@ private fun AudioRouteDialog(state: CallAudioState?, onDismiss: () -> Unit) {
                 if (mask and CallAudioState.ROUTE_WIRED_HEADSET != 0) opt(tr("headset"), r == CallAudioState.ROUTE_WIRED_HEADSET) { CallManager.route(CallAudioState.ROUTE_WIRED_HEADSET) }
                 opt(tr("speaker"), r == CallAudioState.ROUTE_SPEAKER) { CallManager.route(CallAudioState.ROUTE_SPEAKER) }
                 val devices = try { state?.supportedBluetoothDevices?.toList() ?: emptyList() } catch (_: Exception) { emptyList() }
+                if (devices.isEmpty() && mask and CallAudioState.ROUTE_BLUETOOTH == 0) {
+                    Text("🎧 " + tr("no_bt"), color = Color.Gray, fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp))
+                    TextButton(onClick = {
+                        try { ctx.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                    }) { Text(tr("bt_settings")) }
+                }
                 if (devices.isEmpty() && mask and CallAudioState.ROUTE_BLUETOOTH != 0)
                     opt("Bluetooth", r == CallAudioState.ROUTE_BLUETOOTH) { CallManager.route(CallAudioState.ROUTE_BLUETOOTH) }
                 devices.forEach { d ->
