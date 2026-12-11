@@ -69,7 +69,7 @@ fun lookupName(ctx: Context, number: String): String? {
 fun placeCall(ctx: Context, number: String) {
     if (number.isBlank()) return
     if (!ctx.has(Manifest.permission.CALL_PHONE)) {
-        Toast.makeText(ctx, "Allow the Phone permission first", Toast.LENGTH_SHORT).show()
+        Toast.makeText(ctx, trNow("allow_phone"), Toast.LENGTH_SHORT).show()
         return
     }
     val tm = ctx.getSystemService(TelecomManager::class.java)

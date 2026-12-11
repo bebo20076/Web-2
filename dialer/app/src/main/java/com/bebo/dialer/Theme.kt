@@ -9,6 +9,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -41,6 +45,12 @@ object Prefs {
     var outlinedKeys by mutableStateOf(false)
     var haptics by mutableStateOf(true)
     var showLetters by mutableStateOf(true)
+    var lang by mutableIntStateOf(0)          // 0 en, 1 ar, 2 fr
+    var dim by mutableFloatStateOf(0.35f)     // darkness over wallpapers
+    var blur by mutableIntStateOf(0)
+    var incomingStyle by mutableIntStateOf(0) // 0 buttons, 1 slide, 2 pulse
+    var videoSound by mutableStateOf(false)
+    var mediaVersion by mutableIntStateOf(0)  // bumped when a wallpaper/video changes
 
     fun init(ctx: Context) {
         if (sp != null) return
@@ -52,13 +62,20 @@ object Prefs {
         outlinedKeys = p.getBoolean("outlined", false)
         haptics = p.getBoolean("haptics", true)
         showLetters = p.getBoolean("letters", true)
+        lang = p.getInt("lang", 0).coerceIn(0, 2)
+        dim = p.getFloat("dim", 0.35f)
+        blur = p.getInt("blur", 0)
+        incomingStyle = p.getInt("inStyle", 0)
+        videoSound = p.getBoolean("vSound", false)
     }
 
     fun save() {
         sp?.edit()
             ?.putInt("accent", accent)?.putInt("dark", darkMode)?.putInt("callBg", callBg)
             ?.putBoolean("outlined", outlinedKeys)?.putBoolean("haptics", haptics)
-            ?.putBoolean("letters", showLetters)?.apply()
+            ?.putBoolean("letters", showLetters)
+            ?.putInt("lang", lang)?.putFloat("dim", dim)?.putInt("blur", blur)
+            ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)?.apply()
     }
 }
 
@@ -79,5 +96,8 @@ fun DialerTheme(content: @Composable () -> Unit) {
         primary = accent, background = Color.White, surface = Color.White,
         surfaceVariant = Color(0xFFF2F2F7), onBackground = Color.Black, onSurface = Color.Black,
     )
-    MaterialTheme(colorScheme = scheme, content = content)
+    val dir = if (Prefs.lang == 1) LayoutDirection.Rtl else LayoutDirection.Ltr
+    CompositionLocalProvider(LocalLayoutDirection provides dir) {
+        MaterialTheme(colorScheme = scheme, content = content)
+    }
 }

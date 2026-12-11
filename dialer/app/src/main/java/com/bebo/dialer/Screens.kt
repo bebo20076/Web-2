@@ -34,6 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -94,8 +97,8 @@ fun FavoritesScreen(refresh: Int) {
     var list by remember { mutableStateOf<List<Contact>>(emptyList()) }
     LaunchedEffect(refresh) { list = withContext(Dispatchers.IO) { loadContacts(ctx).filter { it.starred } } }
     Column {
-        LargeTitle("Favorites")
-        if (list.isEmpty()) Empty("No favorites — star contacts in your contacts app")
+        LargeTitle(tr("favorites"))
+        if (list.isEmpty()) Empty(tr("no_fav"))
         LazyColumn {
             items(list) { c -> ContactRow(c.name, c.number) { placeCall(ctx, c.number) } }
         }
@@ -111,10 +114,10 @@ fun RecentsScreen(refresh: Int) {
     val shown = if (missedOnly) list.filter { it.type == CallLog.Calls.MISSED_TYPE } else list
     Column {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
-            Segmented(listOf("All", "Missed"), if (missedOnly) 1 else 0) { missedOnly = it == 1 }
+            Segmented(listOf(tr("all"), tr("missed")), if (missedOnly) 1 else 0) { missedOnly = it == 1 }
         }
-        LargeTitle("Recents")
-        if (shown.isEmpty()) Empty("No recent calls")
+        LargeTitle(tr("recents"))
+        if (shown.isEmpty()) Empty(tr("no_recent"))
         LazyColumn {
             items(shown) { r ->
                 val missed = r.type == CallLog.Calls.MISSED_TYPE || r.type == CallLog.Calls.REJECTED_TYPE
@@ -124,8 +127,8 @@ fun RecentsScreen(refresh: Int) {
                     else -> Icons.AutoMirrored.Filled.CallMissed
                 }
                 ContactRow(
-                    name = r.name?.takeIf { it.isNotBlank() } ?: r.number.ifEmpty { "Unknown" },
-                    sub = if (r.name.isNullOrBlank()) "phone" else r.number,
+                    name = r.name?.takeIf { it.isNotBlank() } ?: r.number.ifEmpty { tr("unknown") },
+                    sub = if (r.name.isNullOrBlank()) tr("phone") else r.number,
                     subColor = if (missed) IosRed else Color.Gray,
                     trailing = DateUtils.getRelativeTimeSpanString(r.date).toString(),
                     icon = { Icon(icon, null, tint = Color.Gray, modifier = Modifier.size(14.dp).padding(end = 2.dp)) },
@@ -148,10 +151,10 @@ fun ContactsScreen(refresh: Int) {
             (digits.isNotEmpty() && it.number.filter { d -> d.isDigit() }.contains(digits))
     }
     Column {
-        LargeTitle("Contacts")
+        LargeTitle(tr("contacts"))
         TextField(
             value = query, onValueChange = { query = it },
-            placeholder = { Text("Search") },
+            placeholder = { Text(tr("search")) },
             leadingIcon = { Icon(Icons.Filled.Search, null) },
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
@@ -162,7 +165,7 @@ fun ContactsScreen(refresh: Int) {
             ),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
         )
-        if (shown.isEmpty()) Empty("No contacts")
+        if (shown.isEmpty()) Empty(tr("no_contacts"))
         LazyColumn {
             var last = ""
             shown.forEach { c ->
@@ -231,14 +234,18 @@ fun KeypadScreen(initial: String, trigger: Int) {
         Text(name ?: "", color = MaterialTheme.colorScheme.primary, fontSize = 16.sp,
             modifier = Modifier.height(24.dp))
         Spacer(Modifier.height(20.dp))
-        Keys.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(26.dp), modifier = Modifier.padding(vertical = 7.dp)) {
-                row.forEach { (d, l) ->
-                    KeyButton(d, l, dark,
-                        onLong = if (d == "0") ({ tap(); number += "+" }) else null
-                    ) { tap(); number += d }
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Keys.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(26.dp), modifier = Modifier.padding(vertical = 7.dp)) {
+                    row.forEach { (d, l) ->
+                        KeyButton(d, l, dark,
+                            onLong = if (d == "0") ({ tap(); number += "+" }) else null
+                        ) { tap(); number += d }
+                    }
                 }
             }
+          }
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {

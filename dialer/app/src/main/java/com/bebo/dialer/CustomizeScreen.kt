@@ -1,5 +1,11 @@
 package com.bebo.dialer
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,26 +29,35 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 private fun Section(title: String, content: @Composable () -> Unit) {
     Text(title.uppercase(), fontSize = 13.sp, color = Color.Gray,
-        modifier = Modifier.padding(start = 32.dp, top = 22.dp, bottom = 6.dp))
+        modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 22.dp, bottom = 6.dp))
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant).padding(14.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)).padding(14.dp)
     ) { content() }
 }
 
@@ -55,12 +70,72 @@ private fun ToggleRow(label: String, value: Boolean, onChange: (Boolean) -> Unit
     }
 }
 
+/** Row with "choose" + "remove" for one media file. */
+@Composable
+private fun MediaPicker(name: String, video: Boolean) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val has = remember(Prefs.mediaVersion) { Media.exists(ctx, name) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            val ok = withContext(Dispatchers.IO) { Media.save(ctx, uri, name) }
+            Prefs.mediaVersion++
+            if (ok) Toast.makeText(ctx, trNow("saved"), Toast.LENGTH_SHORT).show()
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Button(onClick = {
+            launcher.launch(PickVisualMediaRequest(
+                if (video) ActivityResultContracts.PickVisualMedia.VideoOnly
+                else ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }) { Text(tr(if (video) "choose_video" else "choose_image")) }
+        if (has) {
+            Icon(Icons.Filled.Check, null, tint = IosGreen)
+            TextButton(onClick = { Media.delete(ctx, name); Prefs.mediaVersion++ }) {
+                Text(tr("remove"), color = IosRed)
+            }
+        }
+    }
+}
+
 @Composable
 fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
+    val ctx = LocalContext.current
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-        LargeTitle("Customize")
+        LargeTitle(tr("customize"))
 
-        Section("Accent color") {
+        Button(
+            onClick = { ctx.startActivity(Intent(ctx, InCallActivity::class.java).putExtra("preview", true)) },
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = IosGreen),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(50.dp)
+        ) { Text(tr("preview"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+
+        Section(tr("language")) {
+            Segmented(Languages, Prefs.lang) { Prefs.lang = it; Prefs.save() }
+        }
+
+        Section(tr("incoming_style")) {
+            Segmented(listOf(tr("st_buttons"), tr("st_slide"), tr("st_pulse")), Prefs.incomingStyle) {
+                Prefs.incomingStyle = it; Prefs.save()
+            }
+        }
+
+        Section(tr("video_call")) {
+            MediaPicker(Media.VIDEO, video = true)
+            ToggleRow(tr("video_sound"), Prefs.videoSound) { Prefs.videoSound = it }
+        }
+
+        Section(tr("wall_call")) { MediaPicker(Media.CALL, video = false) }
+        Section(tr("wall_app")) { MediaPicker(Media.MAIN, video = false) }
+
+        Section(tr("dim") + " / " + tr("blur")) {
+            Text(tr("dim"), color = MaterialTheme.colorScheme.onBackground)
+            Slider(Prefs.dim, { Prefs.dim = it }, valueRange = 0f..0.85f, onValueChangeFinished = { Prefs.save() })
+            Text(tr("blur"), color = MaterialTheme.colorScheme.onBackground)
+            Slider(Prefs.blur.toFloat(), { Prefs.blur = it.toInt() }, valueRange = 0f..30f, onValueChangeFinished = { Prefs.save() })
+        }
+
+        Section(tr("accent")) {
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Accents.forEachIndexed { i, c ->
                     Box(
@@ -72,11 +147,11 @@ fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
             }
         }
 
-        Section("Appearance") {
-            Segmented(listOf("System", "Light", "Dark"), Prefs.darkMode) { Prefs.darkMode = it; Prefs.save() }
+        Section(tr("appearance")) {
+            Segmented(listOf(tr("system"), tr("light"), tr("dark")), Prefs.darkMode) { Prefs.darkMode = it; Prefs.save() }
         }
 
-        Section("Call screen background") {
+        Section(tr("call_bg")) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 itemsIndexed(CallBackgrounds) { i, bg ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -92,18 +167,18 @@ fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
             }
         }
 
-        Section("Keypad") {
-            ToggleRow("Outlined keys", Prefs.outlinedKeys) { Prefs.outlinedKeys = it }
-            ToggleRow("Show letters (ABC)", Prefs.showLetters) { Prefs.showLetters = it }
-            ToggleRow("Haptic feedback", Prefs.haptics) { Prefs.haptics = it }
+        Section(tr("keypad_sec")) {
+            ToggleRow(tr("outlined"), Prefs.outlinedKeys) { Prefs.outlinedKeys = it }
+            ToggleRow(tr("letters"), Prefs.showLetters) { Prefs.showLetters = it }
+            ToggleRow(tr("haptics"), Prefs.haptics) { Prefs.haptics = it }
             Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                 KeyButton("5", "JKL", isDark()) {}
             }
         }
 
-        Section("Default phone app") {
-            if (isDefault) Text("✓ This is your default Phone app", color = IosGreen, fontWeight = FontWeight.SemiBold)
-            else Button(onClick = requestDefault) { Text("Set as default") }
+        Section(tr("default_app")) {
+            if (isDefault) Text(tr("is_default"), color = IosGreen, fontWeight = FontWeight.SemiBold)
+            else OutlinedButton(onClick = requestDefault) { Text(tr("set_default")) }
         }
     }
 }

@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,12 +46,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-enum class Tab(val label: String, val icon: ImageVector) {
-    Favorites("Favorites", Icons.Filled.Star),
-    Recents("Recents", Icons.Filled.AccessTime),
-    Contacts("Contacts", Icons.Filled.AccountCircle),
-    Keypad("Keypad", Icons.Filled.Dialpad),
-    Customize("Customize", Icons.Filled.Palette),
+enum class Tab(val key: String, val icon: ImageVector) {
+    Favorites("favorites", Icons.Filled.Star),
+    Recents("recents", Icons.Filled.AccessTime),
+    Contacts("contacts", Icons.Filled.AccountCircle),
+    Keypad("keypad", Icons.Filled.Dialpad),
+    Customize("customize", Icons.Filled.Palette),
 }
 
 class MainActivity : ComponentActivity() {
@@ -106,15 +107,17 @@ fun App(dialNumber: String, openKeypad: Int) {
         roleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER))
     }
 
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    PhotoBackground(Media.MAIN, MaterialTheme.colorScheme.background)
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
                         selected = tab == t, onClick = { tab = t },
-                        icon = { Icon(t.icon, t.label) },
-                        label = { Text(t.label, fontSize = 10.sp) },
+                        icon = { Icon(t.icon, tr(t.key)) },
+                        label = { Text(tr(t.key), fontSize = 10.sp, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.primary,
                             selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -134,10 +137,10 @@ fun App(dialNumber: String, openKeypad: Int) {
                     modifier = Modifier.fillMaxWidth().padding(12.dp)
                 ) {
                     Column(Modifier.padding(14.dp)) {
-                        Text("Make this your default Phone app to get the custom call screen.",
+                        Text(tr("make_default"),
                             color = MaterialTheme.colorScheme.onBackground)
                         Button(onClick = requestDefault, modifier = Modifier.padding(top = 8.dp)) {
-                            Text("Set as default")
+                            Text(tr("set_default"))
                         }
                     }
                 }
@@ -153,4 +156,5 @@ fun App(dialNumber: String, openKeypad: Int) {
             }
         }
     }
+}
 }

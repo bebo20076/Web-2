@@ -44,12 +44,12 @@ class CallService : InCallService() {
             NotificationChannel("calls", "Calls", NotificationManager.IMPORTANCE_HIGH)
         )
         val number = call.details?.handle?.schemeSpecificPart ?: ""
-        val name = lookupName(this, number) ?: number.ifEmpty { "Unknown" }
+        val name = lookupName(this, number) ?: number.ifEmpty { trNow("unknown") }
         val incoming = call.state == Call.STATE_RINGING
         val n = NotificationCompat.Builder(this, "calls")
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setContentTitle(name)
-            .setContentText(if (incoming) "Incoming call" else "Ongoing call")
+            .setContentText(if (incoming) trNow("incoming") else trNow("calling"))
             .setCategory(NotificationCompat.CATEGORY_CALL)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setOngoing(true)
