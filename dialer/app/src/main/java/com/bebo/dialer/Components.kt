@@ -20,6 +20,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
+import kotlinx.coroutines.launch
 
 @Composable
 fun Avatar(name: String, size: Dp = 44.dp) {
@@ -34,24 +50,69 @@ fun Avatar(name: String, size: Dp = 44.dp) {
     }
 }
 
-/** iOS-style round keypad key. */
+/** iOS-style round keypad key with press effects (bounce / glow / wave) and glass look. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun KeyButton(
     digit: String, letters: String, dark: Boolean, onDark: Boolean = false,
     size: Dp = 78.dp, onLong: (() -> Unit)? = null, onClick: () -> Unit,
 ) {
-    val fill = when {
+    val fx = Prefs.keyEffect
+    val bounce = fx == 1 || fx == 4
+    val glow = fx == 2 || fx == 4
+    val wave = fx == 3 || fx == 4
+    val accent = MaterialTheme.colorScheme.primary
+    val glassOn = Prefs.glass && !onDark
+
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        if (bounce && pressed) 0.86f else 1f,
+        spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "scale"
+    )
+    val glowAmt by animateFloatAsState(if (glow && pressed) 1f else 0f, tween(if (pressed) 60 else 380), label = "glow")
+    val waveAnim = remember { Animatable(1f) }
+    val scope = rememberCoroutineScope()
+
+    val base = when {
         onDark -> Color.White.copy(alpha = 0.18f)
+        glassOn -> Color.White.copy(alpha = 0.12f)
         dark -> Color(0xFF333333)
         else -> Color(0xFFE5E5EA)
     }
-    val text = if (dark || onDark) Color.White else Color.Black
-    var m = Modifier.size(size).clip(CircleShape)
-    m = if (Prefs.outlinedKeys && !onDark)
-        m.border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
-    else m.background(fill)
-    Box(m.combinedClickable(onClick = onClick, onLongClick = onLong), contentAlignment = Alignment.Center) {
+    val fill = lerp(base, accent, glowAmt * 0.85f)
+    val text = if (dark || onDark || glowAmt > 0.5f) Color.White else Color.Black
+    val shape = CircleShape
+
+    var m = Modifier.size(size)
+        .drawBehind {
+            val p = waveAnim.value
+            if (p < 1f) drawCircle(
+                accent.copy(alpha = (1f - p) * 0.7f), radius = this.size.minDimension / 2 * (1f + p * 0.7f),
+                style = Stroke(width = 3.dp.toPx() * (1f - p) + 1f)
+            )
+            if (glowAmt > 0f) drawCircle(accent.copy(alpha = glowAmt * 0.35f), radius = this.size.minDimension / 2 * 1.18f)
+        }
+        .scale(scale)
+    if (glassOn) m = m.glass(shape)
+    m = m.clip(shape)
+    m = if (Prefs.outlinedKeys && !onDark && !glassOn)
+        m.border(1.5.dp, accent, shape).background(accent.copy(alpha = glowAmt * 0.85f))
+    else m.background(
+        if (glassOn) Brush.verticalGradient(listOf(fill.copy(alpha = (fill.alpha + 0.08f).coerceAtMost(1f)), fill))
+        else Brush.verticalGradient(listOf(fill, fill))
+    )
+    Box(
+        m.combinedClickable(
+            interactionSource = source, indication = if (fx == 0) LocalIndication.current else null,
+            onClick = {
+                if (wave) scope.launch { waveAnim.snapTo(0f); waveAnim.animateTo(1f, tween(520)) }
+                onClick()
+            },
+            onLongClick = onLong
+        ),
+        contentAlignment = Alignment.Center
+    ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(digit, color = text, fontSize = 34.sp, fontWeight = FontWeight.Normal)
             if (Prefs.showLetters && letters.isNotEmpty())

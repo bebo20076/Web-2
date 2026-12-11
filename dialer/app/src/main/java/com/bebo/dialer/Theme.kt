@@ -16,6 +16,15 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 
 val IosGreen = Color(0xFF34C759)
 val IosRed = Color(0xFFFF3B30)
@@ -50,6 +59,8 @@ object Prefs {
     var blur by mutableIntStateOf(0)
     var incomingStyle by mutableIntStateOf(0) // 0 buttons, 1 slide, 2 pulse
     var videoSound by mutableStateOf(false)
+    var glass by mutableStateOf(true)        // glass style on/off
+    var keyEffect by mutableIntStateOf(4)     // 0 none, 1 bounce, 2 glow, 3 wave, 4 all
     var mediaVersion by mutableIntStateOf(0)  // bumped when a wallpaper/video changes
 
     fun init(ctx: Context) {
@@ -67,6 +78,8 @@ object Prefs {
         blur = p.getInt("blur", 0)
         incomingStyle = p.getInt("inStyle", 0)
         videoSound = p.getBoolean("vSound", false)
+        glass = p.getBoolean("glass", true)
+        keyEffect = p.getInt("keyFx", 4)
     }
 
     fun save() {
@@ -75,12 +88,13 @@ object Prefs {
             ?.putBoolean("outlined", outlinedKeys)?.putBoolean("haptics", haptics)
             ?.putBoolean("letters", showLetters)
             ?.putInt("lang", lang)?.putFloat("dim", dim)?.putInt("blur", blur)
-            ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)?.apply()
+            ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)
+            ?.putBoolean("glass", glass)?.putInt("keyFx", keyEffect)?.apply()
     }
 }
 
 @Composable
-fun isDark(): Boolean = when (Prefs.darkMode) {
+fun isDark(): Boolean = if (Prefs.glass) true else when (Prefs.darkMode) {
     1 -> false
     2 -> true
     else -> isSystemInDarkTheme()
@@ -89,7 +103,10 @@ fun isDark(): Boolean = when (Prefs.darkMode) {
 @Composable
 fun DialerTheme(content: @Composable () -> Unit) {
     val accent = Accents[Prefs.accent]
-    val scheme = if (isDark()) darkColorScheme(
+    val scheme = if (Prefs.glass) darkColorScheme(
+        primary = accent, background = Color(0xFF0B0B14), surface = Color.Transparent,
+        surfaceVariant = Color.White.copy(alpha = 0.13f), onBackground = Color.White, onSurface = Color.White,
+    ) else if (isDark()) darkColorScheme(
         primary = accent, background = Color.Black, surface = Color.Black,
         surfaceVariant = Color(0xFF1C1C1E), onBackground = Color.White, onSurface = Color.White,
     ) else lightColorScheme(
@@ -100,4 +117,26 @@ fun DialerTheme(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalLayoutDirection provides dir) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
+}
+
+/** Frosted-glass look: translucent fill + light-catching gradient border. No-op when glass is off. */
+fun Modifier.glass(shape: Shape, on: Boolean = Prefs.glass): Modifier =
+    if (!on) this else this
+        .border(
+            1.dp,
+            Brush.linearGradient(listOf(Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.25f))),
+            shape
+        )
+
+/** Colorful backdrop so the glass has something to show through. */
+@Composable
+fun GlassBackdrop() {
+    val accent = Accents[Prefs.accent]
+    Box(
+        Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF0B0B14), Color(0xFF151530))))
+            .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.55f), Color.Transparent), center = Offset(100f, 350f), radius = 900f))
+            .background(Brush.radialGradient(listOf(Color(0xFFFF2D55).copy(alpha = 0.35f), Color.Transparent), center = Offset(1100f, 1500f), radius = 900f))
+            .background(Brush.radialGradient(listOf(Color(0xFF5AC8FA).copy(alpha = 0.30f), Color.Transparent), center = Offset(200f, 2300f), radius = 800f))
+    )
 }

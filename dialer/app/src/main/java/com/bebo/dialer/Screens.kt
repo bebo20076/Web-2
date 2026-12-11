@@ -163,7 +163,7 @@ fun ContactsScreen(refresh: Int) {
                 focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(RoundedCornerShape(12.dp))
         )
         if (shown.isEmpty()) Empty(tr("no_contacts"))
         LazyColumn {
@@ -175,7 +175,7 @@ fun ContactsScreen(refresh: Int) {
                     item {
                         Text(letter, fontWeight = FontWeight.Bold, color = Color.Gray,
                             modifier = Modifier.fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .background(if (Prefs.glass) Color.White.copy(alpha = 0.06f) else MaterialTheme.colorScheme.surfaceVariant)
                                 .padding(horizontal = 16.dp, vertical = 2.dp))
                     }
                 }
@@ -188,14 +188,14 @@ fun ContactsScreen(refresh: Int) {
 @Composable
 fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Row(
-        Modifier.clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(2.dp)
+        Modifier.glass(RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(2.dp)
     ) {
         options.forEachIndexed { i, s ->
             val sel = i == selected
             Box(
                 Modifier.clip(RoundedCornerShape(7.dp))
                     .background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .clickable { onSelect(i) }.padding(horizontal = 18.dp, vertical = 6.dp)
+                    .clickable { onSelect(i) }.padding(horizontal = if (options.size > 3) 10.dp else 18.dp, vertical = 6.dp)
             ) {
                 Text(s, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     color = if (sel) Color.White else MaterialTheme.colorScheme.onBackground)

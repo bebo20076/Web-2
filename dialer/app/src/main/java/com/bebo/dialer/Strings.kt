@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français")
 
 private val en = mapOf(
+    "style" to "Style", "glass" to "Glass style", "key_fx" to "Key press effect", "fx_none" to "None", "fx_bounce" to "Bounce", "fx_glow" to "Glow", "fx_wave" to "Wave", "fx_all" to "All",
     "favorites" to "Favorites", "recents" to "Recents", "contacts" to "Contacts", "keypad" to "Keypad",
     "customize" to "Customize", "make_default" to "Make this your default Phone app to get the custom call screen.",
     "set_default" to "Set as default", "no_fav" to "No favorites — star contacts in your contacts app",
@@ -26,6 +27,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "style" to "الستايل", "glass" to "ستايل زجاجي", "key_fx" to "تأثير الضغط", "fx_none" to "بدون", "fx_bounce" to "ارتداد", "fx_glow" to "توهج", "fx_wave" to "موجة", "fx_all" to "الكل",
     "favorites" to "المفضلة", "recents" to "الأخيرة", "contacts" to "جهات الاتصال", "keypad" to "لوحة الأرقام",
     "customize" to "تخصيص", "make_default" to "اجعل هذا التطبيق تطبيق الهاتف الافتراضي لتفعيل شاشة المكالمة المخصصة.",
     "set_default" to "تعيين كافتراضي", "no_fav" to "لا توجد مفضلة — ضع نجمة على جهات الاتصال",
@@ -47,6 +49,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "style" to "Style", "glass" to "Style verre", "key_fx" to "Effet de touche", "fx_none" to "Aucun", "fx_bounce" to "Rebond", "fx_glow" to "Lueur", "fx_wave" to "Onde", "fx_all" to "Tout",
     "favorites" to "Favoris", "recents" to "Récents", "contacts" to "Contacts", "keypad" to "Clavier",
     "customize" to "Personnaliser", "make_default" to "Définissez cette app comme Téléphone par défaut pour l'écran d'appel personnalisé.",
     "set_default" to "Définir par défaut", "no_fav" to "Aucun favori — ajoutez une étoile à vos contacts",

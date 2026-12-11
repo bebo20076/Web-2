@@ -56,7 +56,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     Text(title.uppercase(), fontSize = 13.sp, color = Color.Gray,
         modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 22.dp, bottom = 6.dp))
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)).padding(14.dp)
     ) { content() }
 }
@@ -109,6 +109,19 @@ fun CustomizeScreen(isDefault: Boolean, requestDefault: () -> Unit) {
             colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = IosGreen),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(50.dp)
         ) { Text(tr("preview"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+
+        Section(tr("style")) {
+            ToggleRow(tr("glass"), Prefs.glass) { Prefs.glass = it }
+            Text(tr("key_fx"), color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+            Segmented(listOf(tr("fx_none"), tr("fx_bounce"), tr("fx_glow"), tr("fx_wave"), tr("fx_all")), Prefs.keyEffect) {
+                Prefs.keyEffect = it; Prefs.save()
+            }
+            Row(Modifier.padding(top = 14.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally)) {
+                KeyButton("1", "", isDark()) {}
+                KeyButton("2", "ABC", isDark()) {}
+                KeyButton("3", "DEF", isDark()) {}
+            }
+        }
 
         Section(tr("language")) {
             Segmented(Languages, Prefs.lang) { Prefs.lang = it; Prefs.save() }
