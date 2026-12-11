@@ -70,7 +70,7 @@ object Ringback {
     // ---------- tiny synthesizer ----------
     private class Buf(seconds: Double) {
         val a = FloatArray((RATE * seconds).toInt())
-        fun tone(start: Double, dur: Double, vol: Float = 0.6f, wave: (Double) -> Double = { sin(it) }, freq: (Double) -> Double) {
+        fun tone(start: Double, dur: Double, vol: Double = 0.6, wave: (Double) -> Double = { sin(it) }, freq: (Double) -> Double) {
             val s0 = (start * RATE).toInt(); val n = (dur * RATE).toInt()
             var ph = 0.0
             for (i in 0 until n) {
