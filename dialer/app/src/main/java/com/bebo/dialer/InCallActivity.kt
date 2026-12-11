@@ -110,8 +110,8 @@ fun InCallScreen(preview: Boolean, onFinish: () -> Unit) {
         if (state == Call.STATE_ACTIVE) while (true) { delay(1000); seconds++ }
     }
 
-    val answer = { if (preview) previewState = Call.STATE_ACTIVE else CallManager.answer() }
-    val hangup = {
+    val answer: () -> Unit = { if (preview) previewState = Call.STATE_ACTIVE else CallManager.answer() }
+    val hangup: () -> Unit = {
         if (preview) { previewState = Call.STATE_DISCONNECTED; onFinish() } else CallManager.hangup()
     }
 
