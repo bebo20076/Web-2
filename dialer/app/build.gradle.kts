@@ -14,6 +14,17 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("dialer.keystore")
+            storePassword = "dialer123"
+            keyAlias = "dialer"
+            keyPassword = "dialer123"
+        }
+    }
+    buildTypes {
+        getByName("debug") { signingConfig = signingConfigs.getByName("fixed") }
+    }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
