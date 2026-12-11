@@ -230,6 +230,7 @@ fun formatNumber(n: String): String {
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun KeypadScreen(initial: String, trigger: Int) {
     val ctx = LocalContext.current
     val haptic = LocalHapticFeedback.current
