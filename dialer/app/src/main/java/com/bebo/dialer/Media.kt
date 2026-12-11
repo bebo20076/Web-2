@@ -219,18 +219,19 @@ fun MediaEditor(name: String, video: Boolean, onClose: () -> Unit) {
                     }
             ) {
                 val xf = Xf(scale, ox, oy)
+                val fw = maxWidth; val fh = maxHeight
                 if (video) VideoBackground(Media.file(ctx, name), false, Modifier.fillMaxSize(), xf)
                 else bmp?.let {
                     Image(it, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().placed(xf))
                 }
                 // small preview of the caller circle + buttons so you can see where things land
-                Column(Modifier.align(Alignment.TopCenter).padding(top = maxHeight * 0.08f),
+                Column(Modifier.align(Alignment.TopCenter).padding(top = fh * 0.08f),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.size(maxWidth * 0.26f).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)))
+                    Box(Modifier.size(fw * 0.26f).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)))
                     Text("Bebo", color = Color.White, fontSize = 18.sp, modifier = Modifier.padding(top = 6.dp))
                 }
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = maxHeight * 0.07f)
-                    .size(maxWidth * 0.2f).clip(CircleShape).background(IosRed.copy(alpha = 0.7f)))
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = fh * 0.07f)
+                    .size(fw * 0.2f).clip(CircleShape).background(IosRed.copy(alpha = 0.7f)))
             }
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextButton(onClick = onClose) { Text(tr("cancel"), color = Color.White) }
