@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "person_bg" to "Background for this person",
+    "person_bg_remove" to "Remove this background",
     "paste" to "Paste",
     "no_number_clip" to "No number copied",
     "settings_sub" to "Make the app yours",
@@ -188,6 +190,8 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "person_bg" to "خلفية للشخص ده",
+    "person_bg_remove" to "شيل الخلفية دي",
     "paste" to "لصق",
     "no_number_clip" to "مفيش رقم متنسخ",
     "settings_sub" to "خلي البرنامج على ذوقك",
@@ -371,6 +375,8 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "person_bg" to "Fond pour ce contact",
+    "person_bg_remove" to "Retirer ce fond",
     "paste" to "Coller",
     "no_number_clip" to "Aucun numéro copié",
     "settings_sub" to "Personnalisez l’app",
@@ -496,6 +502,8 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "person_bg" to "5alfeya lel shakhs da",
+    "person_bg_remove" to "Shil el 5alfeya di",
     "paste" to "Lazk",
     "no_number_clip" to "Mafeesh rakam mitnesekh",
     "settings_sub" to "Khaly el app 3la zo2ak",

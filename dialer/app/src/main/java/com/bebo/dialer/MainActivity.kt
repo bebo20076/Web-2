@@ -201,11 +201,11 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
                         Tab.Keypad -> KeypadScreen(dialNumber, openKeypad)
                     }
                 }
-                Repo.open?.let { ContactPage(it) { Repo.open = null } }
-
             }
         }
     }
+    // contact page covers the whole screen (including the bottom bar) so its own wallpaper fills it
+    Repo.open?.let { ContactPage(it) { Repo.open = null } }
 }
 }
 

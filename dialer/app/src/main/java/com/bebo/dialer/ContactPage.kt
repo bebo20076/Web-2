@@ -37,6 +37,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Share
@@ -73,6 +74,7 @@ private val cardShape = RoundedCornerShape(26.dp)
 private fun Modifier.card(): Modifier = this.themedCard(cardShape)
 
 const val CARD_BG = "bg_card.jpg"
+fun personBg(number: String) = "cardbg/" + Spam.normalize(number).ifEmpty { "x" } + ".jpg"
 
 /** WhatsApp entries the WhatsApp app adds to a saved contact (chat / voice / video). */
 data class WaInfo(val chat: Long?, val voice: Long?, val video: Long?)
@@ -161,6 +163,14 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
     var igUser by remember { mutableStateOf(Insta.get(ctx, c.number)) }
     var igEdit by remember { mutableStateOf(false) }
     var photoMenu by remember { mutableStateOf(false) }
+    var bgMenu by remember { mutableStateOf(false) }
+    val pickBg = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            java.io.File(ctx.filesDir, "cardbg").mkdirs()
+            if (Media.save(ctx, uri, personBg(c.number))) Prefs.mediaVersion++
+        }
+    }
     val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null && Photos.save(ctx, c.number, uri)) Prefs.mediaVersion++
@@ -188,7 +198,7 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
     }
 
     val cardBg by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, Prefs.mediaVersion) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Media.cached(ctx, CARD_BG) ?: Media.cached(ctx, Media.MAIN) }
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Media.cached(ctx, personBg(c.number)) ?: Media.cached(ctx, CARD_BG) ?: Media.cached(ctx, Media.MAIN) }
     }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (Prefs.glass) GlassBackdrop()
@@ -201,6 +211,29 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { if (showHistory) showHistory = false else onClose() },
                     contentAlignment = Alignment.Center) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("back"), tint = MaterialTheme.colorScheme.onBackground)
+                }
+                if (!showHistory) {
+                    Spacer(Modifier.weight(1f))
+                    Box {
+                        Box(Modifier.size(44.dp).clip(CircleShape).clickable { bgMenu = true }, contentAlignment = Alignment.Center) {
+                            Icon(Icons.Filled.MoreVert, null, tint = MaterialTheme.colorScheme.onBackground)
+                        }
+                        DropdownMenu(bgMenu, { bgMenu = false }) {
+                            DropdownMenuItem({ Text(tr("person_bg")) }, {
+                                bgMenu = false
+                                pickBg.launch(androidx.activity.result.PickVisualMediaRequest(
+                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            })
+                            if (Media.exists(ctx, personBg(c.number))) DropdownMenuItem({ Text(tr("person_bg_remove")) }, {
+                                bgMenu = false; Media.delete(ctx, personBg(c.number)); Prefs.mediaVersion++
+                            })
+                            DropdownMenuItem({ Text(tr("set_photo")) }, {
+                                bgMenu = false
+                                pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(
+                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                            })
+                        }
+                    }
                 }
                 if (showHistory) {
                     Avatar(c.name, 40.dp, c.number)
