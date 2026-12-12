@@ -61,6 +61,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -81,16 +83,20 @@ private fun Section(title: String, help: String? = null, content: @Composable ()
         text = { Text(tr(help), fontSize = 15.sp) },
         confirmButton = { TextButton(onClick = { showHelp = false }) { Text("OK") } }
     )
-    Row(Modifier.fillMaxWidth().padding(start = 32.dp, end = 24.dp, top = 22.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(title.uppercase(), fontSize = 13.sp, color = Color.Gray, modifier = Modifier.weight(1f))
-        if (help != null) Icon(Icons.Filled.Info, tr("help"), tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp).clip(CircleShape).clickable { showHelp = true })
-    }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).glass(RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp))
-            .background(if (Prefs.themeStyle != 0) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.92f)).padding(14.dp)
-    ) { content() }
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp).themedCard(RoundedCornerShape(24.dp)).padding(18.dp)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(width = 4.dp, height = 18.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.primary))
+            Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.weight(1f).padding(start = 10.dp))
+            if (help != null) Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                .clickable { showHelp = true }, contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Info, tr("help"), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            }
+        }
+        content()
+    }
 }
 
 @Composable
@@ -134,6 +140,14 @@ private fun MediaPicker(name: String, video: Boolean) {
 
 class Category(val key: String, val icon: ImageVector, val sumKey: String)
 
+private val CatColors = listOf(
+    0xFFFF5F6D to 0xFFFFC371, 0xFF4776E6 to 0xFF8E54E9, 0xFF11998E to 0xFF38EF7D, 0xFFFC466B to 0xFF3F5EFB,
+    0xFFF7971E to 0xFFFFD200, 0xFF00C6FF to 0xFF0072FF, 0xFFEE0979 to 0xFFFF6A00, 0xFF8E2DE2 to 0xFF4A00E0,
+    0xFF56AB2F to 0xFFA8E063, 0xFF614385 to 0xFF516395, 0xFF232526 to 0xFF616161, 0xFFDA22FF to 0xFF9733EE,
+).map { (a, b) -> Brush.linearGradient(listOf(Color(a), Color(b))) }
+
+private fun catBrush(key: String) = CatColors[Categories.indexOfFirst { it.key == key }.coerceAtLeast(0) % CatColors.size]
+
 val Categories = listOf(
     Category("cat_look", Icons.Filled.Palette, "sum_look"),
     Category("cat_keypad", Icons.Filled.Dialpad, "sum_keypad"),
@@ -163,37 +177,66 @@ fun SettingsScreen(isDefault: Boolean, requestDefault: () -> Unit, onClose: () -
         }
         val cat = open
         if (cat == null) {
-            LargeTitle(tr("settings"))
-            Button(
-                onClick = { ctx.startActivity(Intent(ctx, InCallActivity::class.java).putExtra("preview", true)) },
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = IosGreen),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(50.dp)
-            ) { Text(tr("preview"), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+            val accent = MaterialTheme.colorScheme.primary
+            // hero card
             Column(
-                Modifier.padding(16.dp).fillMaxWidth().glass(RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                    .background(Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.55f), Color(0xFF1A1A2E))))
+                    .padding(22.dp)
             ) {
-                Categories.forEachIndexed { i, c ->
-                    Row(
-                        Modifier.fillMaxWidth().clickable { open = c }.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(9.dp)).background(Accents[(i + Prefs.accent) % Accents.size]),
-                            contentAlignment = Alignment.Center) {
-                            Icon(c.icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                Text(tr("settings"), fontSize = 32.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(tr("settings_sub"), fontSize = 14.sp, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(top = 2.dp))
+                Row(
+                    Modifier.padding(top = 16.dp).clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = 0.22f))
+                        .clickable { ctx.startActivity(Intent(ctx, InCallActivity::class.java).putExtra("preview", true)) }
+                        .padding(horizontal = 18.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.PhoneInTalk, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Text("  " + tr("preview"), color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            // search
+            var q by remember { mutableStateOf("") }
+            androidx.compose.material3.OutlinedTextField(q, { q = it }, singleLine = true,
+                placeholder = { Text(tr("search")) }, shape = RoundedCornerShape(50),
+                leadingIcon = { Icon(Icons.Filled.Search, null) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            val shown = Categories.filter { q.isBlank() || tr(it.key).contains(q, true) || tr(it.sumKey).contains(q, true) }
+            // grid of tiles
+            Column(Modifier.padding(12.dp)) {
+                shown.chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth()) {
+                        row.forEach { c ->
+                            Column(
+                                Modifier.weight(1f).padding(5.dp).height(128.dp).themedCard(RoundedCornerShape(24.dp))
+                                    .clickable { open = c }.padding(14.dp)
+                            ) {
+                                Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(catBrush(c.key)),
+                                    contentAlignment = Alignment.Center) {
+                                    Icon(c.icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                                }
+                                Spacer(Modifier.weight(1f))
+                                Text(tr(c.key), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
+                                Text(tr(c.sumKey), fontSize = 11.sp, color = Color.Gray, maxLines = 2, lineHeight = 13.sp)
+                            }
                         }
-                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                            Text(tr(c.key), fontSize = 17.sp, color = MaterialTheme.colorScheme.onBackground)
-                            Text(tr(c.sumKey), fontSize = 12.sp, color = Color.Gray, maxLines = 1)
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.Gray)
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
-                    if (i < Categories.lastIndex) androidx.compose.material3.HorizontalDivider(
-                        Modifier.padding(start = 60.dp), color = Color.Gray.copy(alpha = 0.2f))
                 }
             }
         } else {
-            LargeTitle(tr(cat.key))
+            // category header
+            Row(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(catBrush(cat.key)).padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.25f)),
+                    contentAlignment = Alignment.Center) { Icon(cat.icon, null, tint = Color.White, modifier = Modifier.size(28.dp)) }
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text(tr(cat.key), fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(tr(cat.sumKey), fontSize = 13.sp, color = Color.White.copy(alpha = 0.85f))
+                }
+            }
             when (cat.key) {
                 "cat_look" -> LookPage()
                 "cat_keypad" -> KeypadPage()

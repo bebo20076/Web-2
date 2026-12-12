@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "settings_sub" to "Make the app yours",
     "set_photo" to "Set photo",
     "ig_hint" to "Instagram doesn't let apps find people by phone number, so type their username once. Tap opens their chat (the call button is at the top). Long-press to change.",
     "ig_link" to "Tap to link their account",
@@ -185,6 +186,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "settings_sub" to "خلي البرنامج على ذوقك",
     "set_photo" to "حط صورة",
     "ig_hint" to "إنستجرام مش بيسمح لأي برنامج يعرف الحساب من الرقم، فاكتب اليوزر مرة واحدة. الضغطة بتفتح الشات (زرار المكالمة فوق). ضغطة طويلة للتغيير.",
     "ig_link" to "دوس عشان تربط حسابه",
@@ -365,6 +367,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "settings_sub" to "Personnalisez l’app",
     "fav_phone" to "Afficher aussi les favoris du téléphone",
     "help_favphone" to "Si activé, les contacts favoris du téléphone apparaissent aussi.",
     "mobile" to "Mobile",
@@ -487,6 +490,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "settings_sub" to "Khaly el app 3la zo2ak",
     "set_photo" to "Hot sora",
     "ig_hint" to "Instagram mesh by2oly el 7esab mn el rakam, fa ekteb el username mara wa7da. El daghta btefta7 el chat. Daghta tawila lel taghyeer.",
     "ig_link" to "Dos 3shan terbot 7esabo",
