@@ -206,11 +206,12 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
             androidx.compose.foundation.Image(it, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = Prefs.dim)))
         }
-        Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 200.dp)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 120.dp)) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(44.dp).clip(CircleShape).clickable { if (showHistory) showHistory = false else onClose() },
+                Box(Modifier.size(58.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f))
+                    .clickable { if (showHistory) showHistory = false else onClose() },
                     contentAlignment = Alignment.Center) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("back"), tint = MaterialTheme.colorScheme.onBackground)
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("back"), tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(34.dp))
                 }
                 if (!showHistory) {
                     Spacer(Modifier.weight(1f))
