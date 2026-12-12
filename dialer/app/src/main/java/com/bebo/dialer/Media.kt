@@ -187,7 +187,9 @@ fun CallAvatar(name: String, size: Dp) {
         value = withContext(Dispatchers.IO) { Media.loadBitmap(ctx, Media.CALL, 700) }
     }
     val number = CallManager.call.value?.details?.handle?.schemeSpecificPart ?: ""
-    val own = remember(number, Prefs.mediaVersion) { Photos.has(ctx, number) }
+    val own by produceState(false, number, Prefs.mediaVersion) {
+        value = withContext(Dispatchers.IO) { Photos.best(ctx, number) != null }
+    }
     val m = Modifier.size(size).clip(CircleShape)
         .border(2.dp, Color.White.copy(alpha = 0.5f), CircleShape)
         .avatarFrame(Prefs.frame, androidx.compose.material3.MaterialTheme.colorScheme.primary)

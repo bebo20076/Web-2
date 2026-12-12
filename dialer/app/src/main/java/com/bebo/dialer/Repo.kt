@@ -16,6 +16,7 @@ object Repo {
     suspend fun refresh(ctx: Context, key: Int) {
         if (key == loadedFor) return
         loadedFor = key
+        Photos.clearSystemCache()
         val c = withContext(Dispatchers.IO) { loadContacts(ctx) }
         val r = withContext(Dispatchers.IO) { loadRecents(ctx) }
         contacts = c; recents = r

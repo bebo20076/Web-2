@@ -51,7 +51,7 @@ fun Avatar(name: String, size: Dp = 44.dp, number: String? = null) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val photo by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, number, Prefs.mediaVersion) {
         value = if (number.isNullOrBlank()) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            if (Photos.has(ctx, number)) Media.cached(ctx, Photos.name(number)) else null
+            Photos.best(ctx, number)
         }
     }
     Box(

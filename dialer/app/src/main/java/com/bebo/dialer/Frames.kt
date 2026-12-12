@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import java.io.File
+import androidx.compose.ui.graphics.asImageBitmap
 
 /** Custom photos per contact, stored inside the app only. */
 object Photos {
@@ -30,6 +31,33 @@ object Photos {
         return Media.save(ctx, uri, name(number))
     }
     fun delete(ctx: Context, number: String) = Media.delete(ctx, name(number))
+
+    private val sysCache = java.util.concurrent.ConcurrentHashMap<String, Any>() // number -> ImageBitmap or NONE
+    private val NONE = Any()
+
+    /** Photo saved for this number in the phone's own Contacts app (null if none). */
+    fun system(ctx: Context, number: String): androidx.compose.ui.graphics.ImageBitmap? {
+        val key = Spam.normalize(number).ifEmpty { return null }
+        sysCache[key]?.let { return it as? androidx.compose.ui.graphics.ImageBitmap }
+        val bmp = try {
+            val uri = Uri.withAppendedPath(android.provider.ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
+            val photo = ctx.contentResolver.query(uri, arrayOf(android.provider.ContactsContract.PhoneLookup.PHOTO_URI), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+            photo?.let { p -> ctx.contentResolver.openInputStream(Uri.parse(p))?.use { android.graphics.BitmapFactory.decodeStream(it) } }
+                ?.let { b ->
+                    val m = maxOf(b.width, b.height)
+                    (if (m > 400) android.graphics.Bitmap.createScaledBitmap(b, b.width * 400 / m, b.height * 400 / m, true) else b)
+                }?.let { it.asImageBitmap() }
+        } catch (_: Exception) { null }
+        sysCache[key] = bmp ?: NONE
+        return bmp
+    }
+
+    /** App photo first, then the phone's contact photo. */
+    fun best(ctx: Context, number: String): androidx.compose.ui.graphics.ImageBitmap? =
+        (if (has(ctx, number)) Media.cached(ctx, name(number)) else null) ?: system(ctx, number)
+
+    fun clearSystemCache() = sysCache.clear()
 }
 
 val FrameKeys = listOf("fr_none", "fr_gold", "fr_wood", "fr_marble", "fr_tile", "fr_tree", "fr_neon", "fr_rainbow", "fr_flowers", "fr_stone", "fr_ice")
