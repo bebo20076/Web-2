@@ -281,9 +281,31 @@ fun KeypadScreen(initial: String, trigger: Int) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom
     ) {
-        Text(formatNumber(number), fontSize = if (number.length > 13) 28.sp else 38.sp,
-            color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
-            modifier = Modifier.padding(horizontal = 24.dp))
+        val clip = remember { ctx.getSystemService(android.content.ClipboardManager::class.java) }
+        var pasteMenu by remember { mutableStateOf(false) }
+        val doPaste = {
+            val t = clip?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString() ?: ""
+            val clean = t.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+            if (clean.isNotEmpty()) number = clean
+            else android.widget.Toast.makeText(ctx, trNow("no_number_clip"), android.widget.Toast.LENGTH_SHORT).show()
+        }
+        Box {
+            Text(formatNumber(number), fontSize = if (number.length > 13) 28.sp else 38.sp,
+                color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
+                modifier = Modifier.padding(horizontal = 24.dp).heightIn(min = 46.dp)
+                    .combinedClickable(onClick = {}, onLongClick = { pasteMenu = true }))
+            androidx.compose.material3.DropdownMenu(pasteMenu, { pasteMenu = false }) {
+                androidx.compose.material3.DropdownMenuItem({ Text(tr("paste")) }, { pasteMenu = false; doPaste() })
+                if (number.isNotEmpty()) androidx.compose.material3.DropdownMenuItem({ Text(tr("copy")) }, {
+                    pasteMenu = false
+                    clip?.setPrimaryClip(android.content.ClipData.newPlainText("number", number))
+                })
+            }
+        }
+        if (number.isEmpty() && clip?.hasPrimaryClip() == true) Text("📋 " + tr("paste"),
+            color = MaterialTheme.colorScheme.primary, fontSize = 15.sp,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                .clickable { doPaste() }.padding(horizontal = 16.dp, vertical = 6.dp))
         Text(name ?: "", color = MaterialTheme.colorScheme.primary, fontSize = 16.sp,
             modifier = Modifier.height(24.dp))
         Spacer(Modifier.height(20.dp))

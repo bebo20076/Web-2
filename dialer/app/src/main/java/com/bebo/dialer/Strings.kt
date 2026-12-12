@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "paste" to "Paste",
+    "no_number_clip" to "No number copied",
     "settings_sub" to "Make the app yours",
     "set_photo" to "Set photo",
     "ig_hint" to "Instagram doesn't let apps find people by phone number, so type their username once. Tap opens their chat (the call button is at the top). Long-press to change.",
@@ -186,6 +188,8 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "paste" to "لصق",
+    "no_number_clip" to "مفيش رقم متنسخ",
     "settings_sub" to "خلي البرنامج على ذوقك",
     "set_photo" to "حط صورة",
     "ig_hint" to "إنستجرام مش بيسمح لأي برنامج يعرف الحساب من الرقم، فاكتب اليوزر مرة واحدة. الضغطة بتفتح الشات (زرار المكالمة فوق). ضغطة طويلة للتغيير.",
@@ -367,6 +371,8 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "paste" to "Coller",
+    "no_number_clip" to "Aucun numéro copié",
     "settings_sub" to "Personnalisez l’app",
     "fav_phone" to "Afficher aussi les favoris du téléphone",
     "help_favphone" to "Si activé, les contacts favoris du téléphone apparaissent aussi.",
@@ -490,6 +496,8 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "paste" to "Lazk",
+    "no_number_clip" to "Mafeesh rakam mitnesekh",
     "settings_sub" to "Khaly el app 3la zo2ak",
     "set_photo" to "Hot sora",
     "ig_hint" to "Instagram mesh by2oly el 7esab mn el rakam, fa ekteb el username mara wa7da. El daghta btefta7 el chat. Daghta tawila lel taghyeer.",
