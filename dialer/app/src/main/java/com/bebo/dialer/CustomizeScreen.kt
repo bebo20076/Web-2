@@ -441,6 +441,9 @@ private fun SystemPage(isDefault: Boolean, requestDefault: () -> Unit) {
     Section(tr("language"), "help_language") {
         Segmented(Languages, Prefs.lang) { Prefs.lang = it; Prefs.save() }
     }
+    Section(tr("favorites"), "help_favphone") {
+        ToggleRow(tr("fav_phone"), Prefs.favPhone) { Prefs.favPhone = it; Prefs.save() }
+    }
     Section(tr("perf"), "help_lite") {
         ToggleRow(tr("lite"), Prefs.lite) { Prefs.lite = it }
         Hint("lite_hint")

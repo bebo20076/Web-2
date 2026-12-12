@@ -104,7 +104,8 @@ fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing
 fun FavoritesScreen(refresh: Int) {
     val ctx = LocalContext.current
     LaunchedEffect(Unit) { Favs.load(ctx) }
-    val list = Favs.items
+    val list = if (!Prefs.favPhone) Favs.items else
+        (Favs.items + Repo.contacts.filter { it.starred && !Favs.has(it.number) }).distinctBy { Spam.normalize(it.number) }.sortedBy { it.name.lowercase() }
     var adding by remember { mutableStateOf(false) }
     if (adding) FavPicker { adding = false }
     Column {

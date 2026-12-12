@@ -56,13 +56,14 @@ object Prefs {
     var outlinedKeys by mutableStateOf(false)
     var haptics by mutableStateOf(true)
     var showLetters by mutableStateOf(true)
-    var lang by mutableIntStateOf(0)          // 0 en, 1 ar, 2 fr
+    var lang by mutableIntStateOf(0)          // 0 en, 1 ar, 2 fr, 3 franco
     var dim by mutableFloatStateOf(0.35f)     // darkness over wallpapers
     var blur by mutableIntStateOf(0)
     var incomingStyle by mutableIntStateOf(0) // 0 buttons, 1 slide, 2 pulse
     var videoSound by mutableStateOf(false)
     var themeStyle by mutableIntStateOf(1)    // 0 classic, 1 glass, 2 neon, 3 amoled, 4 gradient
     var keyShape by mutableIntStateOf(0)      // 0 circle, 1 rounded, 2 square, 3 minimal
+    var favPhone by mutableStateOf(false)     // also show phone's starred contacts in Favorites
     var lite by mutableStateOf(false)         // low-end mode: no animations/effects/video
     var fullscreen by mutableStateOf(false)
     var pip by mutableStateOf(true)           // shrink call to a small window when leaving it
@@ -108,7 +109,7 @@ object Prefs {
         outlinedKeys = p.getBoolean("outlined", false)
         haptics = p.getBoolean("haptics", true)
         showLetters = p.getBoolean("letters", true)
-        lang = if (p.contains("lang")) p.getInt("lang", 0).coerceIn(0, 2)
+        lang = if (p.contains("lang")) p.getInt("lang", 0).coerceIn(0, 3)
                else when (java.util.Locale.getDefault().language) { "ar" -> 1; "fr" -> 2; else -> 0 } // follow the phone at first
         dim = p.getFloat("dim", 0.35f)
         blur = p.getInt("blur", 0)
@@ -117,6 +118,7 @@ object Prefs {
         themeStyle = p.getInt("theme", if (p.getBoolean("glass", true)) 1 else 0)
         keyShape = p.getInt("keyShape", 0)
         lite = p.getBoolean("lite", false)
+        favPhone = p.getBoolean("favPhone", false)
         fullscreen = p.getBoolean("full", false)
         pip = p.getBoolean("pip", true)
         spamCheck = p.getBoolean("spam", true)
@@ -149,7 +151,7 @@ object Prefs {
             ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)
             ?.putInt("theme", themeStyle)?.putInt("keyFx", keyEffectRaw)
             ?.putInt("keyShape", keyShape)?.putInt("nav", navStyle)?.putInt("sim", simChoice)?.putInt("rb", ringback)?.putInt("vbA", vibeAnswer)?.putInt("vbE", vibeEnd)?.putInt("edge", edgeStyle)?.putInt("edgeC", edgeColor)
-            ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("full", fullscreen)
+            ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("favPhone", favPhone)?.putBoolean("full", fullscreen)
             ?.putBoolean("pip", pip)?.putBoolean("spam", spamCheck)?.putBoolean("autoBlock", autoBlockSpam)
             ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)
             ?.putBoolean("flash", flashAlert)?.putBoolean("sFlash", screenFlash)?.putBoolean("vibe", strongVibe)
