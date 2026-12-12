@@ -188,7 +188,7 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
     }
 
     val cardBg by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, Prefs.mediaVersion) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Media.cached(ctx, CARD_BG) }
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Media.cached(ctx, CARD_BG) ?: Media.cached(ctx, Media.MAIN) }
     }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (Prefs.glass) GlassBackdrop()
