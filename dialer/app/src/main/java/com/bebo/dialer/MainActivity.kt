@@ -142,17 +142,15 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
     if (Prefs.glass) GlassBackdrop()
     if (Prefs.themeStyle == 4) GradientBackdrop()
     PhotoBackground(Media.MAIN, MaterialTheme.colorScheme.background)
-    Scaffold(
-        containerColor = Color.Transparent,
-        bottomBar = {
-            if (Prefs.navStyle != 0) FancyNav(tab, onSettings = { settings = true }) { tab = it; settings = false } else
+    val navBar: @Composable () -> Unit = {
+            if (Prefs.navStyle != 0) FancyNav(tab, onSettings = { settings = true; Repo.open = null }) { tab = it; settings = false; Repo.open = null } else
             NavigationBar(
                 containerColor = if (Prefs.glass) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f),
                 modifier = Modifier.glass(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
             ) {
                 Tab.entries.forEach { t ->
                     NavigationBarItem(
-                        selected = tab == t && !settings, onClick = { tab = t; settings = false },
+                        selected = tab == t && !settings, onClick = { tab = t; settings = false; Repo.open = null },
                         icon = { Icon(t.icon, tr(t.key)) },
                         label = { Text(tr(t.key), fontSize = 10.sp, maxLines = 1) },
                         colors = NavigationBarItemDefaults.colors(
@@ -163,8 +161,13 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
                         )
                     )
                 }
-                Box(Modifier.align(Alignment.CenterVertically).padding(end = 10.dp)) { SettingsGear(Modifier) { settings = true } }
+                Box(Modifier.align(Alignment.CenterVertically).padding(end = 10.dp)) { SettingsGear(Modifier) { settings = true; Repo.open = null } }
             }
+            }
+    Scaffold(
+        containerColor = Color.Transparent,
+        bottomBar = {
+            if (Repo.open == null) navBar()
         }
     ) { pad ->
         Column(Modifier.fillMaxSize().padding(pad)) {
@@ -205,7 +208,7 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
         }
     }
     // contact page covers the whole screen (including the bottom bar) so its own wallpaper fills it
-    Repo.open?.let { ContactPage(it) { Repo.open = null } }
+    Repo.open?.let { ContactPage(it, navBar) { Repo.open = null } }
 }
 }
 

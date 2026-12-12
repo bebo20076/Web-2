@@ -142,7 +142,7 @@ fun callTypeText(r: RecentCall): String {
 
 /** Full-screen contact page: info, SIM per contact, call/message/video, WhatsApp, history. */
 @Composable
-fun ContactPage(c: Contact, onClose: () -> Unit) {
+fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: () -> Unit) {
     val ctx = LocalContext.current
     var showHistory by remember { mutableStateOf(false) }
     BackHandler { if (showHistory) showHistory = false else onClose() }
@@ -206,7 +206,7 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
             androidx.compose.foundation.Image(it, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = Prefs.dim)))
         }
-        Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 200.dp)) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { if (showHistory) showHistory = false else onClose() },
                     contentAlignment = Alignment.Center) {
@@ -381,8 +381,9 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
         }
 
         // ---- bottom bar
+        Column(Modifier.align(Alignment.BottomCenter).then(if (navBar == null) Modifier.navigationBarsPadding() else Modifier)) {
         Row(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp)
+            Modifier.padding(horizontal = 24.dp, vertical = 12.dp)
                 .fillMaxWidth().themedCard(RoundedCornerShape(30.dp)).background(Color.Black.copy(alpha = if (Prefs.themeStyle == 0) 0f else 0.35f))
                 .padding(vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -412,6 +413,8 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
                 if (blocked) { Prefs.autoBlockSpam = true; Prefs.save() }
                 Toast.makeText(ctx, trNow(if (blocked) "blocked_note" else "unreported"), Toast.LENGTH_SHORT).show()
             }
+        }
+        navBar?.invoke()
         }
     }
 }
