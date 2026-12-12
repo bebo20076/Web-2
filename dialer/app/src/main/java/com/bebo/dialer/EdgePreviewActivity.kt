@@ -18,10 +18,27 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+@Composable
+fun EdgeSides(color: Color) {
+    listOf(
+        Triple("edge_top", Prefs.edgeT) { v: Float -> Prefs.edgeT = v },
+        Triple("edge_bottom", Prefs.edgeB) { v: Float -> Prefs.edgeB = v },
+        Triple("edge_left", Prefs.edgeL) { v: Float -> Prefs.edgeL = v },
+        Triple("edge_right", Prefs.edgeRt) { v: Float -> Prefs.edgeRt = v },
+    ).forEach { (k, v, set) ->
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            androidx.compose.material3.Text(tr(k), color = color, fontSize = 13.sp, modifier = Modifier.width(64.dp))
+            androidx.compose.material3.Slider(v, set, valueRange = -10f..60f, modifier = Modifier.weight(1f))
+        }
+    }
+}
 
 /** Full-screen edge-lighting preview with live sliders, so you can match your screen's corners. */
 class EdgePreviewActivity : ComponentActivity() {
@@ -51,6 +68,7 @@ class EdgePreviewActivity : ComponentActivity() {
                         Slider(Prefs.edgeWidth, { Prefs.edgeWidth = it }, valueRange = 2f..16f)
                         Text(tr("edge_speed"), color = Color.White, modifier = Modifier.fillMaxWidth())
                         Slider(Prefs.edgeSpeed, { Prefs.edgeSpeed = it }, valueRange = 0.3f..3f)
+                        EdgeSides(Color.White)
                         Button(onClick = { Prefs.save(); finish() }, modifier = Modifier.padding(top = 8.dp)) { Text(tr("save")) }
                     }
                 }

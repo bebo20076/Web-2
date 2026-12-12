@@ -9,6 +9,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -97,6 +98,15 @@ object Prefs {
     var vibeAnswer by mutableIntStateOf(2)    // 0 off, else pattern+1
     var vibeEnd by mutableIntStateOf(3)
     var simChoice by mutableIntStateOf(0)     // 0 ask every time, 1 = SIM 1, 2 = SIM 2
+    var vibeMine by mutableIntStateOf(0)      // vibrate when I answer an incoming call
+    var cardStyle by mutableIntStateOf(0)     // 0 follow theme, 1 glass, 2 solid, 3 clear, 4 accent gradient
+    var cardAlpha by mutableFloatStateOf(1f)
+    var frame by mutableIntStateOf(0)         // avatar frame style (FrameKeys)
+    var missedTab by mutableStateOf(true)     // show All / Missed switch in Recents
+    var hideBefore by mutableLongStateOf(0L)  // recents older than this are hidden in the app
+    var hideMissedBefore by mutableLongStateOf(0L)
+    var edgeT by mutableFloatStateOf(0f); var edgeB by mutableFloatStateOf(0f)
+    var edgeL by mutableFloatStateOf(0f); var edgeRt by mutableFloatStateOf(0f)
     var mediaVersion by mutableIntStateOf(0)  // bumped when a wallpaper/video changes
 
     fun init(ctx: Context) {
@@ -130,6 +140,9 @@ object Prefs {
         edgeStyle = p.getInt("edge", 1); edgeColor = p.getInt("edgeC", 0)
         edgeWidth = p.getFloat("edgeW", 5f); edgeRadius = p.getFloat("edgeR", 40f); edgeSpeed = p.getFloat("edgeS", 1f)
         contactStyle = p.getInt("cStyle", 0)
+        vibeMine = p.getInt("vbM", 0); cardStyle = p.getInt("cardSt", 0); cardAlpha = p.getFloat("cardA", 1f); frame = p.getInt("frame", 0)
+        missedTab = p.getBoolean("missedTab", true); hideBefore = p.getLong("hideB", 0L); hideMissedBefore = p.getLong("hideMB", 0L)
+        edgeT = p.getFloat("edgeT", 0f); edgeB = p.getFloat("edgeB", 0f); edgeL = p.getFloat("edgeL", 0f); edgeRt = p.getFloat("edgeRt", 0f)
         listOf(Media.MAIN, Media.CALL, Media.VIDEO).forEach {
             xfs[it] = Xf(p.getFloat(it + "_s", 1f), p.getFloat(it + "_x", 0f), p.getFloat(it + "_y", 0f))
         }
@@ -155,7 +168,20 @@ object Prefs {
             ?.putBoolean("pip", pip)?.putBoolean("spam", spamCheck)?.putBoolean("autoBlock", autoBlockSpam)
             ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)
             ?.putBoolean("flash", flashAlert)?.putBoolean("sFlash", screenFlash)?.putBoolean("vibe", strongVibe)
-            ?.putBoolean("speakKeys", speakKeys)?.putBoolean("large", largeText)?.apply()
+            ?.putBoolean("speakKeys", speakKeys)?.putBoolean("large", largeText)
+            ?.putInt("vbM", vibeMine)?.putInt("cardSt", cardStyle)?.putFloat("cardA", cardAlpha)?.putInt("frame", frame)
+            ?.putBoolean("missedTab", missedTab)?.putLong("hideB", hideBefore)?.putLong("hideMB", hideMissedBefore)
+            ?.putFloat("edgeT", edgeT)?.putFloat("edgeB", edgeB)?.putFloat("edgeL", edgeL)?.putFloat("edgeRt", edgeRt)?.apply()
+    }
+
+    /** Put the given settings back to their defaults. */
+    fun reset(ctx: Context, keys: List<String>) {
+        val p = sp ?: return
+        save()
+        p.edit().apply { keys.forEach { remove(it) } }.commit()
+        sp = null
+        init(ctx)
+        mediaVersion++
     }
 }
 

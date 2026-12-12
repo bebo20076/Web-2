@@ -114,6 +114,13 @@ object CallVibes {
         longArrayOf(0, 60, 90, 60),              // double
         longArrayOf(0, 400),                     // long
         longArrayOf(0, 80, 120, 80, 450, 80, 120, 80), // heartbeat
+        longArrayOf(0, 50, 70, 50, 70, 50),        // triple
+        longArrayOf(0, 80, 80, 80, 80, 80, 200, 250, 80, 250, 80, 250, 200, 80, 80, 80, 80, 80), // SOS
+        longArrayOf(0, 30, 40, 60, 40, 90, 40, 130, 40, 180), // wave (growing)
+        longArrayOf(0, 25, 35, 25, 35, 25, 35, 25, 35, 25, 35, 25), // rapid buzz
+        longArrayOf(0, 120, 200, 120),             // knock knock
+        longArrayOf(0, 80, 120, 80, 450, 80, 120, 80, 450, 80, 120, 80), // long heartbeat
+        longArrayOf(0, 200, 100, 60, 100, 60),     // cha-cha
     )
 
     fun play(ctx: Context, pattern: Int) {

@@ -10,6 +10,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,8 +70,54 @@ import java.util.Date
 private val cardShape = RoundedCornerShape(26.dp)
 
 @Composable
-private fun Modifier.card(): Modifier = this.glass(cardShape).clip(cardShape)
-    .background(if (Prefs.themeStyle == 0) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.09f))
+private fun Modifier.card(): Modifier = this.themedCard(cardShape)
+
+const val CARD_BG = "bg_card.jpg"
+
+/** WhatsApp entries the WhatsApp app adds to a saved contact (chat / voice / video). */
+data class WaInfo(val chat: Long?, val voice: Long?, val video: Long?)
+
+fun whatsappFor(ctx: android.content.Context, contactId: Long): WaInfo? {
+    if (contactId == 0L) return null
+    var chat: Long? = null; var voice: Long? = null; var video: Long? = null
+    try {
+        ctx.contentResolver.query(ContactsContract.Data.CONTENT_URI,
+            arrayOf(ContactsContract.Data._ID, ContactsContract.Data.MIMETYPE),
+            "${ContactsContract.Data.CONTACT_ID}=? AND ${ContactsContract.Data.MIMETYPE} LIKE ?",
+            arrayOf(contactId.toString(), "%com.whatsapp%"), null)?.use { cur ->
+            while (cur.moveToNext()) {
+                val id = cur.getLong(0); val m = cur.getString(1) ?: ""
+                when {
+                    m.endsWith("voip.call") -> voice = id
+                    m.endsWith("video.call") -> video = id
+                    m.endsWith("profile") -> chat = id
+                }
+            }
+        }
+    } catch (_: Exception) { return null }
+    return WaInfo(chat, voice, video)
+}
+
+private fun openData(ctx: android.content.Context, dataId: Long, mime: String) {
+    try {
+        ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(
+            android.content.ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, dataId), mime)
+            .setPackage("com.whatsapp").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: Exception) { Toast.makeText(ctx, "WhatsApp?", Toast.LENGTH_SHORT).show() }
+}
+
+object Insta {
+    private fun p(ctx: android.content.Context) = ctx.getSharedPreferences("custom", android.content.Context.MODE_PRIVATE)
+    fun get(ctx: android.content.Context, number: String) = p(ctx).getString("ig_" + Spam.normalize(number), "") ?: ""
+    fun set(ctx: android.content.Context, number: String, user: String) =
+        p(ctx).edit().putString("ig_" + Spam.normalize(number), user.trim().removePrefix("@").substringAfterLast("instagram.com/").trim('/')).apply()
+    fun open(ctx: android.content.Context, user: String) {
+        val app = Intent(Intent.ACTION_VIEW, Uri.parse("https://ig.me/m/$user")).setPackage("com.instagram.android")
+        try { ctx.startActivity(app) } catch (_: Exception) {
+            try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://instagram.com/$user"))) } catch (_: Exception) {}
+        }
+    }
+}
 
 fun callTypeIcon(type: Int): Pair<ImageVector, Color> = when (type) {
     CallLog.Calls.OUTGOING_TYPE -> Icons.AutoMirrored.Filled.CallMade to IosGreen
@@ -110,9 +157,45 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
         }
     }
     val saved = id != 0L
+    val wa = remember(id) { whatsappFor(ctx, id) }
+    var igUser by remember { mutableStateOf(Insta.get(ctx, c.number)) }
+    var igEdit by remember { mutableStateOf(false) }
+    var photoMenu by remember { mutableStateOf(false) }
+    val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null && Photos.save(ctx, c.number, uri)) Prefs.mediaVersion++
+    }
+    val pickTone = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
+        @Suppress("DEPRECATION")
+        val u: Uri? = res.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        if (res.resultCode == android.app.Activity.RESULT_OK) try {
+            val v = android.content.ContentValues().apply { put(ContactsContract.Contacts.CUSTOM_RINGTONE, u?.toString()) }
+            ctx.contentResolver.update(android.content.ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, id), v, null, null)
+            Toast.makeText(ctx, trNow("saved"), Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) { Toast.makeText(ctx, trNow("need_contacts_write"), Toast.LENGTH_SHORT).show() }
+    }
+    if (igEdit) {
+        var t by remember { mutableStateOf(igUser) }
+        androidx.compose.material3.AlertDialog(onDismissRequest = { igEdit = false },
+            title = { Text("Instagram") },
+            text = { Column {
+                Text(tr("ig_hint"), fontSize = 13.sp, color = Color.Gray)
+                androidx.compose.material3.OutlinedTextField(t, { t = it }, singleLine = true, placeholder = { Text("@username") })
+            } },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { Insta.set(ctx, c.number, t); igUser = Insta.get(ctx, c.number); igEdit = false }) { Text(tr("save")) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { igEdit = false }) { Text(tr("cancel")) } })
+    }
 
+    val cardBg by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, Prefs.mediaVersion) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Media.cached(ctx, CARD_BG) }
+    }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (Prefs.glass) GlassBackdrop()
+        cardBg?.let {
+            androidx.compose.foundation.Image(it, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = Prefs.dim)))
+        }
         Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 110.dp)) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(44.dp).clip(CircleShape).clickable { if (showHistory) showHistory = false else onClose() },
@@ -120,7 +203,7 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("back"), tint = MaterialTheme.colorScheme.onBackground)
                 }
                 if (showHistory) {
-                    Avatar(c.name, 40.dp)
+                    Avatar(c.name, 40.dp, c.number)
                     Column(Modifier.padding(start = 10.dp)) {
                         Text(c.name, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
                         Text(c.number, fontSize = 13.sp, color = Color.Gray)
@@ -138,7 +221,19 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
                             Text("${tr("mobile")}  ${c.number}", fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
                                 modifier = Modifier.padding(top = 4.dp))
                         }
-                        Avatar(c.name, 64.dp)
+                        Box {
+                            Box(Modifier.clip(CircleShape).clickable { photoMenu = true }) { Avatar(c.name, 64.dp, c.number) }
+                            DropdownMenu(photoMenu, { photoMenu = false }) {
+                                DropdownMenuItem({ Text(tr("set_photo")) }, {
+                                    photoMenu = false
+                                    pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(
+                                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                })
+                                if (Photos.has(ctx, c.number)) DropdownMenuItem({ Text(tr("remove")) }, {
+                                    photoMenu = false; Photos.delete(ctx, c.number); Prefs.mediaVersion++
+                                })
+                            }
+                        }
                     }
                     // SIM pill
                     if (sims.size > 1) Box(Modifier.padding(top = 12.dp)) {
@@ -179,17 +274,51 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
                     }
                 }
 
-                if (hasWhatsApp) Row(
-                    Modifier.padding(14.dp).fillMaxWidth().card().clickable {
-                        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + intlNumber(ctx, c.number)))) } catch (_: Exception) {}
-                    }.padding(horizontal = 20.dp, vertical = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("WhatsApp", fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF25D366)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.AutoMirrored.Filled.Message, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                if (hasWhatsApp) Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp).fillMaxWidth().card()) {
+                    Row(Modifier.fillMaxWidth().clickable {
+                        if (wa?.chat != null) openData(ctx, wa!!.chat!!, "vnd.android.cursor.item/vnd.com.whatsapp.profile")
+                        else try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + intlNumber(ctx, c.number)))) } catch (_: Exception) {}
+                    }.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("WhatsApp", fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
+                            val st = when { wa == null -> tr("wa_unknown"); wa!!.chat != null || wa!!.voice != null -> "✓ " + tr("wa_yes"); else -> tr("wa_no") }
+                            Text(st, fontSize = 13.sp, color = if (wa?.chat != null || wa?.voice != null) IosGreen else Color.Gray)
+                        }
+                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF25D366)), contentAlignment = Alignment.Center) {
+                            Icon(Icons.AutoMirrored.Filled.Message, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    if (wa?.voice != null || wa?.video != null) Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        wa!!.voice?.let { v -> RoundBtn(Icons.Filled.Phone, Color(0xFF25D366), "WhatsApp") { openData(ctx, v, "vnd.android.cursor.item/vnd.com.whatsapp.voip.call") } }
+                        wa!!.video?.let { v -> RoundBtn(Icons.Filled.Videocam, Color(0xFF25D366), "WhatsApp video") { openData(ctx, v, "vnd.android.cursor.item/vnd.com.whatsapp.video.call") } }
                     }
                 }
+
+                // Instagram (linked by hand: Instagram doesn't let apps look people up by phone number)
+                Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp).fillMaxWidth().card()
+                    .combinedClick(onClick = { if (igUser.isBlank()) igEdit = true else Insta.open(ctx, igUser) }, onLong = { igEdit = true })
+                    .padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Instagram", fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
+                        Text(if (igUser.isBlank()) tr("ig_link") else "@$igUser · " + tr("ig_open"), fontSize = 13.sp, color = Color.Gray)
+                    }
+                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFEDA75), Color(0xFFD62976), Color(0xFF4F5BD5)))),
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Videocam, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+
+                // Ringtone for this contact
+                if (saved) Row(Modifier.padding(14.dp).fillMaxWidth().card().clickable {
+                    pickTone.launch(Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER)
+                        .putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_RINGTONE)
+                        .putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                        .putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, c.name))
+                }.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("contact_tone"), fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.Gray)
+                } else Spacer(Modifier.height(14.dp))
 
                 Text(tr("history"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(horizontal = 60.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(30.dp))
@@ -221,8 +350,7 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
         // ---- bottom bar
         Row(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 12.dp)
-                .fillMaxWidth().glass(RoundedCornerShape(30.dp)).clip(RoundedCornerShape(30.dp))
-                .background(if (Prefs.themeStyle == 0) MaterialTheme.colorScheme.surfaceVariant else Color(0xEE202028))
+                .fillMaxWidth().themedCard(RoundedCornerShape(30.dp)).background(Color.Black.copy(alpha = if (Prefs.themeStyle == 0) 0f else 0.35f))
                 .padding(vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
@@ -272,5 +400,9 @@ private fun BarBtn(icon: ImageVector, label: String, tint: Color? = null, onClic
         Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onBackground)
     }
 }
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun Modifier.combinedClick(onClick: () -> Unit, onLong: () -> Unit) =
+    this.then(Modifier.combinedClickable(onClick = onClick, onLongClick = onLong))
 
 @Suppress("unused") private val keepWidth = Modifier.width(0.dp)

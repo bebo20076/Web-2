@@ -186,9 +186,13 @@ fun CallAvatar(name: String, size: Dp) {
     val photo by produceState<ImageBitmap?>(null, Prefs.mediaVersion) {
         value = withContext(Dispatchers.IO) { Media.loadBitmap(ctx, Media.CALL, 700) }
     }
+    val number = CallManager.call.value?.details?.handle?.schemeSpecificPart ?: ""
+    val own = remember(number, Prefs.mediaVersion) { Photos.has(ctx, number) }
     val m = Modifier.size(size).clip(CircleShape)
         .border(2.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+        .avatarFrame(Prefs.frame, androidx.compose.material3.MaterialTheme.colorScheme.primary)
     when {
+        own -> Avatar(name, size, number)
         video != null && !Prefs.lite -> VideoBackground(video, withSound = false, modifier = m)
         photo != null -> Image(photo!!, null, contentScale = ContentScale.Crop, modifier = m)
         else -> Avatar(name, size)

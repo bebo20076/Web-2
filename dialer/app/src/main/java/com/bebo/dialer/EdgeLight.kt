@@ -50,7 +50,9 @@ fun EdgeLight(modifier: Modifier = Modifier.fillMaxSize(), style: Int = Prefs.ed
         val r = Prefs.edgeRadius * density * scale
         val inset = w / 2
         val path = Path().apply {
-            addRoundRect(RoundRect(inset, inset, size.width - inset, size.height - inset, CornerRadius(r, r)))
+            val d = density * scale
+            addRoundRect(RoundRect(inset + Prefs.edgeL * d, inset + Prefs.edgeT * d,
+                size.width - inset - Prefs.edgeRt * d, size.height - inset - Prefs.edgeB * d, CornerRadius(r, r)))
         }
         when (style) {
             1 -> { // rainbow sweep spinning around the frame

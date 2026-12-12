@@ -98,7 +98,7 @@ fun SpeedDialPicker(slot: Int, onDone: () -> Unit) {
                             Modifier.fillMaxWidth().clickable { SpeedDial.set(ctx, slot, c); onDone() }.padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Avatar(c.name, 36.dp)
+                            Avatar(c.name, 36.dp, c.number)
                             Spacer(Modifier.width(10.dp))
                             Column {
                                 Text(c.name, fontSize = 16.sp)

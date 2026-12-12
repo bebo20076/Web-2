@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -76,7 +77,7 @@ fun Empty(text: String) {
 @Composable
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing: String = "",
-               icon: (@Composable () -> Unit)? = null, badge: String = "", onLong: (() -> Unit)? = null,
+               icon: (@Composable () -> Unit)? = null, badge: String = "", onLong: (() -> Unit)? = null, number: String? = null,
                onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLong)
@@ -84,7 +85,7 @@ fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (Prefs.contactStyle != 2) {
-            Avatar(name)
+            Avatar(name, number = number)
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -118,7 +119,7 @@ fun FavoritesScreen(refresh: Int) {
         if (list.isEmpty()) Empty(tr("no_fav"))
         if (Prefs.contactStyle == 1) ContactGrid(list) { Repo.open = it }
         else LazyColumn {
-            items(list) { c -> ContactRow(c.name, c.number) { Repo.open = c } }
+            items(list) { c -> ContactRow(c.name, c.number, number = c.number) { Repo.open = c } }
         }
     }
 }
@@ -128,10 +129,31 @@ fun RecentsScreen(refresh: Int) {
     val ctx = LocalContext.current
     val list = Repo.recents
     var missedOnly by remember { mutableStateOf(false) }
-    val shown = if (missedOnly) list.filter { it.type == CallLog.Calls.MISSED_TYPE } else list
+    var menu by remember { mutableStateOf(false) }
+    val isMissed = { r: RecentCall -> r.type == CallLog.Calls.MISSED_TYPE || r.type == CallLog.Calls.REJECTED_TYPE }
+    val visible = list.filter { it.date > Prefs.hideBefore && !(isMissed(it) && it.date <= Prefs.hideMissedBefore) }
+    val shown = if (missedOnly && Prefs.missedTab) visible.filter { isMissed(it) } else visible
     Column {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center) {
-            Segmented(listOf(tr("all"), tr("missed")), if (missedOnly) 1 else 0) { missedOnly = it == 1 }
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (Prefs.missedTab) Segmented(listOf(tr("all"), tr("missed")), if (missedOnly) 1 else 0) { missedOnly = it == 1 }
+            }
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(Icons.Filled.MoreVert, null, tint = MaterialTheme.colorScheme.onBackground)
+                }
+                androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                    androidx.compose.material3.DropdownMenuItem({ Text(tr("clear_missed")) }, {
+                        Prefs.hideMissedBefore = System.currentTimeMillis(); Prefs.save(); menu = false })
+                    androidx.compose.material3.DropdownMenuItem({ Text(tr("clear_all")) }, {
+                        Prefs.hideBefore = System.currentTimeMillis(); Prefs.save(); menu = false })
+                    if (Prefs.hideBefore > 0 || Prefs.hideMissedBefore > 0)
+                        androidx.compose.material3.DropdownMenuItem({ Text(tr("show_hidden")) }, {
+                            Prefs.hideBefore = 0; Prefs.hideMissedBefore = 0; Prefs.save(); menu = false })
+                    androidx.compose.material3.DropdownMenuItem({ Text(tr(if (Prefs.missedTab) "hide_missed_tab" else "show_missed_tab")) }, {
+                        Prefs.missedTab = !Prefs.missedTab; missedOnly = false; Prefs.save(); menu = false })
+                }
+            }
         }
         LargeTitle(tr("recents"))
         if (shown.isEmpty()) Empty(tr("no_recent"))
@@ -150,6 +172,7 @@ fun RecentsScreen(refresh: Int) {
                     trailing = DateUtils.getRelativeTimeSpanString(r.date).toString(),
                     icon = { Icon(icon, null, tint = Color.Gray, modifier = Modifier.size(14.dp).padding(end = 2.dp)) },
                     badge = if (remember(r.number, Prefs.mediaVersion) { Spam.isReported(ctx, r.number) }) tr("spam") else "",
+                    number = r.number,
                     onLong = {
                         val now = !Spam.isReported(ctx, r.number)
                         Spam.setReported(ctx, r.number, now)
@@ -204,7 +227,7 @@ fun ContactsScreen(refresh: Int) {
                                 .padding(horizontal = 16.dp, vertical = 2.dp))
                     }
                 }
-                item { ContactRow(c.name, c.number) { Repo.open = c } }
+                item { ContactRow(c.name, c.number, number = c.number) { Repo.open = c } }
             }
         }
     }
@@ -329,7 +352,7 @@ fun ContactGrid(list: List<Contact>, onClick: (Contact) -> Unit) {
                     .clickable { onClick(c) }.padding(vertical = 14.dp, horizontal = 6.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Avatar(c.name, 64.dp)
+                Avatar(c.name, 64.dp, c.number)
                 Text(c.name, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp))
             }
@@ -355,7 +378,7 @@ fun FavPicker(onDone: () -> Unit) {
                         val on = Favs.has(c.number)
                         Row(Modifier.fillMaxWidth().clickable { Favs.toggle(ctx, c) }.padding(vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Avatar(c.name, 36.dp)
+                            Avatar(c.name, 36.dp, c.number)
                             Text(c.name, modifier = Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 1)
                             Text(if (on) "★" else "☆", fontSize = 22.sp, color = if (on) Color(0xFFFFCC00) else Color.Gray)
                         }

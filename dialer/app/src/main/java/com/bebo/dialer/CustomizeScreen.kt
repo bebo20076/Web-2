@@ -7,6 +7,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BorderOuter
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Palette
@@ -138,6 +139,7 @@ val Categories = listOf(
     Category("cat_keypad", Icons.Filled.Dialpad, "sum_keypad"),
     Category("cat_incoming", Icons.Filled.PhoneInTalk, "sum_incoming"),
     Category("cat_media", Icons.Filled.Image, "sum_media"),
+    Category("cat_card", Icons.Filled.Person, "sum_card"),
     Category("cat_edge", Icons.Filled.BorderOuter, "sum_edge"),
     Category("cat_sound", Icons.Filled.MusicNote, "sum_sound"),
     Category("cat_sim", Icons.Filled.SimCard, "sum_sim"),
@@ -203,7 +205,21 @@ fun SettingsScreen(isDefault: Boolean, requestDefault: () -> Unit, onClose: () -
                 "cat_spam" -> SpamPage()
                 "cat_access" -> AccessPage()
                 "cat_system" -> SystemPage(isDefault, requestDefault)
+                "cat_card" -> CardPage()
             }
+            val resetCtx = LocalContext.current
+            var askReset by remember { mutableStateOf(false) }
+            OutlinedButton(onClick = { askReset = true }, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Text(tr("reset_page"), color = IosRed)
+            }
+            if (askReset) androidx.compose.material3.AlertDialog(onDismissRequest = { askReset = false },
+                text = { Text(tr("reset_q")) },
+                confirmButton = { TextButton(onClick = {
+                    Prefs.reset(resetCtx, ResetKeys[cat.key].orEmpty())
+                    if (cat.key == "cat_media") listOf(Media.MAIN, Media.CALL, Media.VIDEO).forEach { Prefs.setXf(it, Xf()) }
+                    askReset = false
+                }) { Text(tr("reset"), color = IosRed) } },
+                dismissButton = { TextButton(onClick = { askReset = false }) { Text(tr("cancel")) } })
         }
     }
 }
@@ -365,6 +381,9 @@ private fun EdgePage() {
             Slider(Prefs.edgeRadius, { Prefs.edgeRadius = it }, valueRange = 0f..70f, onValueChangeFinished = { Prefs.save() })
             Text(tr("edge_speed"), color = MaterialTheme.colorScheme.onBackground)
             Slider(Prefs.edgeSpeed, { Prefs.edgeSpeed = it }, valueRange = 0.3f..3f, onValueChangeFinished = { Prefs.save() })
+            Label("edge_sides")
+            EdgeSides(MaterialTheme.colorScheme.onBackground)
+            Hint("edge_sides_hint")
             if (Prefs.lite) Hint("lite_on_note")
         }
     }
@@ -390,12 +409,72 @@ private fun SoundPage() {
             modifier = Modifier.padding(top = 10.dp)) { Text("▶ " + tr("listen")) }
         Hint("rb_note")
     }
-    val vibes = listOf(tr("vb_off"), tr("vb_tap"), tr("vb_double"), tr("vb_long"), tr("vb_heart"))
+    val vibes = listOf(tr("vb_off"), tr("vb_tap"), tr("vb_double"), tr("vb_long"), "💓 " + tr("vb_heart"), tr("vb_triple"), "🆘 SOS",
+        "🌊 " + tr("vb_wave"), "⚡ " + tr("vb_rapid"), "🚪 " + tr("vb_knock"), "💓💓 " + tr("vb_heart2"), "💃 Cha-cha")
     Section(tr("vibe_answer"), "help_vibes") {
         Chips(vibes, Prefs.vibeAnswer) { Prefs.vibeAnswer = it; Prefs.save(); if (it > 0) CallVibes.play(ctx, it - 1) }
     }
     Section(tr("vibe_end")) {
         Chips(vibes, Prefs.vibeEnd) { Prefs.vibeEnd = it; Prefs.save(); if (it > 0) CallVibes.play(ctx, it - 1) }
+    }
+    Section(tr("vibe_mine")) {
+        Chips(vibes, Prefs.vibeMine) { Prefs.vibeMine = it; Prefs.save(); if (it > 0) CallVibes.play(ctx, it - 1) }
+    }
+    Section(tr("ringtone"), "help_ringtone") {
+        OutlinedButton(onClick = {
+            try { ctx.startActivity(Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)) } catch (_: Exception) {}
+        }) { Text(tr("phone_ringtone")) }
+        Hint("ringtone_hint")
+    }
+}
+
+private val ResetKeys = mapOf(
+    "cat_look" to listOf("accent", "dark", "theme", "nav", "cStyle"),
+    "cat_keypad" to listOf("keyShape", "keyFx", "outlined", "haptics", "letters"),
+    "cat_incoming" to listOf("inStyle", "glassCall", "callBg"),
+    "cat_media" to listOf("dim", "blur", "vSound"),
+    "cat_card" to listOf("cardSt", "cardA", "frame"),
+    "cat_edge" to listOf("edge", "edgeC", "edgeW", "edgeR", "edgeS", "edgeT", "edgeB", "edgeL", "edgeRt"),
+    "cat_sound" to listOf("rb", "vbA", "vbE", "vbM"),
+    "cat_sim" to listOf("sim"),
+    "cat_spam" to listOf("spam", "autoBlock"),
+    "cat_access" to listOf("announce", "flash", "sFlash", "vibe", "speakKeys", "large"),
+    "cat_system" to listOf("lite", "full", "pip", "favPhone", "missedTab"),
+)
+
+@Composable
+private fun CardPage() {
+    val accent = MaterialTheme.colorScheme.primary
+    Section(tr("card_style"), "help_card") {
+        Chips(listOf(tr("card_auto"), tr("th_glass"), tr("card_solid"), tr("card_clear"), tr("card_accent")), Prefs.cardStyle) {
+            Prefs.cardStyle = it; Prefs.save()
+        }
+        Label("card_alpha")
+        Slider(Prefs.cardAlpha, { Prefs.cardAlpha = it }, valueRange = 0.2f..1.6f, onValueChangeFinished = { Prefs.save() })
+        // live preview
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp).themedCard().padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Bebo", fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                Avatar("Bebo", 56.dp)
+            }
+        }
+    }
+    Section(tr("card_bg"), "help_card_bg") { MediaPicker(CARD_BG, video = false) }
+    Section(tr("frame"), "help_frame") {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            itemsIndexed(FrameKeys) { i, k ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { Prefs.frame = i; Prefs.save() }
+                        .border(if (Prefs.frame == i) 2.dp else 0.dp, if (Prefs.frame == i) accent else Color.Transparent, RoundedCornerShape(12.dp))
+                        .padding(6.dp)) {
+                    Box(Modifier.size(58.dp).clip(CircleShape)
+                        .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent)))
+                        .avatarFrame(i, accent))
+                    Text(tr(k), fontSize = 11.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
+        }
+        Hint("frame_hint")
     }
 }
 
@@ -443,6 +522,9 @@ private fun SystemPage(isDefault: Boolean, requestDefault: () -> Unit) {
     }
     Section(tr("favorites"), "help_favphone") {
         ToggleRow(tr("fav_phone"), Prefs.favPhone) { Prefs.favPhone = it; Prefs.save() }
+    }
+    Section(tr("recents"), "help_missed_tab") {
+        ToggleRow(tr("missed_tab"), Prefs.missedTab) { Prefs.missedTab = it; Prefs.save() }
     }
     Section(tr("perf"), "help_lite") {
         ToggleRow(tr("lite"), Prefs.lite) { Prefs.lite = it }

@@ -46,14 +46,24 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 
 @Composable
-fun Avatar(name: String, size: Dp = 44.dp) {
+fun Avatar(name: String, size: Dp = 44.dp, number: String? = null) {
     val accent = MaterialTheme.colorScheme.primary
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val photo by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, number, Prefs.mediaVersion) {
+        value = if (number.isNullOrBlank()) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            if (Photos.has(ctx, number)) Media.cached(ctx, Photos.name(number)) else null
+        }
+    }
     Box(
         Modifier.size(size).clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent))),
+            .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent)))
+            .avatarFrame(Prefs.frame, accent),
         contentAlignment = Alignment.Center
     ) {
-        Text(initials(name), color = Color.White, fontWeight = FontWeight.SemiBold,
+        val p = photo
+        if (p != null) androidx.compose.foundation.Image(p, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            modifier = Modifier.matchParentSize())
+        else Text(initials(name), color = Color.White, fontWeight = FontWeight.SemiBold,
             fontSize = (size.value * 0.38f).sp)
     }
 }

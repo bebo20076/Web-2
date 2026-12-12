@@ -43,6 +43,7 @@ class CallService : InCallService() {
                 if (state == Call.STATE_DIALING || state == Call.STATE_CONNECTING) Ringback.start(this@CallService)
                 else Ringback.stop()
                 if (state == Call.STATE_ACTIVE && outgoing && Prefs.vibeAnswer > 0) CallVibes.play(this@CallService, Prefs.vibeAnswer - 1)
+                if (state == Call.STATE_ACTIVE && last == Call.STATE_RINGING && Prefs.vibeMine > 0) CallVibes.play(this@CallService, Prefs.vibeMine - 1)
                 if (state == Call.STATE_DISCONNECTED && (last == Call.STATE_ACTIVE || last == Call.STATE_HOLDING) && Prefs.vibeEnd > 0)
                     CallVibes.play(this@CallService, Prefs.vibeEnd - 1)
                 last = state
