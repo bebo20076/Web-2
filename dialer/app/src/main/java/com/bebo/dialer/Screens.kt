@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -101,9 +103,17 @@ fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing
 @Composable
 fun FavoritesScreen(refresh: Int) {
     val ctx = LocalContext.current
-    val list = Repo.contacts.filter { it.starred }
+    LaunchedEffect(Unit) { Favs.load(ctx) }
+    val list = Favs.items
+    var adding by remember { mutableStateOf(false) }
+    if (adding) FavPicker { adding = false }
     Column {
-        LargeTitle(tr("favorites"))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { LargeTitle(tr("favorites")) }
+            IconButton(onClick = { adding = true }, modifier = Modifier.padding(end = 8.dp)) {
+                Icon(Icons.Filled.Add, tr("add_contact"), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+            }
+        }
         if (list.isEmpty()) Empty(tr("no_fav"))
         if (Prefs.contactStyle == 1) ContactGrid(list) { Repo.open = it }
         else LazyColumn {
@@ -324,4 +334,34 @@ fun ContactGrid(list: List<Contact>, onClick: (Contact) -> Unit) {
             }
         }
     }
+}
+
+/** Pick contacts to add to the app's favorites. */
+@Composable
+fun FavPicker(onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    var q by remember { mutableStateOf("") }
+    val shown = Repo.contacts.filter { q.isBlank() || it.name.contains(q, true) || it.number.contains(q) }.take(80)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(tr("favorites")) },
+        text = {
+            Column {
+                androidx.compose.material3.OutlinedTextField(q, { q = it }, singleLine = true,
+                    placeholder = { Text(tr("search")) }, modifier = Modifier.fillMaxWidth())
+                LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                    items(shown) { c ->
+                        val on = Favs.has(c.number)
+                        Row(Modifier.fillMaxWidth().clickable { Favs.toggle(ctx, c) }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Avatar(c.name, 36.dp)
+                            Text(c.name, modifier = Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 1)
+                            Text(if (on) "★" else "☆", fontSize = 22.sp, color = if (on) Color(0xFFFFCC00) else Color.Gray)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text("OK") } }
+    )
 }

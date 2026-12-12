@@ -108,7 +108,8 @@ object Prefs {
         outlinedKeys = p.getBoolean("outlined", false)
         haptics = p.getBoolean("haptics", true)
         showLetters = p.getBoolean("letters", true)
-        lang = p.getInt("lang", 0).coerceIn(0, 2)
+        lang = if (p.contains("lang")) p.getInt("lang", 0).coerceIn(0, 2)
+               else when (java.util.Locale.getDefault().language) { "ar" -> 1; "fr" -> 2; else -> 0 } // follow the phone at first
         dim = p.getFloat("dim", 0.35f)
         blur = p.getInt("blur", 0)
         incomingStyle = p.getInt("inStyle", 0)

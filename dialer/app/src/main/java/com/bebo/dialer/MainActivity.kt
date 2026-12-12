@@ -111,6 +111,8 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
     var refresh by remember { mutableIntStateOf(0) }
     val roleManager = remember { ctx.getSystemService(RoleManager::class.java) }
     var isDefault by remember { mutableStateOf(roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) }
+    // re-check every time the app comes back, so changing the default Phone app elsewhere is noticed
+    LaunchedEffect(resumes) { isDefault = roleManager.isRoleHeld(RoleManager.ROLE_DIALER) }
 
     val permLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()

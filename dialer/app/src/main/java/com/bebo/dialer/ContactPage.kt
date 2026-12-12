@@ -102,7 +102,7 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
     var simPick by remember { mutableIntStateOf(ContactSim.get(ctx, c.number)) }
     var simMenu by remember { mutableStateOf(false) }
     val id = remember(c) { if (c.id != 0L) c.id else lookupContactId(ctx, c.number) }
-    var starred by remember { mutableStateOf(c.starred) }
+    var starred by remember { Favs.load(ctx); mutableStateOf(Favs.has(c.number)) }
     var blocked by remember { mutableStateOf(Spam.isReported(ctx, c.number)) }
     val hasWhatsApp = remember {
         listOf("com.whatsapp", "com.whatsapp.w4b").any {
@@ -226,10 +226,9 @@ fun ContactPage(c: Contact, onClose: () -> Unit) {
                 .padding(vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            if (saved) BarBtn(if (starred) Icons.Filled.Star else Icons.Filled.StarBorder, tr("favorites"),
+            BarBtn(if (starred) Icons.Filled.Star else Icons.Filled.StarBorder, tr("favorites"),
                 if (starred) Color(0xFFFFCC00) else null) {
-                if (setStarred(ctx, id, !starred)) starred = !starred
-                else Toast.makeText(ctx, trNow("need_contacts_write"), Toast.LENGTH_SHORT).show()
+                Favs.toggle(ctx, c); starred = !starred
             }
             if (saved) BarBtn(Icons.Filled.Edit, tr("edit")) {
                 try {
