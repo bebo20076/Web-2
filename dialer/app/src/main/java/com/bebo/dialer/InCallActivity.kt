@@ -120,7 +120,6 @@ class InCallActivity : ComponentActivity() {
         setTurnScreenOn(true)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         Prefs.init(this)
-        Media.cached(this, Media.CALL)
         if (android.os.Build.VERSION.SDK_INT >= 30) window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }

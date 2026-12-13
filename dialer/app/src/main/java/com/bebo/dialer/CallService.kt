@@ -14,6 +14,8 @@ class CallService : InCallService() {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        // decode the call wallpaper early so the call screen can show it on its first frame
+        Thread { Media.cached(this, Media.CALL) }.start()
     }
 
     override fun onCallAdded(call: Call) {
@@ -28,6 +30,7 @@ class CallService : InCallService() {
         }
         CallManager.add(call)
         showUi(call)
+        Thread { Photos.best(this, number) }.start()
         @Suppress("DEPRECATION")
         if (call.state == Call.STATE_DIALING || call.state == Call.STATE_CONNECTING) Ringback.start(this)
         if (ringingNow) {
@@ -73,7 +76,10 @@ class CallService : InCallService() {
 
     @Suppress("DEPRECATION")
     private fun showUi(call: Call) {
-        val intent = Intent(this, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = Intent(this, InCallActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        // open the screen first, the notification (needs a contacts lookup) comes right after
+        try { startActivity(intent) } catch (_: Exception) {}
         val pi = PendingIntent.getActivity(
             this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
@@ -95,7 +101,6 @@ class CallService : InCallService() {
             .setFullScreenIntent(pi, true)
             .build()
         try { nm.notify(NOTIF_ID, n) } catch (_: SecurityException) {}
-        try { startActivity(intent) } catch (_: Exception) {}
     }
 
     companion object { const val NOTIF_ID = 42 }

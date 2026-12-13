@@ -40,6 +40,7 @@
 
         <activity android:name=".InCallActivity" android:exported="false"
             android:launchMode="singleInstance"
+            android:theme="@style/CallTheme"
             android:supportsPictureInPicture="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:excludeFromRecents="true"
