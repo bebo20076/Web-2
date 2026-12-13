@@ -26,21 +26,45 @@ object Ringback {
     private var player: MediaPlayer? = null
     private val handler = Handler(Looper.getMainLooper())
 
-    fun start(ctx: Context, sound: Int = Prefs.ringback, preview: Boolean = false) {
+    /** Waiting song chosen for one person (plays instead of the general sound). */
+    fun songName(number: String) = "songs/" + Spam.normalize(number).ifEmpty { "x" }
+    fun hasSong(ctx: Context, number: String) = number.isNotBlank() && File(ctx.filesDir, songName(number)).exists()
+
+    private var playing: String? = null   // file currently playing (so DIALING→CONNECTING doesn't restart it)
+    private var appCtx: Context? = null
+
+    private fun posKey(f: String) = "pos_" + f.replace('/', '_')
+
+    fun start(ctx: Context, sound: Int = Prefs.ringback, preview: Boolean = false, number: String = "", songFile: String? = null) {
+        val file = songFile ?: when {
+            hasSong(ctx, number) -> songName(number)
+            sound == 7 -> CUSTOM_FILE
+            else -> null
+        }
+        if (!preview && file != null && file == playing && player != null) return
         stop()
-        if (sound == 0) return
+        if (file == null && sound == 0) return
+        appCtx = ctx.applicationContext
         val usage = if (preview) AudioAttributes.USAGE_MEDIA else AudioAttributes.USAGE_VOICE_COMMUNICATION
         val attrs = AudioAttributes.Builder().setUsage(usage)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-        if (sound == 7) {
-            val f = File(ctx.filesDir, CUSTOM_FILE)
+        if (file != null) {
+            val f = File(ctx.filesDir, file)
             if (!f.exists()) return
+            val sp = ctx.getSharedPreferences("custom", Context.MODE_PRIVATE)
             try {
                 player = MediaPlayer().apply {
                     setAudioAttributes(attrs); setDataSource(f.path); isLooping = true
                     setVolume(Prefs.ringbackVol, Prefs.ringbackVol)
-                    setOnPreparedListener { it.start() }; prepareAsync()
+                    setOnPreparedListener {
+                        // carry on from where it stopped last time
+                        val pos = sp.getInt(posKey(file), 0)
+                        if (pos in 1 until it.duration - 3000) it.seekTo(pos)
+                        it.start()
+                    }
+                    prepareAsync()
                 }
+                playing = file
             } catch (_: Exception) {}
         } else {
             val pcm = synth(sound)
@@ -61,8 +85,25 @@ object Ringback {
         if (preview) handler.postDelayed({ stop() }, 4000)
     }
 
+    /** Fade the song out gently (used when the other person answers). */
+    fun fadeOut() {
+        val p = player ?: run { stop(); return }
+        handler.removeCallbacksAndMessages(null)
+        val steps = 10
+        for (i in 1..steps) handler.postDelayed({
+            val v = Prefs.ringbackVol * (1f - i.toFloat() / steps)
+            try { p.setVolume(v, v) } catch (_: Exception) {}
+            if (i == steps) stop()
+        }, i * 80L)
+    }
+
     fun stop() {
         handler.removeCallbacksAndMessages(null)
+        val f = playing; val c = appCtx
+        try { if (f != null && c != null && player != null)
+            c.getSharedPreferences("custom", Context.MODE_PRIVATE).edit().putInt(posKey(f), player!!.currentPosition).apply()
+        } catch (_: Exception) {}
+        playing = null
         try { track?.stop() } catch (_: Exception) {}
         try { track?.release() } catch (_: Exception) {}
         try { player?.release() } catch (_: Exception) {}

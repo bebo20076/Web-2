@@ -32,7 +32,7 @@ class CallService : InCallService() {
         showUi(call)
         Thread { Photos.best(this, number) }.start()
         @Suppress("DEPRECATION")
-        if (call.state == Call.STATE_DIALING || call.state == Call.STATE_CONNECTING) Ringback.start(this)
+        if (call.state == Call.STATE_DIALING || call.state == Call.STATE_CONNECTING) Ringback.start(this, number = number)
         if (ringingNow) {
             val spoken = lookupName(this, number) ?: if (number.isEmpty()) trNow("unknown") else number.toList().joinToString(" ")
             val spam = Spam.check(this, number, call)
@@ -43,7 +43,8 @@ class CallService : InCallService() {
             override fun onStateChanged(c: Call, state: Int) {
                 if (state != Call.STATE_RINGING) RingAssist.stop(this@CallService)
                 val outgoing = last == Call.STATE_DIALING || last == Call.STATE_CONNECTING
-                if (state == Call.STATE_DIALING || state == Call.STATE_CONNECTING) Ringback.start(this@CallService)
+                if (state == Call.STATE_DIALING || state == Call.STATE_CONNECTING) Ringback.start(this@CallService, number = number)
+                else if (state == Call.STATE_ACTIVE) Ringback.fadeOut()
                 else Ringback.stop()
                 if (state == Call.STATE_ACTIVE && outgoing && Prefs.vibeAnswer > 0) CallVibes.play(this@CallService, Prefs.vibeAnswer - 1)
                 if (state == Call.STATE_ACTIVE && last == Call.STATE_RINGING && Prefs.vibeMine > 0) CallVibes.play(this@CallService, Prefs.vibeMine - 1)

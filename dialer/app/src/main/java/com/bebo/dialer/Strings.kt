@@ -5,6 +5,10 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "waiting_song" to "Waiting song",
+    "waiting_song_hint" to "Your own song while you wait for them to answer. Only you hear it.",
+    "waiting_song_on" to "On · plays until they answer",
+    "change" to "Change",
     "rb_volume" to "Sound volume (it plays in your ear)",
     "rate_app" to "Rate the app",
     "share_app" to "Share the app",
@@ -195,6 +199,10 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "waiting_song" to "أغنية الانتظار",
+    "waiting_song_hint" to "أغنيتك وإنت مستني الشخص ده يرد. إنت بس اللي بتسمعها.",
+    "waiting_song_on" to "شغالة · بتشتغل لحد ما يرد",
+    "change" to "غيّر",
     "rb_volume" to "علو الصوت (بيطلع في ودنك)",
     "rate_app" to "قيّم البرنامج",
     "share_app" to "شارك البرنامج",
@@ -385,6 +393,10 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "waiting_song" to "Musique d’attente",
+    "waiting_song_hint" to "Votre chanson pendant que vous attendez qu’il réponde. Vous seul l’entendez.",
+    "waiting_song_on" to "Activée · jusqu’à la réponse",
+    "change" to "Changer",
     "rb_volume" to "Volume (joué dans l’écouteur)",
     "rate_app" to "Noter l’app",
     "share_app" to "Partager l’app",
@@ -517,6 +529,10 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "waiting_song" to "Oghneyet el entezar",
+    "waiting_song_hint" to "Oghneytak w enta mestany yerod. Enta bas elly btesma3ha.",
+    "waiting_song_on" to "Shaghala · le7ad ma yerod",
+    "change" to "Ghayar",
     "rb_volume" to "3olw el sot (beytla3 fe wednak)",
     "rate_app" to "Qayem el app",
     "share_app" to "Share el app",

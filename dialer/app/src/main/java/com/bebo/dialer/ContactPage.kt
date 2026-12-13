@@ -164,6 +164,18 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
     var igEdit by remember { mutableStateOf(false) }
     var photoMenu by remember { mutableStateOf(false) }
     var bgMenu by remember { mutableStateOf(false) }
+    var hasSong by remember { mutableStateOf(Ringback.hasSong(ctx, c.number)) }
+    var songMenu by remember { mutableStateOf(false) }
+    val pickSong = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            java.io.File(ctx.filesDir, "songs").mkdirs()
+            ctx.getSharedPreferences("custom", android.content.Context.MODE_PRIVATE).edit()
+                .remove("pos_" + Ringback.songName(c.number).replace('/', '_')).apply()
+            hasSong = Media.save(ctx, uri, Ringback.songName(c.number))
+            if (hasSong) Toast.makeText(ctx, trNow("saved"), Toast.LENGTH_SHORT).show()
+        }
+    }
     val pickBg = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
@@ -340,6 +352,26 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
                         .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFEDA75), Color(0xFFD62976), Color(0xFF4F5BD5)))),
                         contentAlignment = Alignment.Center) {
                         Icon(Icons.Filled.Videocam, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+
+                // Waiting song: plays in your ear while you wait for this person to answer
+                Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
+                    Row(Modifier.fillMaxWidth().card().clickable { if (hasSong) songMenu = true else pickSong.launch(arrayOf("audio/*")) }
+                        .padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("🎧 " + tr("waiting_song"), fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
+                            Text(tr(if (hasSong) "waiting_song_on" else "waiting_song_hint"), fontSize = 13.sp,
+                                color = if (hasSong) IosGreen else Color.Gray)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.Gray)
+                    }
+                    DropdownMenu(songMenu, { songMenu = false; Ringback.stop() }) {
+                        DropdownMenuItem({ Text("▶ " + tr("listen")) }, { Ringback.start(ctx, preview = true, songFile = Ringback.songName(c.number)) })
+                        DropdownMenuItem({ Text(tr("change")) }, { songMenu = false; Ringback.stop(); pickSong.launch(arrayOf("audio/*")) })
+                        DropdownMenuItem({ Text(tr("remove"), color = IosRed) }, {
+                            songMenu = false; Ringback.stop(); Media.delete(ctx, Ringback.songName(c.number)); hasSong = false
+                        })
                     }
                 }
 
