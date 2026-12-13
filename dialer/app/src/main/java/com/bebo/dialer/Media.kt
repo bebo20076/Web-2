@@ -190,14 +190,14 @@ fun CallAvatar(name: String, size: Dp) {
     val own by produceState(false, number, Prefs.mediaVersion) {
         value = withContext(Dispatchers.IO) { Photos.best(ctx, number) != null }
     }
-    val m = Modifier.size(size).clip(CircleShape)
-        .border(2.dp, Color.White.copy(alpha = 0.5f), CircleShape)
-        .avatarFrame(Prefs.frame, androidx.compose.material3.MaterialTheme.colorScheme.primary)
-    when {
-        own -> Avatar(name, size, number)
-        video != null && !Prefs.lite -> VideoBackground(video, withSound = false, modifier = m)
-        photo != null -> Image(photo!!, null, contentScale = ContentScale.Crop, modifier = m)
-        else -> Avatar(name, size)
+    if (own || (video == null || Prefs.lite) && photo == null) { Avatar(name, size, if (own) number else null); return }
+    // frame sits around the photo/video, not on top of it
+    val inner = if (Prefs.frame != 0) size * FRAME_INNER else size
+    Box(Modifier.size(size).avatarFrame(Prefs.frame, androidx.compose.material3.MaterialTheme.colorScheme.primary),
+        contentAlignment = Alignment.Center) {
+        val m = Modifier.size(inner).clip(CircleShape).border(2.dp, Color.White.copy(alpha = 0.5f), CircleShape)
+        if (video != null && !Prefs.lite) VideoBackground(video, withSound = false, modifier = m)
+        else Image(photo!!, null, contentScale = ContentScale.Crop, modifier = m)
     }
 }
 

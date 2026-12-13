@@ -510,9 +510,10 @@ private fun CardPage() {
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable { Prefs.frame = i; Prefs.save() }
                         .border(if (Prefs.frame == i) 2.dp else 0.dp, if (Prefs.frame == i) accent else Color.Transparent, RoundedCornerShape(12.dp))
                         .padding(6.dp)) {
-                    Box(Modifier.size(58.dp).clip(CircleShape)
-                        .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent)))
-                        .avatarFrame(i, accent))
+                    Box(Modifier.size(58.dp).avatarFrame(i, accent), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(if (i == 0) 58.dp else 58.dp * FRAME_INNER).clip(CircleShape)
+                            .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent))))
+                    }
                     Text(tr(k), fontSize = 11.sp, color = Color.Gray, modifier = Modifier.padding(top = 4.dp))
                 }
             }

@@ -60,6 +60,9 @@ object Photos {
     fun clearSystemCache() = sysCache.clear()
 }
 
+/** Share of the avatar size left for the photo inside a frame. */
+const val FRAME_INNER = 0.76f
+
 val FrameKeys = listOf("fr_none", "fr_gold", "fr_wood", "fr_marble", "fr_tile", "fr_tree", "fr_neon", "fr_rainbow", "fr_flowers", "fr_stone", "fr_ice")
 
 /** Draws the chosen frame (wood, marble, tile, leaves…) as a ring on top of a round avatar. */

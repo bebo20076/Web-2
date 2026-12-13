@@ -54,17 +54,20 @@ fun Avatar(name: String, size: Dp = 44.dp, number: String? = null) {
             Photos.best(ctx, number)
         }
     }
-    Box(
-        Modifier.size(size).clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent)))
-            .avatarFrame(Prefs.frame, accent),
-        contentAlignment = Alignment.Center
-    ) {
-        val p = photo
-        if (p != null) androidx.compose.foundation.Image(p, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            modifier = Modifier.matchParentSize())
-        else Text(initials(name), color = Color.White, fontWeight = FontWeight.SemiBold,
-            fontSize = (size.value * 0.38f).sp)
+    // the frame is drawn around the circle, so it never covers the photo
+    val inner = if (Prefs.frame != 0) size * FRAME_INNER else size
+    Box(Modifier.size(size).avatarFrame(Prefs.frame, accent), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(inner).clip(CircleShape)
+                .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent))),
+            contentAlignment = Alignment.Center
+        ) {
+            val p = photo
+            if (p != null) androidx.compose.foundation.Image(p, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.matchParentSize())
+            else Text(initials(name), color = Color.White, fontWeight = FontWeight.SemiBold,
+                fontSize = (inner.value * 0.38f).sp)
+        }
     }
 }
 
