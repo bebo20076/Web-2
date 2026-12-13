@@ -15,7 +15,7 @@ class CallService : InCallService() {
         super.onCreate()
         Prefs.init(this)
         // decode the call wallpaper early so the call screen can show it on its first frame
-        Thread { Media.cached(this, Media.CALL) }.start()
+        Thread { Media.cached(this, Media.CALL); updateWallAccent(this) }.start()
     }
 
     override fun onCallAdded(call: Call) {

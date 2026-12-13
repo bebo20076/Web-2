@@ -58,6 +58,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -138,6 +140,8 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
         roleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER))
     }
 
+    val appCtx = LocalContext.current
+    LaunchedEffect(Prefs.mediaVersion) { withContext(Dispatchers.IO) { updateWallAccent(appCtx) } }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     if (Prefs.glass) GlassBackdrop()
     if (Prefs.themeStyle == 4) GradientBackdrop()

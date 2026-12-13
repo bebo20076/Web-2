@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "wall_accent_hint" to "The last colour (🖼) is taken from your app wallpaper and changes when you change the wallpaper.",
     "person_bg" to "Background for this person",
     "person_bg_remove" to "Remove this background",
     "paste" to "Paste",
@@ -190,6 +191,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "wall_accent_hint" to "آخر لون (🖼) بيتاخد من خلفية البرنامج، وبيتغير لوحده لما تغيّر الخلفية.",
     "person_bg" to "خلفية للشخص ده",
     "person_bg_remove" to "شيل الخلفية دي",
     "paste" to "لصق",
@@ -375,6 +377,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "wall_accent_hint" to "La dernière couleur (🖼) vient de votre fond d’écran.",
     "person_bg" to "Fond pour ce contact",
     "person_bg_remove" to "Retirer ce fond",
     "paste" to "Coller",
@@ -502,6 +505,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "wall_accent_hint" to "A5er loon (🖼) beyt5ad mn 5alfeyet el app w beyetghayar lwa7do.",
     "person_bg" to "5alfeya lel shakhs da",
     "person_bg_remove" to "Shil el 5alfeya di",
     "paste" to "Lazk",

@@ -310,9 +310,11 @@ private fun LookPage() {
                 Box(Modifier.size(32.dp).clip(CircleShape).background(c).clickable { Prefs.accent = i; Prefs.save() },
                     contentAlignment = Alignment.Center) {
                     if (Prefs.accent == i) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                    else if (i == WALL_ACCENT) Icon(Icons.Filled.Image, null, tint = Color.White, modifier = Modifier.size(16.dp))
                 }
             }
         }
+        Hint("wall_accent_hint")
     }
     Section(tr("appearance"), "help_appearance") {
         Segmented(listOf(tr("system"), tr("light"), tr("dark")), Prefs.darkMode) { Prefs.darkMode = it; Prefs.save() }

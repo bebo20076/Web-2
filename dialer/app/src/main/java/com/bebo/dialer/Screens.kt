@@ -3,6 +3,7 @@ package com.bebo.dialer
 import android.provider.CallLog
 import android.text.format.DateUtils
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -269,7 +270,7 @@ fun KeypadScreen(initial: String, trigger: Int) {
     val haptic = LocalHapticFeedback.current
     var number by remember(initial, trigger) { mutableStateOf(initial) }
     val dark = isDark()
-    val tap = { if (Prefs.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    val tap = { keyBuzz(ctx) }
     val say: (String) -> Unit = { d -> if (Prefs.speakKeys) Speech.say(when (d) { "*" -> "star"; "#" -> "hash"; else -> d }) }
     LaunchedEffect(Unit) { if (Prefs.speakKeys) Speech.init(ctx) }
     val name = remember(number) { if (number.length >= 3) lookupName(ctx, number) else null }
@@ -344,13 +345,16 @@ fun KeypadScreen(initial: String, trigger: Int) {
             ) { Icon(Icons.Filled.Phone, "Call", tint = Color.White, modifier = Modifier.size(36.dp)) }
             Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
                 if (number.isNotEmpty()) Box(
-                    Modifier.size(56.dp).clip(CircleShape).combinedClickable(
+                    Modifier.size(56.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.16f))
+                        .border(1.dp, MaterialTheme.colorScheme.onBackground.copy(alpha = 0.25f), CircleShape)
+                        .combinedClickable(
                         onClick = { tap(); number = number.dropLast(1) },
-                        onLongClick = { if (Prefs.haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress); number = "" }
+                        onLongClick = { keyBuzz(ctx, long = true); number = "" }
                     ),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Backspace, "Delete", tint = Color.Gray, modifier = Modifier.size(30.dp))
+                    Icon(Icons.AutoMirrored.Filled.Backspace, "Delete", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(28.dp))
                 }
             }
         }

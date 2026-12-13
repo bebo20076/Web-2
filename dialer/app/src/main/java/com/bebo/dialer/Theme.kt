@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.geometry.Offset
@@ -32,10 +33,42 @@ import androidx.compose.foundation.layout.fillMaxSize
 val IosGreen = Color(0xFF34C759)
 val IosRed = Color(0xFFFF3B30)
 
-val Accents = listOf(
+/** Last entry = colour taken from your wallpaper ("From wallpaper"). */
+val Accents = androidx.compose.runtime.mutableStateListOf(
     Color(0xFF007AFF), Color(0xFF34C759), Color(0xFFFF9500), Color(0xFFAF52DE),
     Color(0xFFFF2D55), Color(0xFF5AC8FA), Color(0xFFFF3B30), Color(0xFF5856D6),
+    Color(0xFF6E8BFF),
 )
+const val WALL_ACCENT = 8
+
+/** Picks the most common lively colour of a picture. */
+fun wallpaperColor(bmp: android.graphics.Bitmap): Color? {
+    val small = android.graphics.Bitmap.createScaledBitmap(bmp, 48, 48, true)
+    val bins = FloatArray(36); val hsv = FloatArray(3)
+    for (x in 0 until 48) for (y in 0 until 48) {
+        android.graphics.Color.colorToHSV(small.getPixel(x, y), hsv)
+        if (hsv[1] < 0.25f || hsv[2] < 0.25f) continue
+        bins[(hsv[0] / 10f).toInt().coerceIn(0, 35)] += hsv[1] * hsv[2]
+    }
+    val best = bins.indices.maxByOrNull { bins[it] } ?: return null
+    if (bins[best] < 3f) return null // almost no colour (black & white picture)
+    return Color.hsv(best * 10f + 5f, 0.75f, 0.95f)
+}
+
+fun updateWallAccent(ctx: Context) {
+    val c = Media.cached(ctx, Media.MAIN)?.asAndroidBitmap()?.let { wallpaperColor(it) } ?: Color(0xFF6E8BFF)
+    Accents[WALL_ACCENT] = c
+}
+
+/** Short click you can feel on every key (works even when the phone's touch vibration is off). */
+fun keyBuzz(ctx: Context, long: Boolean = false) {
+    if (!Prefs.haptics) return
+    val v = ctx.getSystemService(android.os.Vibrator::class.java) ?: return
+    try {
+        v.vibrate(if (long) android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_HEAVY_CLICK)
+                  else android.os.VibrationEffect.createOneShot(18, 200))
+    } catch (_: Exception) {}
+}
 
 class CallBackground(val name: String, val colors: List<Color>)
 
