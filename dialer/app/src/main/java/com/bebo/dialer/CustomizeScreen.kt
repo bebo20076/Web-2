@@ -226,6 +226,22 @@ fun SettingsScreen(isDefault: Boolean, requestDefault: () -> Unit, onClose: () -
                     }
                 }
             }
+            // quiet rate / share links at the very bottom of settings (never pops up by itself)
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.Center) {
+                TextButton(onClick = {
+                    val pkg = ctx.packageName
+                    try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))) }
+                    catch (_: Exception) {
+                        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg"))) } catch (_: Exception) {}
+                    }
+                }) { Text("⭐ " + tr("rate_app"), color = Color.Gray, fontSize = 14.sp) }
+                Text("·", color = Color.Gray, modifier = Modifier.align(Alignment.CenterVertically))
+                TextButton(onClick = {
+                    val link = "https://play.google.com/store/apps/details?id=${ctx.packageName}"
+                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, trNow("share_text") + "\n" + link), null))
+                }) { Text("📤 " + tr("share_app"), color = Color.Gray, fontSize = 14.sp) }
+            }
         } else {
             // category header
             Row(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(catBrush(cat.key)).padding(20.dp),

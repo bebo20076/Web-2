@@ -5,6 +5,9 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "rate_app" to "Rate the app",
+    "share_app" to "Share the app",
+    "share_text" to "Try this phone app, you can customize everything:",
     "wall_accent_hint" to "The last colour (🖼) is taken from your app wallpaper and changes when you change the wallpaper.",
     "person_bg" to "Background for this person",
     "person_bg_remove" to "Remove this background",
@@ -191,6 +194,9 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "rate_app" to "قيّم البرنامج",
+    "share_app" to "شارك البرنامج",
+    "share_text" to "جرّب برنامج الاتصال ده، تقدر تغيّر شكل كل حاجة فيه:",
     "wall_accent_hint" to "آخر لون (🖼) بيتاخد من خلفية البرنامج، وبيتغير لوحده لما تغيّر الخلفية.",
     "person_bg" to "خلفية للشخص ده",
     "person_bg_remove" to "شيل الخلفية دي",
@@ -377,6 +383,9 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "rate_app" to "Noter l’app",
+    "share_app" to "Partager l’app",
+    "share_text" to "Essayez cette app téléphone, tout est personnalisable :",
     "wall_accent_hint" to "La dernière couleur (🖼) vient de votre fond d’écran.",
     "person_bg" to "Fond pour ce contact",
     "person_bg_remove" to "Retirer ce fond",
@@ -505,6 +514,9 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "rate_app" to "Qayem el app",
+    "share_app" to "Share el app",
+    "share_text" to "Garab el app da, te2dar tghayar shakl kol 7aga:",
     "wall_accent_hint" to "A5er loon (🖼) beyt5ad mn 5alfeyet el app w beyetghayar lwa7do.",
     "person_bg" to "5alfeya lel shakhs da",
     "person_bg_remove" to "Shil el 5alfeya di",
