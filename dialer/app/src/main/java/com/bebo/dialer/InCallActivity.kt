@@ -93,6 +93,21 @@ import kotlin.math.roundToInt
 
 class InCallActivity : ComponentActivity() {
     private var inPip by mutableStateOf(false)
+    private var proximity: android.os.PowerManager.WakeLock? = null
+
+    fun setProximity(on: Boolean) {
+        val pm = getSystemService(android.os.PowerManager::class.java) ?: return
+        if (on) {
+            if (proximity == null && pm.isWakeLockLevelSupported(android.os.PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK))
+                proximity = pm.newWakeLock(android.os.PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "dialer:proximity")
+            proximity?.let { if (!it.isHeld) it.acquire(3 * 60 * 60 * 1000L) }
+        } else proximity?.let { if (it.isHeld) it.release(android.os.PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY) }
+    }
+
+    override fun onDestroy() {
+        setProximity(false)
+        super.onDestroy()
+    }
 
     fun canPip(): Boolean {
         val st = CallManager.state.value
@@ -127,6 +142,12 @@ class InCallActivity : ComponentActivity() {
         val preview = intent.getBooleanExtra("preview", false)
         setContent {
             LaunchedEffect(Prefs.fullscreen) { applyFullscreen(Prefs.fullscreen) }
+            // turn the screen off when the phone is at your ear (earpiece only, not speaker / headset / Bluetooth)
+            val st by CallManager.state.collectAsState()
+            val au by CallManager.audio.collectAsState()
+            val earpiece = au == null || au?.route == android.telecom.CallAudioState.ROUTE_EARPIECE
+            val talking = !preview && (st == Call.STATE_ACTIVE || st == Call.STATE_DIALING || st == Call.STATE_CONNECTING || st == Call.STATE_HOLDING)
+            LaunchedEffect(talking && earpiece && !inPip) { setProximity(talking && earpiece && !inPip) }
             DialerTheme {
                 if (inPip) PipView() else InCallScreen(preview, onCamera = {
                     if (canPip()) enterPip()
