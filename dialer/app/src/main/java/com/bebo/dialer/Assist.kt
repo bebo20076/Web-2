@@ -50,16 +50,27 @@ object Speech {
         if (t == null || !ready) { pending = text; loudPending = loud; return }
         t.language = when (Prefs.lang) { 1 -> Locale("ar"); 2 -> Locale.FRENCH; else -> Locale.ENGLISH }
         t.setAudioAttributes(AudioAttributes.Builder()
-            .setUsage(if (loud) AudioAttributes.USAGE_NOTIFICATION_RINGTONE else AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+            .setUsage(if (loud) AudioAttributes.USAGE_ALARM else AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
         if (loud) duck(true)
         val params = android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f) }
         t.speak(text, if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, params, if (loud) "announce" else "dialer")
     }
 
-    /** Ask music apps to lower their volume while we speak. */
+    private var savedRing = -1
+
+    /** Ask music apps to lower their volume while we speak, and turn the ringtone down so the name is clear. */
     private fun duck(on: Boolean) {
         val a = am ?: return
+        try {
+            val s = android.media.AudioManager.STREAM_RING
+            if (on && savedRing < 0) {
+                savedRing = a.getStreamVolume(s)
+                a.setStreamVolume(s, maxOf(1, savedRing / 4), 0)
+            } else if (!on && savedRing >= 0) {
+                a.setStreamVolume(s, savedRing, 0); savedRing = -1
+            }
+        } catch (_: Exception) { savedRing = -1 }
         try {
             if (on && focus == null) {
                 focus = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
