@@ -20,6 +20,7 @@ object Speech {
 
     fun init(ctx: Context) {
         if (tts != null) return
+        am = ctx.applicationContext.getSystemService(android.media.AudioManager::class.java)
         tts = TextToSpeech(ctx.applicationContext) { status ->
             ready = status == TextToSpeech.SUCCESS
             if (ready) {
@@ -28,20 +29,48 @@ object Speech {
                         .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
                 )
-                pending?.let { say(it) }
+                tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(id: String?) {}
+                    override fun onDone(id: String?) { if (id == "announce") Handler(Looper.getMainLooper()).postDelayed({ if (tts?.isSpeaking != true) duck(false) }, 300) }
+                    @Deprecated("Deprecated in Java") override fun onError(id: String?) { duck(false) }
+                })
+                pending?.let { say(it, loud = loudPending) }
                 pending = null
             }
         }
     }
 
-    fun say(text: String, flush: Boolean = true) {
+    private var loudPending = false
+    private var focus: android.media.AudioFocusRequest? = null
+    private var am: android.media.AudioManager? = null
+
+    /** [loud] = caller announcement: louder stream and music in other apps is turned down while it speaks. */
+    fun say(text: String, flush: Boolean = true, loud: Boolean = false) {
         val t = tts
-        if (t == null || !ready) { pending = text; return }
+        if (t == null || !ready) { pending = text; loudPending = loud; return }
         t.language = when (Prefs.lang) { 1 -> Locale("ar"); 2 -> Locale.FRENCH; else -> Locale.ENGLISH }
-        t.speak(text, if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "dialer")
+        t.setAudioAttributes(AudioAttributes.Builder()
+            .setUsage(if (loud) AudioAttributes.USAGE_NOTIFICATION_RINGTONE else AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+        if (loud) duck(true)
+        val params = android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f) }
+        t.speak(text, if (flush) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, params, if (loud) "announce" else "dialer")
     }
 
-    fun stop() { tts?.stop() }
+    /** Ask music apps to lower their volume while we speak. */
+    private fun duck(on: Boolean) {
+        val a = am ?: return
+        try {
+            if (on && focus == null) {
+                focus = android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()).build()
+                a.requestAudioFocus(focus!!)
+            } else if (!on) focus?.let { a.abandonAudioFocusRequest(it); focus = null }
+        } catch (_: Exception) {}
+    }
+
+    fun stop() { tts?.stop(); duck(false) }
 }
 
 /**
@@ -57,14 +86,17 @@ object RingAssist {
         if (running) return
         running = true
         val app = ctx.applicationContext
-        if (Prefs.announceCaller || spam) {
+        val silent = app.getSystemService(android.media.AudioManager::class.java)?.ringerMode != android.media.AudioManager.RINGER_MODE_NORMAL
+        if ((Prefs.announceCaller || spam) && (!silent || Prefs.announceSilent)) {
             Speech.init(app)
+            var left = if (Prefs.announceTimes == 0) Int.MAX_VALUE else Prefs.announceTimes
             val warn = if (spam) trNow("spam_warning") + ". " else ""
             val line = if (Prefs.announceCaller) "$warn$name ${trNow("is_calling")}" else warn
             val speak = object : Runnable {
                 override fun run() {
                     if (!stillRinging()) return stop(app)
-                    Speech.say(line)
+                    if (left-- <= 0) return
+                    Speech.say(line, loud = true)
                     handler.postDelayed(this, 4500)
                 }
             }

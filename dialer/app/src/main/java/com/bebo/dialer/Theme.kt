@@ -131,6 +131,8 @@ object Prefs {
     var vibeAnswer by mutableIntStateOf(2)    // 0 off, else pattern+1
     var vibeEnd by mutableIntStateOf(3)
     var simChoice by mutableIntStateOf(0)     // 0 ask every time, 1 = SIM 1, 2 = SIM 2
+    var announceTimes by mutableIntStateOf(1)  // 0 = until answered
+    var announceSilent by mutableStateOf(false) // speak the name even when the phone is on silent/vibrate
     var ringbackVol by mutableFloatStateOf(0.25f) // fun ringback loudness (earpiece is loud)
     var vibeMine by mutableIntStateOf(0)      // vibrate when I answer an incoming call
     var cardStyle by mutableIntStateOf(0)     // 0 follow theme, 1 glass, 2 solid, 3 clear, 4 accent gradient
@@ -174,6 +176,7 @@ object Prefs {
         edgeStyle = p.getInt("edge", 1); edgeColor = p.getInt("edgeC", 0)
         edgeWidth = p.getFloat("edgeW", 5f); edgeRadius = p.getFloat("edgeR", 40f); edgeSpeed = p.getFloat("edgeS", 1f)
         contactStyle = p.getInt("cStyle", 0)
+        announceTimes = p.getInt("annT", 1); announceSilent = p.getBoolean("annS", false)
         ringbackVol = p.getFloat("rbVol", 0.25f); vibeMine = p.getInt("vbM", 0); cardStyle = p.getInt("cardSt", 0); cardAlpha = p.getFloat("cardA", 1f); frame = p.getInt("frame", 0)
         missedTab = p.getBoolean("missedTab", true); hideBefore = p.getLong("hideB", 0L); hideMissedBefore = p.getLong("hideMB", 0L)
         edgeT = p.getFloat("edgeT", 0f); edgeB = p.getFloat("edgeB", 0f); edgeL = p.getFloat("edgeL", 0f); edgeRt = p.getFloat("edgeRt", 0f)
@@ -203,7 +206,7 @@ object Prefs {
             ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)
             ?.putBoolean("flash", flashAlert)?.putBoolean("sFlash", screenFlash)?.putBoolean("vibe", strongVibe)
             ?.putBoolean("speakKeys", speakKeys)?.putBoolean("large", largeText)
-            ?.putInt("vbM", vibeMine)?.putFloat("rbVol", ringbackVol)?.putInt("cardSt", cardStyle)?.putFloat("cardA", cardAlpha)?.putInt("frame", frame)
+            ?.putInt("vbM", vibeMine)?.putFloat("rbVol", ringbackVol)?.putInt("annT", announceTimes)?.putBoolean("annS", announceSilent)?.putInt("cardSt", cardStyle)?.putFloat("cardA", cardAlpha)?.putInt("frame", frame)
             ?.putBoolean("missedTab", missedTab)?.putLong("hideB", hideBefore)?.putLong("hideMB", hideMissedBefore)
             ?.putFloat("edgeT", edgeT)?.putFloat("edgeB", edgeB)?.putFloat("edgeL", edgeL)?.putFloat("edgeRt", edgeRt)?.apply()
     }

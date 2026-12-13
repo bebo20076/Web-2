@@ -5,6 +5,10 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "announce_times" to "How many times to say it",
+    "until_answer" to "until answered",
+    "announce_silent" to "Speak even when the phone is on silent",
+    "announce_note" to "Music in other apps gets quieter while the name is spoken.",
     "waiting_song" to "Waiting song",
     "waiting_song_hint" to "Your own song while you wait for them to answer. Only you hear it.",
     "waiting_song_on" to "On · plays until they answer",
@@ -199,6 +203,10 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "announce_times" to "يقول الاسم كام مرة",
+    "until_answer" to "لحد ما ترد",
+    "announce_silent" to "انطق الاسم حتى لو التليفون صامت",
+    "announce_note" to "صوت الأغاني في البرامج التانية بيوطى وهو بينطق الاسم.",
     "waiting_song" to "أغنية الانتظار",
     "waiting_song_hint" to "أغنيتك وإنت مستني الشخص ده يرد. إنت بس اللي بتسمعها.",
     "waiting_song_on" to "شغالة · بتشتغل لحد ما يرد",
@@ -393,6 +401,10 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "announce_times" to "Combien de fois",
+    "until_answer" to "jusqu’à la réponse",
+    "announce_silent" to "Parler même en mode silencieux",
+    "announce_note" to "La musique baisse pendant l’annonce.",
     "waiting_song" to "Musique d’attente",
     "waiting_song_hint" to "Votre chanson pendant que vous attendez qu’il réponde. Vous seul l’entendez.",
     "waiting_song_on" to "Activée · jusqu’à la réponse",
@@ -529,6 +541,10 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "announce_times" to "Ye2ool el esm kam mara",
+    "until_answer" to "le7ad ma terod",
+    "announce_silent" to "Ento2 el esm 7atta law el telefon samet",
+    "announce_note" to "Sot el aghany beywata w howa beynta2 el esm.",
     "waiting_song" to "Oghneyet el entezar",
     "waiting_song_hint" to "Oghneytak w enta mestany yerod. Enta bas elly btesma3ha.",
     "waiting_song_on" to "Shaghala · le7ad ma yerod",

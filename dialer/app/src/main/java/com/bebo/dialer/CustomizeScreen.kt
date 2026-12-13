@@ -504,7 +504,7 @@ private val ResetKeys = mapOf(
     "cat_sound" to listOf("rbVol", "rb", "vbA", "vbE", "vbM"),
     "cat_sim" to listOf("sim"),
     "cat_spam" to listOf("spam", "autoBlock"),
-    "cat_access" to listOf("announce", "flash", "sFlash", "vibe", "speakKeys", "large"),
+    "cat_access" to listOf("annT", "annS", "announce", "flash", "sFlash", "vibe", "speakKeys", "large"),
     "cat_system" to listOf("lite", "full", "pip", "favPhone", "missedTab"),
 )
 
@@ -572,6 +572,14 @@ private fun AccessPage() {
     val ctx = LocalContext.current
     Section(tr("access"), "help_access") {
         ToggleRow(tr("announce"), Prefs.announceCaller) { Prefs.announceCaller = it; if (it) Speech.init(ctx) }
+        if (Prefs.announceCaller) {
+            Label("announce_times")
+            Chips(listOf("1×", "2×", "3×", "∞ " + tr("until_answer")), if (Prefs.announceTimes == 0) 3 else Prefs.announceTimes - 1) {
+                Prefs.announceTimes = if (it == 3) 0 else it + 1; Prefs.save()
+            }
+            ToggleRow(tr("announce_silent"), Prefs.announceSilent) { Prefs.announceSilent = it }
+            Hint("announce_note")
+        }
         ToggleRow(tr("speak_keys"), Prefs.speakKeys) { Prefs.speakKeys = it; if (it) Speech.init(ctx) }
         ToggleRow(tr("large_text"), Prefs.largeText) { Prefs.largeText = it }
         ToggleRow(tr("flash"), Prefs.flashAlert) { Prefs.flashAlert = it }
