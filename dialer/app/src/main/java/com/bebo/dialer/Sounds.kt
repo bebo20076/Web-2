@@ -38,6 +38,7 @@ object Ringback {
             try {
                 player = MediaPlayer().apply {
                     setAudioAttributes(attrs); setDataSource(f.path); isLooping = true
+                    setVolume(Prefs.ringbackVol, Prefs.ringbackVol)
                     setOnPreparedListener { it.start() }; prepareAsync()
                 }
             } catch (_: Exception) {}
@@ -52,6 +53,7 @@ object Ringback {
                     .setBufferSizeInBytes(pcm.size * 2).build()
                 t.write(pcm, 0, pcm.size)
                 t.setLoopPoints(0, pcm.size, -1)
+                t.setVolume(Prefs.ringbackVol)
                 t.play()
                 track = t
             } catch (_: Exception) {}

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "rb_volume" to "Sound volume (it plays in your ear)",
     "rate_app" to "Rate the app",
     "share_app" to "Share the app",
     "share_text" to "Try this phone app, you can customize everything:",
@@ -194,6 +195,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "rb_volume" to "علو الصوت (بيطلع في ودنك)",
     "rate_app" to "قيّم البرنامج",
     "share_app" to "شارك البرنامج",
     "share_text" to "جرّب برنامج الاتصال ده، تقدر تغيّر شكل كل حاجة فيه:",
@@ -383,6 +385,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "rb_volume" to "Volume (joué dans l’écouteur)",
     "rate_app" to "Noter l’app",
     "share_app" to "Partager l’app",
     "share_text" to "Essayez cette app téléphone, tout est personnalisable :",
@@ -514,6 +517,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "rb_volume" to "3olw el sot (beytla3 fe wednak)",
     "rate_app" to "Qayem el app",
     "share_app" to "Share el app",
     "share_text" to "Garab el app da, te2dar tghayar shakl kol 7aga:",

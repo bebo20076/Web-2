@@ -466,6 +466,11 @@ private fun SoundPage() {
             if (it == 7) pickAudio.launch(arrayOf("audio/*"))
             else { Prefs.ringback = it; Prefs.save(); Ringback.start(ctx, it, preview = true) }
         }
+        if (Prefs.ringback != 0) {
+            Label("rb_volume")
+            Slider(Prefs.ringbackVol, { Prefs.ringbackVol = it }, valueRange = 0.05f..1f,
+                onValueChangeFinished = { Prefs.save(); Ringback.start(ctx, Prefs.ringback, preview = true) })
+        }
         if (Prefs.ringback != 0) OutlinedButton(onClick = { Ringback.start(ctx, Prefs.ringback, preview = true) },
             modifier = Modifier.padding(top = 10.dp)) { Text("▶ " + tr("listen")) }
         Hint("rb_note")
@@ -496,7 +501,7 @@ private val ResetKeys = mapOf(
     "cat_media" to listOf("dim", "blur", "vSound"),
     "cat_card" to listOf("cardSt", "cardA", "frame"),
     "cat_edge" to listOf("edge", "edgeC", "edgeW", "edgeR", "edgeS", "edgeT", "edgeB", "edgeL", "edgeRt"),
-    "cat_sound" to listOf("rb", "vbA", "vbE", "vbM"),
+    "cat_sound" to listOf("rbVol", "rb", "vbA", "vbE", "vbM"),
     "cat_sim" to listOf("sim"),
     "cat_spam" to listOf("spam", "autoBlock"),
     "cat_access" to listOf("announce", "flash", "sFlash", "vibe", "speakKeys", "large"),
