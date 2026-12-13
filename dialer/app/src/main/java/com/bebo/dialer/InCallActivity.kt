@@ -95,7 +95,9 @@ class InCallActivity : ComponentActivity() {
     private var inPip by mutableStateOf(false)
     private var proximity: android.os.PowerManager.WakeLock? = null
 
-    fun setProximity(on: Boolean) {
+    fun setProximity(on: Boolean) = try { setProximityInner(on) } catch (_: Exception) {}
+
+    private fun setProximityInner(on: Boolean) {
         val pm = getSystemService(android.os.PowerManager::class.java) ?: return
         if (on) {
             if (proximity == null && pm.isWakeLockLevelSupported(android.os.PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK))
