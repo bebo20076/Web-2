@@ -25,7 +25,7 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.9"
+          gradle-version: "8.13"
       - run: gradle assembleDebug --no-daemon --stacktrace
       - name: Build signed AAB
         if: env.SIGNING_SECRET != ''

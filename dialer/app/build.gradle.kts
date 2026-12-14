@@ -6,11 +6,11 @@ plugins {
 
 android {
     namespace = "com.bebo.dialer"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.bebo.dialo"
         minSdk = 29
-        targetSdk = 35
+        targetSdk = 36
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0"
     }

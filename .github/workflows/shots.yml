@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.9" }
+        with: { gradle-version: "8.13" }
       - run: cd dialer && gradle assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk ../Dialo.apk
       - run: pip install pillow && cd dialer/shots && python3 gen.py
       - name: Enable KVM
