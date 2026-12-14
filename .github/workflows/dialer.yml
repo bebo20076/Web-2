@@ -32,8 +32,10 @@ jobs:
         env:
           SIGNING_SECRET: ${{ secrets.SIGNING_SECRET }}
         run: |
+          if printf %s "$SIGNING_SECRET" | grep -q "Store password:"; then
+            SIGNING_SECRET=$(printf %s "$SIGNING_SECRET" | sed -n 's/.*Store password: *//p' | head -1)
+          fi
           export SIGNING_SECRET=$(printf %s "$SIGNING_SECRET" | tr -d '[:space:]')
-          echo "secret length: ${#SIGNING_SECRET}"
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in app/upload.jks.enc -out app/upload.jks -pass env:SIGNING_SECRET
           gradle bundleRelease --no-daemon --stacktrace
           cp app/build/outputs/bundle/release/app-release.aab ../Dialo.aab
