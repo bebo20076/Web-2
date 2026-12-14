@@ -36,7 +36,8 @@ adb shell input keyevent BACK; sleep 2
 t Keypad; for d in 5 5 5 1 2 3 4; do python3 $S/tap.py $d last; sleep 0.4; done; shot 04_keypad
 t Settings hold; shot 07_settings
 t "Contact card & frames"; shot 05_frames
-adb shell input keyevent BACK; sleep 2; t "Sounds & vibration"; shot 08_sound
+adb shell input keyevent BACK; sleep 2; t Settings hold; t "Edge lighting"; shot 08_edge
+adb shell input keyevent BACK; sleep 2; t Settings hold; t "Look & theme"; shot 09_theme
 adb shell input keyevent KEYCODE_HOME; sleep 2
 adb emu gsm call 5551234567; sleep 9; shot 01_incoming
 adb emu gsm accept 5551234567; sleep 6; shot 06_incall
