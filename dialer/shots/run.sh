@@ -1,7 +1,7 @@
 set -x
 P=com.bebo.dialo; S=dialer/shots; O=shots-out; mkdir -p $O
-t(){ python3 $S/tap.py "$@"; sleep 2.5; }
-shot(){ sleep 2; adb exec-out screencap -p > $O/$1.png; adb exec-out uiautomator dump /dev/tty > $O/$1.xml 2>/dev/null || true; }
+t(){ python3 $S/tap.py Wait 2>/dev/null; python3 $S/tap.py "$@"; sleep 2.5; }
+shot(){ sleep 2; python3 $S/tap.py Wait 2>/dev/null; python3 $S/tap.py "Close app" 2>/dev/null; sleep 1; adb exec-out screencap -p > $O/$1.png; adb exec-out uiautomator dump /dev/tty > $O/$1.xml 2>/dev/null || true; }
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
 adb shell settings put global heads_up_notifications_enabled 0
@@ -28,7 +28,7 @@ adb shell run-as $P mkdir -p files/avatars
 for c in Sara:51234567 Omar:59876543 Mom:52223344 Nour:54445566 Adam:57778899 Lina:53332211; do n=${c%%:*}; k=5${c##*:}; adb push av_$n.jpg /data/local/tmp/a.jpg; adb shell run-as $P cp /data/local/tmp/a.jpg files/avatars/$k.jpg; done
 cd -
 adb push custom.xml /data/local/tmp/custom.xml; adb shell run-as $P mkdir -p shared_prefs; adb shell run-as $P cp /data/local/tmp/custom.xml shared_prefs/custom.xml
-adb shell am start -n $P/com.bebo.dialer.MainActivity; sleep 8
+sleep 20; python3 $S/tap.py Wait; adb shell am start -n $P/com.bebo.dialer.MainActivity; sleep 8
 shot 00_launch
 t Contacts; shot 03_contacts
 t Sara; shot 02_contact
