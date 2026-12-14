@@ -1,6 +1,7 @@
 set -x
 P=com.bebo.dialo; S=dialer/shots; O=shots-out; mkdir -p $O
 t(){ python3 $S/tap.py Wait 2>/dev/null; python3 $S/tap.py "$@"; sleep 2.5; }
+fresh(){ adb shell am force-stop $P; adb shell am start -n $P/com.bebo.dialer.MainActivity; sleep 5; }
 shot(){ sleep 2; python3 $S/tap.py Wait 2>/dev/null; python3 $S/tap.py "Close app" 2>/dev/null; sleep 1; adb exec-out screencap -p > $O/$1.png; adb exec-out uiautomator dump /dev/tty > $O/$1.xml 2>/dev/null || true; }
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
@@ -32,12 +33,11 @@ sleep 20; python3 $S/tap.py Wait; adb shell am start -n $P/com.bebo.dialer.MainA
 shot 00_launch
 t Contacts; shot 03_contacts
 t Sara; shot 02_contact
-adb shell input keyevent BACK; sleep 2
-t Keypad; for d in 5 5 5 1 2 3 4; do python3 $S/tap.py $d last; sleep 0.4; done; shot 04_keypad
-t Settings hold; shot 07_settings
+fresh; t Keypad; for d in 5 5 5 1 2 3 4; do python3 $S/tap.py $d last; sleep 0.4; done; shot 04_keypad
+fresh; t Settings hold; shot 07_settings
 t "Contact card & frames"; shot 05_frames
-adb shell input keyevent BACK; sleep 2; t Settings hold; t "Edge lighting"; shot 08_edge
-adb shell input keyevent BACK; sleep 2; t Settings hold; t "Look & theme"; shot 09_theme
+fresh; t Settings hold; t "Edge lighting"; shot 08_edge
+fresh; t Settings hold; t "Look & theme"; shot 09_theme
 adb shell input keyevent KEYCODE_HOME; sleep 2
 adb emu gsm call 5551234567; sleep 9; shot 01_incoming
 adb emu gsm accept 5551234567; sleep 6; shot 06_incall
