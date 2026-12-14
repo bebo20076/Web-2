@@ -4,6 +4,7 @@ t(){ python3 $S/tap.py "$@"; sleep 2.5; }
 shot(){ sleep 2; adb exec-out screencap -p > $O/$1.png; adb exec-out uiautomator dump /dev/tty > $O/$1.xml 2>/dev/null || true; }
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
+adb shell settings put global heads_up_notifications_enabled 0
 adb install -r -g Dialo.apk
 for p in READ_CONTACTS WRITE_CONTACTS CALL_PHONE READ_CALL_LOG READ_PHONE_STATE POST_NOTIFICATIONS RECORD_AUDIO; do adb shell pm grant $P android.permission.$p || true; done
 adb shell cmd role add-role-holder android.app.role.DIALER $P 0 || true
@@ -33,7 +34,7 @@ t Contacts; shot 03_contacts
 t Sara; shot 02_contact
 adb shell input keyevent BACK; sleep 2
 t Keypad; for d in 5 5 5 1 2 3 4; do python3 $S/tap.py $d last; sleep 0.4; done; shot 04_keypad
-t Settings; shot 07_settings
+t Settings hold; shot 07_settings
 t "Contact card & frames"; shot 05_frames
 adb shell input keyevent BACK; sleep 2; t "Sounds & vibration"; shot 08_sound
 adb shell input keyevent KEYCODE_HOME; sleep 2
