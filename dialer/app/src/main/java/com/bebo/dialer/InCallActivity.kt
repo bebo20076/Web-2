@@ -1,0 +1,540 @@
+package com.bebo.dialer
+
+import android.app.PictureInPictureParams
+import android.content.Intent
+import android.content.res.Configuration
+import android.os.Bundle
+import androidx.compose.runtime.key
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
+import android.provider.MediaStore
+import android.telecom.CallAudioState
+import android.util.Rational
+import android.widget.Toast
+import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import android.telecom.Call
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absoluteOffset
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material.icons.filled.CallEnd
+import androidx.compose.material.icons.filled.Dialpad
+import androidx.compose.material.icons.filled.MicOff
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+
+class InCallActivity : ComponentActivity() {
+    private var inPip by mutableStateOf(false)
+    private var proximity: android.os.PowerManager.WakeLock? = null
+
+    fun setProximity(on: Boolean) = try { setProximityInner(on) } catch (_: Exception) {}
+
+    private fun setProximityInner(on: Boolean) {
+        val pm = getSystemService(android.os.PowerManager::class.java) ?: return
+        if (on) {
+            if (proximity == null && pm.isWakeLockLevelSupported(android.os.PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK))
+                proximity = pm.newWakeLock(android.os.PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "dialer:proximity")
+            proximity?.let { if (!it.isHeld) it.acquire(3 * 60 * 60 * 1000L) }
+        } else proximity?.let { if (it.isHeld) it.release(android.os.PowerManager.RELEASE_FLAG_WAIT_FOR_NO_PROXIMITY) }
+    }
+
+    override fun onDestroy() {
+        setProximity(false)
+        super.onDestroy()
+    }
+
+    fun canPip(): Boolean {
+        val st = CallManager.state.value
+        return Prefs.pip && CallManager.call.value != null &&
+            (st == Call.STATE_ACTIVE || st == Call.STATE_HOLDING || st == Call.STATE_DIALING || st == Call.STATE_CONNECTING)
+    }
+
+    fun enterPip(): Boolean = try {
+        enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(3, 4)).build())
+    } catch (_: Exception) { false }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (canPip()) enterPip()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        inPip = isInPictureInPictureMode
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setShowWhenLocked(true)
+        setTurnScreenOn(true)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        Prefs.init(this)
+        if (android.os.Build.VERSION.SDK_INT >= 30) window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        }
+        enableEdgeToEdge()
+        val preview = intent.getBooleanExtra("preview", false)
+        setContent {
+            LaunchedEffect(Prefs.fullscreen) { applyFullscreen(Prefs.fullscreen) }
+            // turn the screen off when the phone is at your ear (earpiece only, not speaker / headset / Bluetooth)
+            val st by CallManager.state.collectAsState()
+            val au by CallManager.audio.collectAsState()
+            val earpiece = au == null || au?.route == android.telecom.CallAudioState.ROUTE_EARPIECE
+            val talking = !preview && (st == Call.STATE_ACTIVE || st == Call.STATE_DIALING || st == Call.STATE_CONNECTING || st == Call.STATE_HOLDING)
+            LaunchedEffect(talking && earpiece && !inPip) { setProximity(talking && earpiece && !inPip) }
+            DialerTheme {
+                if (inPip) PipView() else InCallScreen(preview, onCamera = {
+                    if (canPip()) enterPip()
+                    try { startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)) } catch (_: Exception) {}
+                }) { finish() }
+            }
+        }
+    }
+}
+
+@Composable
+fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Unit) {
+    val ctx = LocalContext.current
+    val realCall by CallManager.call.collectAsState()
+    val realState by CallManager.state.collectAsState()
+    val muted by CallManager.muted.collectAsState()
+    val speaker by CallManager.speaker.collectAsState()
+    val audio by CallManager.audio.collectAsState()
+    val recording by CallManager.recording.collectAsState()
+    var showRoutes by remember { mutableStateOf(false) }
+    var spamTick by remember { mutableIntStateOf(0) }
+    var previewState by remember { mutableIntStateOf(Call.STATE_RINGING) }
+    var showKeys by remember { mutableStateOf(false) }
+    var seconds by remember { mutableIntStateOf(0) }
+    var dtmf by remember { mutableStateOf("") }
+    var number by remember { mutableStateOf("") }
+
+    val state = if (preview) previewState else realState
+    val hasCall = preview || realCall != null
+
+    LaunchedEffect(realCall) {
+        if (preview) return@LaunchedEffect
+        val n = realCall?.details?.handle?.schemeSpecificPart
+        if (n != null) number = n
+        if (realCall == null) { delay(900); onFinish() }
+    }
+    val name = if (preview) "Bebo" else remember(number) { lookupName(ctx, number) ?: number.ifEmpty { trNow("unknown") } }
+    LaunchedEffect(state) {
+        if (state == Call.STATE_ACTIVE) while (true) { delay(1000); seconds++ }
+    }
+
+    LaunchedEffect(preview) {
+        if (preview && Prefs.announceCaller) { Speech.init(ctx); delay(600); if (previewState == Call.STATE_RINGING) Speech.say("Bebo ${trNow("is_calling")}") }
+    }
+    val scope = rememberCoroutineScope()
+    val answerFx = remember { Animatable(1f) }      // green burst when answering
+    val enter = remember { Animatable(1f) }         // controls sliding in after answer
+    var wasRinging by remember { mutableStateOf(false) }
+    LaunchedEffect(ringing0(state)) {
+        if (ringing0(state)) wasRinging = true
+        else if (wasRinging) {
+            wasRinging = false
+            if (!Prefs.lite) { enter.snapTo(0f); enter.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 300f)) }
+        }
+    }
+    val answer: () -> Unit = {
+        if (!Prefs.lite) scope.launch { answerFx.snapTo(0f); answerFx.animateTo(1f, tween(650)) }
+        if (preview) previewState = Call.STATE_ACTIVE else CallManager.answer() }
+    val hangup: () -> Unit = {
+        if (preview) { previewState = Call.STATE_DISCONNECTED; onFinish() } else CallManager.hangup()
+    }
+
+    val status = when {
+        !hasCall || state == Call.STATE_DISCONNECTED -> tr("ended")
+        state == Call.STATE_RINGING -> tr("incoming")
+        state == Call.STATE_SELECT_PHONE_ACCOUNT -> tr("choose_sim")
+        state == Call.STATE_DIALING || state == Call.STATE_CONNECTING -> tr("calling")
+        state == Call.STATE_HOLDING -> tr("on_hold")
+        state == Call.STATE_ACTIVE -> "%02d:%02d".format(seconds / 60, seconds % 60)
+        else -> ""
+    }
+    val ringing = state == Call.STATE_RINGING
+    val spam = remember(number, spamTick, Prefs.mediaVersion) {
+        if (preview) SpamLevel.OK else Spam.check(ctx, number, realCall)
+    }
+    val videoFile = remember(Prefs.mediaVersion) { Media.file(ctx, Media.VIDEO).takeIf { it.exists() } }
+    val hasPhoto = remember(Prefs.mediaVersion) { Media.exists(ctx, Media.CALL) }
+
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(CallBackgrounds[Prefs.callBg].colors))) {
+        // Background layers: video while ringing (if set), otherwise photo (if set), otherwise gradient.
+        if (videoFile != null && !Prefs.lite) {
+            // video plays behind the whole call; sound only while ringing (if enabled)
+            key(ringing) { VideoBackground(videoFile, ringing && Prefs.videoSound, xf = Prefs.xf(Media.VIDEO)) }
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+                Color.Black.copy(alpha = Prefs.dim * 0.5f), Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
+        } else if (hasPhoto) {
+            PhotoBackground(Media.CALL)
+        }
+
+        if (ringing && Prefs.screenFlash) {
+            val ft = rememberInfiniteTransition(label = "flash")
+            val fa by ft.animateFloat(0f, 0.85f, infiniteRepeatable(tween(450), RepeatMode.Reverse), label = "fa")
+            Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = fa)))
+        }
+        Box(Modifier.fillMaxSize().systemBarsPadding()) {
+            Column(
+                Modifier.fillMaxWidth().padding(top = 60.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (spam != SpamLevel.OK) {
+                    Text(
+                        if (spam == SpamLevel.SPAM) "⚠  " + tr("spam_likely") else "⚠  " + tr("spam_maybe"),
+                        color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp,
+                        modifier = Modifier.padding(bottom = 14.dp).clip(RoundedCornerShape(20.dp))
+                            .background(if (spam == SpamLevel.SPAM) IosRed else Color(0xFFFF9500))
+                            .padding(horizontal = 16.dp, vertical = 7.dp)
+                    )
+                }
+                if (ringing && Prefs.incomingStyle == 2 && !Prefs.lite) {
+                    PulseAvatar(name)
+                } else if (!showKeys && (videoFile == null || Prefs.lite)) {
+                    CallAvatar(name, 110.dp)
+                } else if (!showKeys) Spacer(Modifier.height(40.dp))
+                Spacer(Modifier.height(16.dp))
+                Text(if (showKeys && dtmf.isNotEmpty()) dtmf else name, color = Color.White,
+                    fontSize = 34.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 20.dp))
+                if (!preview && number.isNotBlank() && name != number && !showKeys)
+                    Text("${tr("mobile")}  $number", color = Color.White.copy(alpha = 0.9f), fontSize = 17.sp)
+                Text(status, color = Color.White.copy(alpha = 0.8f), fontSize = 18.sp)
+                if (recording) Text("● REC", color = IosRed, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+                if (!preview && number.isNotBlank() && lookupName(ctx, number) == null) {
+                    val reported = remember(number, spamTick) { Spam.isReported(ctx, number) }
+                    Text(tr(if (reported) "not_spam" else "report_spam"), color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp,
+                        modifier = Modifier.padding(top = 10.dp).clip(RoundedCornerShape(14.dp))
+                            .background(Color.White.copy(alpha = 0.15f))
+                            .clickable { Spam.setReported(ctx, number, !reported); spamTick++ }
+                            .padding(horizontal = 14.dp, vertical = 6.dp))
+                }
+            }
+
+            Column(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 50.dp)
+                    .graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 260f },
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (ringing) {
+                    when (if (Prefs.lite && Prefs.incomingStyle == 2) 0 else Prefs.incomingStyle) {
+                        1 -> {
+                            Text(tr("decline"), color = Color.White, fontSize = 17.sp,
+                                modifier = Modifier.padding(bottom = 30.dp).clickable { hangup() })
+                            SlideToAnswer(answer)
+                        }
+                        else -> Row(horizontalArrangement = Arrangement.spacedBy(110.dp)) {
+                            RoundAction(tr("decline"), Icons.Filled.CallEnd, IosRed, bounce = Prefs.incomingStyle == 2 && !Prefs.lite) { hangup() }
+                            RoundAction(tr("accept"), Icons.Filled.Phone, IosGreen, bounce = Prefs.incomingStyle == 2 && !Prefs.lite) { answer() }
+                        }
+                    }
+                } else {
+                    if (showKeys) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Keys.chunked(3).forEach { row ->
+                                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp), modifier = Modifier.padding(vertical = 6.dp)) {
+                                        row.forEach { (d, l) ->
+                                            KeyButton(d, l, dark = true, onDark = true, size = 72.dp) {
+                                                dtmf += d; if (!preview) CallManager.dtmf(d[0])
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Text(tr("hide"), color = Color.White, fontSize = 17.sp,
+                            modifier = Modifier.padding(12.dp).clickable { showKeys = false })
+                    } else {
+                        val btAvailable = audio?.let { (it.supportedRouteMask and CallAudioState.ROUTE_BLUETOOTH) != 0 } == true
+                        val route = audio?.route ?: CallAudioState.ROUTE_EARPIECE
+                        val audioIcon = when (route) {
+                            CallAudioState.ROUTE_BLUETOOTH -> Icons.Filled.Bluetooth
+                            CallAudioState.ROUTE_WIRED_HEADSET -> Icons.Filled.Headphones
+                            else -> Icons.AutoMirrored.Filled.VolumeUp
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+                            Control(tr("mute"), Icons.Filled.MicOff, muted) { CallManager.setMuted(!muted) }
+                            Control(tr("keypad"), Icons.Filled.Dialpad, false) { showKeys = true }
+                            Control(tr("audio"), audioIcon,
+                                route == CallAudioState.ROUTE_SPEAKER || route == CallAudioState.ROUTE_BLUETOOTH) {
+                                showRoutes = true
+                            }
+                        }
+                        Spacer(Modifier.height(22.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+                            Control(tr("hold"), Icons.Filled.Pause, state == Call.STATE_HOLDING) {
+                                if (preview) previewState = if (previewState == Call.STATE_HOLDING) Call.STATE_ACTIVE else Call.STATE_HOLDING
+                                else CallManager.toggleHold()
+                            }
+                            Control(tr("record"), Icons.Filled.FiberManualRecord, recording) {
+                                if (preview) return@Control
+                                if (recording) { Recorder.stop(ctx); CallManager.recording.value = false }
+                                else if (Recorder.start(ctx, name)) {
+                                    CallManager.recording.value = true
+                                    Toast.makeText(ctx, trNow("rec_note"), Toast.LENGTH_LONG).show()
+                                } else Toast.makeText(ctx, trNow("rec_fail"), Toast.LENGTH_LONG).show()
+                            }
+                            Control(tr("camera"), Icons.Filled.PhotoCamera, false) { if (!preview) onCamera() }
+                        }
+                        Spacer(Modifier.height(30.dp))
+                    }
+                    RoundAction("", Icons.Filled.CallEnd, IosRed) { hangup() }
+                }
+            }
+        }
+    }
+    if (ringing) EdgeLight()
+    if (answerFx.value < 1f) {
+        val p = answerFx.value
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(IosGreen.copy(alpha = (1f - p) * 0.55f), radius = size.maxDimension * 1.1f * p,
+                center = Offset(size.width * 0.72f, size.height * 0.85f))
+        }
+    }
+    if (showRoutes) AudioRouteDialog(audio) { showRoutes = false }
+    if (!preview && state == Call.STATE_SELECT_PHONE_ACCOUNT) {
+        val sims = remember(realCall) { Sims.forCall(ctx, realCall) }
+        var remember0 by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text(tr("choose_sim")) },
+            text = {
+                Column {
+                    sims.forEachIndexed { i, sim ->
+                        Text("📶  ${i + 1}.  ${sim.label}", fontSize = 18.sp,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                if (remember0) {
+                                    val idx = Sims.list(ctx).indexOfFirst { it.handle == sim.handle }
+                                    if (idx >= 0) { Prefs.simChoice = idx + 1; Prefs.save() }
+                                }
+                                CallManager.selectSim(sim.handle)
+                            }.padding(vertical = 14.dp))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { remember0 = !remember0 }) {
+                        androidx.compose.material3.Checkbox(remember0, { remember0 = it })
+                        Text(tr("sim_remember"), fontSize = 15.sp)
+                    }
+                    if (sims.isEmpty()) Text(tr("no_sim"))
+                }
+            },
+            confirmButton = { TextButton(onClick = { CallManager.hangup() }) { Text(tr("cancel"), color = IosRed) } }
+        )
+    }
+}
+
+@Composable
+private fun AudioRouteDialog(state: CallAudioState?, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val mask = state?.supportedRouteMask ?: 0
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+        title = { Text(tr("audio")) },
+        text = {
+            Column {
+                @Composable
+                fun opt(label: String, selected: Boolean, act: () -> Unit) {
+                    Text((if (selected) "✓  " else "     ") + label, fontSize = 18.sp,
+                        modifier = Modifier.fillMaxWidth().clickable { act(); onDismiss() }.padding(vertical = 12.dp))
+                }
+                val r = state?.route
+                if (mask and CallAudioState.ROUTE_EARPIECE != 0) opt(tr("phone_ear"), r == CallAudioState.ROUTE_EARPIECE) { CallManager.route(CallAudioState.ROUTE_EARPIECE) }
+                if (mask and CallAudioState.ROUTE_WIRED_HEADSET != 0) opt(tr("headset"), r == CallAudioState.ROUTE_WIRED_HEADSET) { CallManager.route(CallAudioState.ROUTE_WIRED_HEADSET) }
+                opt(tr("speaker"), r == CallAudioState.ROUTE_SPEAKER) { CallManager.route(CallAudioState.ROUTE_SPEAKER) }
+                val devices = try { state?.supportedBluetoothDevices?.toList() ?: emptyList() } catch (_: Exception) { emptyList() }
+                if (devices.isEmpty() && mask and CallAudioState.ROUTE_BLUETOOTH == 0) {
+                    Text("🎧 " + tr("no_bt"), color = Color.Gray, fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp))
+                    TextButton(onClick = {
+                        try { ctx.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                    }) { Text(tr("bt_settings")) }
+                }
+                if (devices.isEmpty() && mask and CallAudioState.ROUTE_BLUETOOTH != 0)
+                    opt("Bluetooth", r == CallAudioState.ROUTE_BLUETOOTH) { CallManager.route(CallAudioState.ROUTE_BLUETOOTH) }
+                devices.forEach { d ->
+                    val n = try { if (ctx.has(android.Manifest.permission.BLUETOOTH_CONNECT)) d.name else null } catch (_: SecurityException) { null }
+                    val active = try { state?.activeBluetoothDevice?.address == d.address } catch (_: Exception) { false }
+                    opt("🎧 " + (n ?: "Bluetooth"), r == CallAudioState.ROUTE_BLUETOOTH && active) { CallManager.bluetooth(d) }
+                }
+            }
+        }
+    )
+}
+
+/** Compact view shown in the floating picture-in-picture window. */
+@Composable
+private fun PipView() {
+    val call by CallManager.call.collectAsState()
+    val state by CallManager.state.collectAsState()
+    val ctx = LocalContext.current
+    val number = call?.details?.handle?.schemeSpecificPart ?: ""
+    val name = remember(number) { lookupName(ctx, number) ?: number }
+    var seconds by remember { mutableIntStateOf(0) }
+    LaunchedEffect(state) { while (state == Call.STATE_ACTIVE) { delay(1000); seconds++ } }
+    Column(
+        Modifier.fillMaxSize().background(Brush.verticalGradient(CallBackgrounds[Prefs.callBg].colors)),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+    ) {
+        Avatar(name, 40.dp)
+        Text(name, color = Color.White, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
+        Text(if (state == Call.STATE_HOLDING) tr("on_hold") else "%02d:%02d".format(seconds / 60, seconds % 60),
+            color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
+        Box(Modifier.padding(top = 6.dp).size(34.dp).clip(CircleShape).background(IosRed)
+            .clickable { CallManager.hangup() }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.CallEnd, null, tint = Color.White, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+/** Avatar with expanding rings. */
+@Composable
+private fun PulseAvatar(name: String) {
+    val t = rememberInfiniteTransition(label = "pulse")
+    val p by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing)), label = "p")
+    Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
+        listOf(0f, 0.5f).forEach { off ->
+            val f = (p + off) % 1f
+            Box(
+                Modifier.size(110.dp).scale(1f + f * 0.8f).alpha(1f - f).clip(CircleShape)
+                    .background(Accents[Prefs.accent].copy(alpha = 0.5f))
+            )
+        }
+        CallAvatar(name, 110.dp)
+    }
+}
+
+/** iOS-style "slide to answer" track. */
+@Composable
+private fun SlideToAnswer(onAnswer: () -> Unit) {
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        BoxWithConstraints(
+            Modifier.padding(horizontal = 30.dp).fillMaxWidth().height(76.dp)
+                .glass(RoundedCornerShape(38.dp), Prefs.glassCall)
+                .clip(RoundedCornerShape(38.dp)).background(Color.White.copy(alpha = if (Prefs.glassCall) 0.14f else 0.22f))
+        ) {
+            val density = LocalDensity.current
+            val maxPx = with(density) { (maxWidth - 76.dp).toPx() }
+            var drag by remember { mutableFloatStateOf(0f) }
+            var done by remember { mutableStateOf(false) }
+            val x by animateFloatAsState(if (done) maxPx else drag, label = "x")
+            val shimmer = rememberInfiniteTransition(label = "s")
+            val a by shimmer.animateFloat(0.35f, 1f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "a")
+            Text(tr("slide"), color = Color.White.copy(alpha = a), fontSize = 19.sp,
+                modifier = Modifier.align(Alignment.Center).padding(start = 60.dp).alpha(1f - (x / maxPx).coerceIn(0f, 1f)))
+            Box(
+                Modifier.absoluteOffset { IntOffset(x.roundToInt(), 0) }.padding(4.dp).size(68.dp)
+                    .clip(CircleShape).background(IosGreen)
+                    .pointerInput(Unit) {
+                        detectHorizontalDragGestures(
+                            onDragEnd = {
+                                if (drag > maxPx * 0.8f) { done = true; onAnswer() } else drag = 0f
+                            },
+                            onDragCancel = { drag = 0f }
+                        ) { _, d -> drag = (drag + d).coerceIn(0f, maxPx) }
+                    },
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Filled.Phone, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun RoundAction(label: String, icon: ImageVector, color: Color, bounce: Boolean = false, onClick: () -> Unit) {
+    val glassCall = Prefs.glassCall && !Prefs.lite
+    val t = rememberInfiniteTransition(label = "b")
+    val s by t.animateFloat(1f, if (bounce) 1.12f else 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "s")
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(76.dp).scale(s).glass(CircleShape, glassCall).clip(CircleShape)
+                .background(if (glassCall) Brush.verticalGradient(listOf(color.copy(alpha = 0.75f), color.copy(alpha = 0.45f)))
+                            else Brush.verticalGradient(listOf(color, color)))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) { Icon(icon, label, tint = Color.White, modifier = Modifier.size(36.dp)) }
+        if (label.isNotEmpty()) Text(label, color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun Control(label: String, icon: ImageVector, active: Boolean, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(76.dp).glass(CircleShape, Prefs.glassCall && !active).clip(CircleShape)
+                .background(if (active) Color.White else Color.White.copy(alpha = if (Prefs.glassCall) 0.12f else 0.18f))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) { Icon(icon, label, tint = if (active) Color.Black else Color.White, modifier = Modifier.size(32.dp)) }
+        Text(label, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+private fun ringing0(s: Int) = s == Call.STATE_RINGING

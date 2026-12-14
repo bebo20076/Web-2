@@ -1,0 +1,417 @@
+package com.bebo.dialer
+
+import android.provider.CallLog
+import android.text.format.DateUtils
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.CallMade
+import androidx.compose.material.icons.automirrored.filled.CallMissed
+import androidx.compose.material.icons.automirrored.filled.CallReceived
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@Composable
+fun LargeTitle(text: String) {
+    Text(text, fontSize = 34.sp, fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 8.dp))
+}
+
+@Composable
+fun Empty(text: String) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(text, color = Color.Gray)
+    }
+}
+
+@Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing: String = "",
+               icon: (@Composable () -> Unit)? = null, badge: String = "", onLong: (() -> Unit)? = null, number: String? = null,
+               onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLong)
+            .padding(horizontal = 16.dp, vertical = if (Prefs.contactStyle == 2) 5.dp else 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (Prefs.contactStyle != 2) {
+            Avatar(name, number = number)
+            Spacer(Modifier.width(12.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(name, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (subColor == IosRed) IosRed else MaterialTheme.colorScheme.onBackground)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                icon?.invoke()
+                Text(sub, fontSize = 14.sp, color = Color.Gray, maxLines = 1)
+                if (badge.isNotEmpty()) Text("  ⚠ $badge", fontSize = 13.sp, color = IosRed, fontWeight = FontWeight.Bold)
+            }
+        }
+        if (trailing.isNotEmpty()) Text(trailing, fontSize = 14.sp, color = Color.Gray)
+    }
+}
+
+@Composable
+fun FavoritesScreen(refresh: Int) {
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) { Favs.load(ctx) }
+    val list = if (!Prefs.favPhone) Favs.items else
+        (Favs.items + Repo.contacts.filter { it.starred && !Favs.has(it.number) }).distinctBy { Spam.normalize(it.number) }.sortedBy { it.name.lowercase() }
+    var adding by remember { mutableStateOf(false) }
+    if (adding) FavPicker { adding = false }
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { LargeTitle(tr("favorites")) }
+            IconButton(onClick = { adding = true }, modifier = Modifier.padding(end = 8.dp)) {
+                Icon(Icons.Filled.Add, tr("add_contact"), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+            }
+        }
+        if (list.isEmpty()) Empty(tr("no_fav"))
+        if (Prefs.contactStyle == 1) ContactGrid(list) { Repo.open = it }
+        else LazyColumn {
+            items(list) { c -> ContactRow(c.name, c.number, number = c.number) { Repo.open = c } }
+        }
+    }
+}
+
+@Composable
+fun RecentsScreen(refresh: Int) {
+    val ctx = LocalContext.current
+    val list = Repo.recents
+    var missedOnly by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    val isMissed = { r: RecentCall -> r.type == CallLog.Calls.MISSED_TYPE || r.type == CallLog.Calls.REJECTED_TYPE }
+    val visible = list.filter { it.date > Prefs.hideBefore && !(isMissed(it) && it.date <= Prefs.hideMissedBefore) }
+    val shown = if (missedOnly && Prefs.missedTab) visible.filter { isMissed(it) } else visible
+    Column {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (Prefs.missedTab) Segmented(listOf(tr("all"), tr("missed")), if (missedOnly) 1 else 0) { missedOnly = it == 1 }
+            }
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(Icons.Filled.MoreVert, null, tint = MaterialTheme.colorScheme.onBackground)
+                }
+                androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                    androidx.compose.material3.DropdownMenuItem({ Text(tr("clear_missed")) }, {
+                        Prefs.hideMissedBefore = System.currentTimeMillis(); Prefs.save(); menu = false })
+                    androidx.compose.material3.DropdownMenuItem({ Text(tr("clear_all")) }, {
+                        Prefs.hideBefore = System.currentTimeMillis(); Prefs.save(); menu = false })
+                    if (Prefs.hideBefore > 0 || Prefs.hideMissedBefore > 0)
+                        androidx.compose.material3.DropdownMenuItem({ Text(tr("show_hidden")) }, {
+                            Prefs.hideBefore = 0; Prefs.hideMissedBefore = 0; Prefs.save(); menu = false })
+                    androidx.compose.material3.DropdownMenuItem({ Text(tr(if (Prefs.missedTab) "hide_missed_tab" else "show_missed_tab")) }, {
+                        Prefs.missedTab = !Prefs.missedTab; missedOnly = false; Prefs.save(); menu = false })
+                }
+            }
+        }
+        LargeTitle(tr("recents"))
+        if (shown.isEmpty()) Empty(tr("no_recent"))
+        LazyColumn {
+            items(shown) { r ->
+                val missed = r.type == CallLog.Calls.MISSED_TYPE || r.type == CallLog.Calls.REJECTED_TYPE
+                val icon = when (r.type) {
+                    CallLog.Calls.OUTGOING_TYPE -> Icons.AutoMirrored.Filled.CallMade
+                    CallLog.Calls.INCOMING_TYPE -> Icons.AutoMirrored.Filled.CallReceived
+                    else -> Icons.AutoMirrored.Filled.CallMissed
+                }
+                ContactRow(
+                    name = r.name?.takeIf { it.isNotBlank() } ?: r.number.ifEmpty { tr("unknown") },
+                    sub = if (r.name.isNullOrBlank()) tr("phone") else r.number,
+                    subColor = if (missed) IosRed else Color.Gray,
+                    trailing = DateUtils.getRelativeTimeSpanString(r.date).toString(),
+                    icon = { Icon(icon, null, tint = Color.Gray, modifier = Modifier.size(14.dp).padding(end = 2.dp)) },
+                    badge = if (remember(r.number, Prefs.mediaVersion) { Spam.isReported(ctx, r.number) }) tr("spam") else "",
+                    number = r.number,
+                    onLong = {
+                        val now = !Spam.isReported(ctx, r.number)
+                        Spam.setReported(ctx, r.number, now)
+                        android.widget.Toast.makeText(ctx, trNow(if (now) "reported" else "unreported"), android.widget.Toast.LENGTH_SHORT).show()
+                    },
+                ) {
+                    Repo.open = Contact(r.name?.takeIf { it.isNotBlank() } ?: r.number, r.number, false)
+                }
+                HorizontalDivider(Modifier.padding(start = 72.dp), color = Color.Gray.copy(alpha = 0.2f))
+            }
+        }
+    }
+}
+
+@Composable
+fun ContactsScreen(refresh: Int) {
+    val ctx = LocalContext.current
+    val list = Repo.contacts
+    var query by remember { mutableStateOf("") }
+    val digits = query.filter { it.isDigit() }
+    val shown = list.filter {
+        query.isBlank() || it.name.contains(query, true) ||
+            (digits.isNotEmpty() && it.number.filter { d -> d.isDigit() }.contains(digits))
+    }
+    Column {
+        LargeTitle(tr("contacts"))
+        TextField(
+            value = query, onValueChange = { query = it },
+            placeholder = { Text(tr("search")) },
+            leadingIcon = { Icon(Icons.Filled.Search, null) },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            colors = TextFieldDefaults.colors(
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+            ),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).glass(RoundedCornerShape(12.dp))
+        )
+        if (shown.isEmpty()) Empty(tr("no_contacts"))
+        if (Prefs.contactStyle == 1) ContactGrid(shown) { Repo.open = it }
+        else LazyColumn {
+            var last = ""
+            shown.forEach { c ->
+                val letter = c.name.first().uppercase().let { if (it[0].isLetter()) it else "#" }
+                if (letter != last) {
+                    last = letter
+                    item {
+                        Text(letter, fontWeight = FontWeight.Bold, color = Color.Gray,
+                            modifier = Modifier.fillMaxWidth()
+                                .background(if (Prefs.glass) Color.White.copy(alpha = 0.06f) else MaterialTheme.colorScheme.surfaceVariant)
+                                .padding(horizontal = 16.dp, vertical = 2.dp))
+                    }
+                }
+                item { ContactRow(c.name, c.number, number = c.number) { Repo.open = c } }
+            }
+        }
+    }
+}
+
+@Composable
+fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        Modifier.glass(RoundedCornerShape(10.dp)).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(2.dp)
+    ) {
+        options.forEachIndexed { i, s ->
+            val sel = i == selected
+            Box(
+                Modifier.clip(RoundedCornerShape(7.dp))
+                    .background(if (sel) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable { onSelect(i) }.padding(horizontal = if (options.size > 3) 10.dp else 18.dp, vertical = 6.dp)
+            ) {
+                Text(s, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (sel) Color.White else MaterialTheme.colorScheme.onBackground)
+            }
+        }
+    }
+}
+
+fun formatNumber(n: String): String {
+    val d = n
+    return when {
+        d.startsWith("+") || d.any { !it.isDigit() } -> d
+        d.length == 11 -> "${d.substring(0, 4)} ${d.substring(4, 7)} ${d.substring(7)}"
+        d.length > 7 -> "${d.substring(0, 3)} ${d.substring(3, 6)} ${d.substring(6)}"
+        else -> d
+    }
+}
+
+@Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun KeypadScreen(initial: String, trigger: Int) {
+    val ctx = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    var number by remember(initial, trigger) { mutableStateOf(initial) }
+    val dark = isDark()
+    val tap = { keyBuzz(ctx) }
+    val say: (String) -> Unit = { d -> if (Prefs.speakKeys) Speech.say(when (d) { "*" -> "star"; "#" -> "hash"; else -> d }) }
+    LaunchedEffect(Unit) { if (Prefs.speakKeys) Speech.init(ctx) }
+    val name = remember(number) { if (number.length >= 3) lookupName(ctx, number) else null }
+    var assignSlot by remember { mutableStateOf<Int?>(null) }
+    assignSlot?.let { s -> SpeedDialPicker(s) { assignSlot = null } }
+
+    Column(
+        Modifier.fillMaxSize().padding(bottom = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom
+    ) {
+        val clip = remember { ctx.getSystemService(android.content.ClipboardManager::class.java) }
+        var pasteMenu by remember { mutableStateOf(false) }
+        val doPaste = {
+            val t = clip?.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString() ?: ""
+            val clean = t.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+            if (clean.isNotEmpty()) number = clean
+            else android.widget.Toast.makeText(ctx, trNow("no_number_clip"), android.widget.Toast.LENGTH_SHORT).show()
+        }
+        Box {
+            Text(formatNumber(number), fontSize = if (number.length > 13) 28.sp else 38.sp,
+                color = MaterialTheme.colorScheme.onBackground, maxLines = 1,
+                modifier = Modifier.padding(horizontal = 24.dp).heightIn(min = 46.dp)
+                    .combinedClickable(onClick = {}, onLongClick = { pasteMenu = true }))
+            androidx.compose.material3.DropdownMenu(pasteMenu, { pasteMenu = false }) {
+                androidx.compose.material3.DropdownMenuItem({ Text(tr("paste")) }, { pasteMenu = false; doPaste() })
+                if (number.isNotEmpty()) androidx.compose.material3.DropdownMenuItem({ Text(tr("copy")) }, {
+                    pasteMenu = false
+                    clip?.setPrimaryClip(android.content.ClipData.newPlainText("number", number))
+                })
+            }
+        }
+        if (number.isEmpty() && clip?.hasPrimaryClip() == true) Text("📋 " + tr("paste"),
+            color = MaterialTheme.colorScheme.primary, fontSize = 15.sp,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                .clickable { doPaste() }.padding(horizontal = 16.dp, vertical = 6.dp))
+        Text(name ?: "", color = MaterialTheme.colorScheme.primary, fontSize = 16.sp,
+            modifier = Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Keys.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(26.dp), modifier = Modifier.padding(vertical = 7.dp)) {
+                    row.forEach { (d, l) ->
+                        KeyButton(d, l, dark,
+                            onLong = when {
+                                d == "0" -> ({ tap(); number += "+" })
+                                d.toIntOrNull() in SpeedDial.slots -> ({
+                                    tap()
+                                    val slot = d.toInt()
+                                    val c = SpeedDial.get(ctx, slot)
+                                    if (c != null) {
+                                        android.widget.Toast.makeText(ctx, "${trNow("calling")} ${c.name}", android.widget.Toast.LENGTH_SHORT).show()
+                                        placeCall(ctx, c.number)
+                                    } else assignSlot = slot
+                                })
+                                else -> null
+                            }
+                        ) { tap(); say(d); number += d }
+                    }
+                }
+            }
+          }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+            Spacer(Modifier.size(78.dp))
+            Box(
+                Modifier.size(78.dp).clip(CircleShape).background(IosGreen)
+                    .clickable { tap(); placeCall(ctx, number) },
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Filled.Phone, "Call", tint = Color.White, modifier = Modifier.size(36.dp)) }
+            Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
+                if (number.isNotEmpty()) Box(
+                    Modifier.size(56.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.16f))
+                        .border(1.dp, MaterialTheme.colorScheme.onBackground.copy(alpha = 0.25f), CircleShape)
+                        .combinedClickable(
+                        onClick = { tap(); number = number.dropLast(1) },
+                        onLongClick = { keyBuzz(ctx, long = true); number = "" }
+                    ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Backspace, "Delete", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(28.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Grid of big avatars (contactStyle 1). */
+@Composable
+fun ContactGrid(list: List<Contact>, onClick: (Contact) -> Unit) {
+    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(list.size) { i ->
+            val c = list[i]
+            Column(
+                Modifier.glass(RoundedCornerShape(18.dp)).clip(RoundedCornerShape(18.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .clickable { onClick(c) }.padding(vertical = 14.dp, horizontal = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Avatar(c.name, 64.dp, c.number)
+                Text(c.name, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+    }
+}
+
+/** Pick contacts to add to the app's favorites. */
+@Composable
+fun FavPicker(onDone: () -> Unit) {
+    val ctx = LocalContext.current
+    var q by remember { mutableStateOf("") }
+    val shown = Repo.contacts.filter { q.isBlank() || it.name.contains(q, true) || it.number.contains(q) }.take(80)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text(tr("favorites")) },
+        text = {
+            Column {
+                androidx.compose.material3.OutlinedTextField(q, { q = it }, singleLine = true,
+                    placeholder = { Text(tr("search")) }, modifier = Modifier.fillMaxWidth())
+                LazyColumn(Modifier.heightIn(max = 380.dp)) {
+                    items(shown) { c ->
+                        val on = Favs.has(c.number)
+                        Row(Modifier.fillMaxWidth().clickable { Favs.toggle(ctx, c) }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Avatar(c.name, 36.dp, c.number)
+                            Text(c.name, modifier = Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 1)
+                            Text(if (on) "★" else "☆", fontSize = 22.sp, color = if (on) Color(0xFFFFCC00) else Color.Gray)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text("OK") } }
+    )
+}
