@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "com.bebo.dialer"
-    compileSdk = 34
+    compileSdk = 35
     defaultConfig {
         applicationId = "com.bebo.dialo"
         minSdk = 29
-        targetSdk = 34
-        versionCode = 1
+        targetSdk = 35
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.0"
     }
     signingConfigs {
@@ -21,9 +21,19 @@ android {
             keyAlias = "dialer"
             keyPassword = "dialer123"
         }
+        create("upload") {
+            storeFile = file("upload.jks")
+            storePassword = System.getenv("SIGNING_SECRET") ?: ""
+            keyAlias = "dialo"
+            keyPassword = System.getenv("SIGNING_SECRET") ?: ""
+        }
     }
     buildTypes {
         getByName("debug") { signingConfig = signingConfigs.getByName("fixed") }
+        getByName("release") {
+            isMinifyEnabled = false
+            if (System.getenv("SIGNING_SECRET") != null) signingConfig = signingConfigs.getByName("upload")
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
