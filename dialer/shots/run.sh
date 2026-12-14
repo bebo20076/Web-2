@@ -1,7 +1,7 @@
 set -x
 P=com.bebo.dialo; S=dialer/shots; O=shots-out; mkdir -p $O
 t(){ python3 $S/tap.py "$@"; sleep 2.5; }
-shot(){ sleep 2; adb exec-out screencap -p > $O/$1.png; }
+shot(){ sleep 2; adb exec-out screencap -p > $O/$1.png; adb exec-out uiautomator dump /dev/tty > $O/$1.xml 2>/dev/null || true; }
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
 adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural || true
 adb install -r -g Dialo.apk
