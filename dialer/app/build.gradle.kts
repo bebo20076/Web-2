@@ -8,7 +8,7 @@ android {
     namespace = "com.bebo.dialer"
     compileSdk = 34
     defaultConfig {
-        applicationId = "com.bebo.dialer"
+        applicationId = "com.bebo.dialo"
         minSdk = 29
         targetSdk = 34
         versionCode = 1
