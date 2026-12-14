@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "privacy" to "Privacy policy",
     "announce_times" to "How many times to say it",
     "until_answer" to "until answered",
     "announce_silent" to "Speak even when the phone is on silent",
@@ -203,6 +204,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "privacy" to "سياسة الخصوصية",
     "announce_times" to "يقول الاسم كام مرة",
     "until_answer" to "لحد ما ترد",
     "announce_silent" to "انطق الاسم حتى لو التليفون صامت",
@@ -401,6 +403,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "privacy" to "Politique de confidentialité",
     "announce_times" to "Combien de fois",
     "until_answer" to "jusqu’à la réponse",
     "announce_silent" to "Parler même en mode silencieux",
@@ -541,6 +544,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "privacy" to "Seyaset el 5ososeya",
     "announce_times" to "Ye2ool el esm kam mara",
     "until_answer" to "le7ad ma terod",
     "announce_silent" to "Ento2 el esm 7atta law el telefon samet",

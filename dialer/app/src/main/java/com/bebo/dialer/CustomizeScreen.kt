@@ -242,6 +242,11 @@ fun SettingsScreen(isDefault: Boolean, requestDefault: () -> Unit, onClose: () -
                         .putExtra(Intent.EXTRA_TEXT, trNow("share_text") + "\n" + link), null))
                 }) { Text("📤 " + tr("share_app"), color = Color.Gray, fontSize = 14.sp) }
             }
+            TextButton(onClick = {
+                try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://bebo20076.github.io/Web-2/privacy.html"))) } catch (_: Exception) {}
+            }, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp)) {
+                Text(tr("privacy"), color = Color.Gray, fontSize = 13.sp)
+            }
         } else {
             // category header
             Row(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(catBrush(cat.key)).padding(20.dp),
