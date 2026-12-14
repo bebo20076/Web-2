@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "new_contact" to "New contact",
+    "add_to_contacts" to "Add to contacts",
     "privacy" to "Privacy policy",
     "announce_times" to "How many times to say it",
     "until_answer" to "until answered",
@@ -204,6 +206,8 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "new_contact" to "جهة اتصال جديدة",
+    "add_to_contacts" to "إضافة إلى جهات الاتصال",
     "privacy" to "سياسة الخصوصية",
     "announce_times" to "يقول الاسم كام مرة",
     "until_answer" to "لحد ما ترد",
@@ -403,6 +407,8 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "new_contact" to "Nouveau contact",
+    "add_to_contacts" to "Ajouter aux contacts",
     "privacy" to "Politique de confidentialité",
     "announce_times" to "Combien de fois",
     "until_answer" to "jusqu’à la réponse",
@@ -544,6 +550,8 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "new_contact" to "Contact gedid",
+    "add_to_contacts" to "Daif lel contacts",
     "privacy" to "Seyaset el 5ososeya",
     "announce_times" to "Ye2ool el esm kam mara",
     "until_answer" to "le7ad ma terod",

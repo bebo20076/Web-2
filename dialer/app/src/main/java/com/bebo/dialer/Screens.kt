@@ -199,7 +199,12 @@ fun ContactsScreen(refresh: Int) {
             (digits.isNotEmpty() && it.number.filter { d -> d.isDigit() }.contains(digits))
     }
     Column {
-        LargeTitle(tr("contacts"))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { LargeTitle(tr("contacts")) }
+            IconButton(onClick = { newContact(ctx, null) }, modifier = Modifier.padding(end = 8.dp)) {
+                Icon(Icons.Filled.Add, tr("new_contact"), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(30.dp))
+            }
+        }
         TextField(
             value = query, onValueChange = { query = it },
             placeholder = { Text(tr("search")) },
@@ -307,7 +312,10 @@ fun KeypadScreen(initial: String, trigger: Int) {
             color = MaterialTheme.colorScheme.primary, fontSize = 15.sp,
             modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
                 .clickable { doPaste() }.padding(horizontal = 16.dp, vertical = 6.dp))
-        Text(name ?: "", color = MaterialTheme.colorScheme.primary, fontSize = 16.sp,
+        if (name == null && number.count { it.isDigit() } >= 3) Text("+ " + tr("add_to_contacts"),
+            color = MaterialTheme.colorScheme.primary, fontSize = 16.sp,
+            modifier = Modifier.height(24.dp).clickable { newContact(ctx, number) })
+        else Text(name ?: "", color = MaterialTheme.colorScheme.primary, fontSize = 16.sp,
             modifier = Modifier.height(24.dp))
         Spacer(Modifier.height(20.dp))
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -414,4 +422,13 @@ fun FavPicker(onDone: () -> Unit) {
         },
         confirmButton = { androidx.compose.material3.TextButton(onClick = onDone) { Text("OK") } }
     )
+}
+
+fun newContact(ctx: android.content.Context, number: String?) {
+    val i = android.content.Intent(android.content.Intent.ACTION_INSERT, android.provider.ContactsContract.Contacts.CONTENT_URI)
+    if (number != null) i.putExtra(android.provider.ContactsContract.Intents.Insert.PHONE, number)
+    i.putExtra("finishActivityOnSaveCompleted", true)
+    try { ctx.startActivity(i) } catch (e: Exception) {
+        android.widget.Toast.makeText(ctx, "No contacts app", android.widget.Toast.LENGTH_SHORT).show()
+    }
 }
