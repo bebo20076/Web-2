@@ -299,14 +299,14 @@ private fun Hint(key: String) = Text(tr(key), color = Color.Gray, fontSize = 13.
 private fun LookPage() {
     Section(tr("style"), "help_style") {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            itemsIndexed(listOf("th_classic", "th_glass", "th_neon", "th_amoled", "th_gradient")) { i, k ->
+            itemsIndexed(listOf("th_classic", "th_glass", "th_neon", "th_amoled", "th_gradient", "th_ocean", "th_sunset", "th_forest", "th_aurora", "th_candy", "th_gold")) { i, k ->
                 val a = Accents[Prefs.accent]
                 val bg = when (i) {
                     0 -> Brush.verticalGradient(listOf(Color(0xFFF2F2F7), Color(0xFFD1D1D6)))
                     1 -> Brush.linearGradient(listOf(a.copy(alpha = 0.7f), Color(0xFF151530), Color(0xFFFF2D55).copy(alpha = 0.5f)))
                     2 -> Brush.verticalGradient(listOf(Color.Black, Color(0xFF07070C)))
                     3 -> Brush.verticalGradient(listOf(Color.Black, Color.Black))
-                    else -> Brush.linearGradient(listOf(a, Color(0xFF2A0845), Color.Black))
+                    else -> Brush.linearGradient(ThemePalettes(a)[i - 4])
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
@@ -420,7 +420,7 @@ private fun MediaPage() {
 private fun EdgePage() {
     val ctx = LocalContext.current
     Section(tr("edge"), "help_edge") {
-        Chips(listOf(tr("off"), tr("edge_rainbow"), tr("edge_pulse"), tr("edge_comet"), tr("edge_neon")), Prefs.edgeStyle) {
+        Chips(listOf(tr("off"), tr("edge_rainbow"), tr("edge_pulse"), tr("edge_comet"), tr("edge_neon"), tr("edge_fire"), tr("edge_ocean"), tr("edge_heart"), tr("edge_sparkle"), tr("edge_party")), Prefs.edgeStyle) {
             Prefs.edgeStyle = it; Prefs.save()
         }
         if (Prefs.edgeStyle != 0) {

@@ -60,7 +60,7 @@ class EdgePreviewActivity : ComponentActivity() {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(tr("edge_hint_full"), color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
-                        Chips(listOf(tr("edge_rainbow"), tr("edge_pulse"), tr("edge_comet"), tr("edge_neon")),
+                        Chips(listOf(tr("edge_rainbow"), tr("edge_pulse"), tr("edge_comet"), tr("edge_neon"), tr("edge_fire"), tr("edge_ocean"), tr("edge_heart"), tr("edge_sparkle"), tr("edge_party")),
                             (Prefs.edgeStyle - 1).coerceAtLeast(0)) { Prefs.edgeStyle = it + 1 }
                         Text(tr("edge_radius"), color = Color.White, modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
                         Slider(Prefs.edgeRadius, { Prefs.edgeRadius = it }, valueRange = 0f..70f)

@@ -1,5 +1,7 @@
 package com.bebo.dialer
 
+import androidx.compose.ui.draw.drawBehind
+
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -239,8 +241,8 @@ fun DialerTheme(content: @Composable () -> Unit) {
         primary = accent, onPrimary = Color.White, background = Color.Black, surface = Color.Black,
         surfaceVariant = if (Prefs.themeStyle == 2) Color(0xFF07070C) else Color(0xFF0E0E0E),
         onBackground = Color.White, onSurface = Color.White,
-    ) else if (Prefs.themeStyle == 4) darkColorScheme(
-        primary = accent, onPrimary = Color.White, background = Color(0xFF120A1F), surface = Color.Transparent,
+    ) else if (Prefs.themeStyle >= 4) darkColorScheme(
+        primary = accent, onPrimary = Color.White, background = ThemePalettes(accent)[Prefs.themeStyle.coerceIn(4, 10) - 4].last(), surface = Color.Transparent,
         surfaceVariant = Color.Black.copy(alpha = 0.35f), onBackground = Color.White, onSurface = Color.White,
     ) else if (isDark()) darkColorScheme(
         primary = accent, onPrimary = Color.White, background = Color.Black, surface = Color.Black,
@@ -284,7 +286,34 @@ fun GlassBackdrop() {
 @Composable
 fun GradientBackdrop() {
     val accent = Accents[Prefs.accent]
-    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(accent, Color(0xFF2A0845), Color(0xFF000000)))))
+    val cols = ThemePalettes(accent)[Prefs.themeStyle.coerceIn(4, 10) - 4]
+    if (Prefs.themeStyle == 8 && !Prefs.lite) {
+        // Aurora: slowly drifting light
+        val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "aurora")
+        val k by t.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(14000), androidx.compose.animation.core.RepeatMode.Reverse), label = "k")
+        Box(Modifier.fillMaxSize().drawBehind {
+            drawRect(Brush.verticalGradient(listOf(Color(0xFF020814), Color(0xFF06121F))))
+            val w = size.width; val h = size.height
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF2DFFB3).copy(alpha = 0.45f), Color.Transparent),
+                center = androidx.compose.ui.geometry.Offset(w * (0.2f + 0.5f * k), h * 0.25f), radius = w * 0.9f),
+                radius = w * 0.9f, center = androidx.compose.ui.geometry.Offset(w * (0.2f + 0.5f * k), h * 0.25f))
+            drawCircle(Brush.radialGradient(listOf(Color(0xFF8A5CFF).copy(alpha = 0.40f), Color.Transparent),
+                center = androidx.compose.ui.geometry.Offset(w * (0.9f - 0.6f * k), h * 0.45f), radius = w),
+                radius = w, center = androidx.compose.ui.geometry.Offset(w * (0.9f - 0.6f * k), h * 0.45f))
+        })
+    } else Box(Modifier.fillMaxSize().background(Brush.linearGradient(cols)))
 }
+
+/** Background colours for the gradient family of themes (style 4 and up). Last colour = base. */
+fun ThemePalettes(accent: Color) = listOf(
+    listOf(accent, Color(0xFF2A0845), Color(0xFF000000)),                 // 4 Gradient (your accent)
+    listOf(Color(0xFF00B4DB), Color(0xFF0B3D91), Color(0xFF020B1F)),      // 5 Ocean
+    listOf(Color(0xFFFF7E5F), Color(0xFFB0306A), Color(0xFF1E0A1E)),      // 6 Sunset
+    listOf(Color(0xFF56AB2F), Color(0xFF134E2A), Color(0xFF041208)),      // 7 Forest
+    listOf(Color(0xFF2DFFB3), Color(0xFF8A5CFF), Color(0xFF020814)),      // 8 Aurora (animated)
+    listOf(Color(0xFFFF8AD8), Color(0xFF8E54E9), Color(0xFF1A0B2E)),      // 9 Candy
+    listOf(Color(0xFFD4AF37), Color(0xFF3A2C0A), Color(0xFF0A0804)),      // 10 Gold
+)
 
 val KeyShapes = listOf("●", "▢", "■", "∅")

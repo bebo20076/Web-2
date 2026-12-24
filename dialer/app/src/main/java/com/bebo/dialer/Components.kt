@@ -115,7 +115,7 @@ fun KeyButton(
         minimal -> Color.Transparent
         Prefs.themeStyle == 3 -> Color(0xFF161616)
         neonOn -> Color.Black
-        Prefs.themeStyle == 4 -> Color.Black.copy(alpha = 0.3f)
+        Prefs.themeStyle >= 4 -> Color.Black.copy(alpha = 0.3f)
         dark -> Color(0xFF333333)
         else -> Color(0xFFE5E5EA)
     }

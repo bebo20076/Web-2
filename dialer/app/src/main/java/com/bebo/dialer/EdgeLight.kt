@@ -33,7 +33,8 @@ fun edgeColor(): Color = EdgeColors.getOrNull(Prefs.edgeColor)?.takeIf { it != C
 
 /**
  * Light running around the screen edges while a call rings.
- * Styles: 1 rainbow, 2 pulse, 3 comet, 4 neon (two colours chasing).
+ * Styles: 1 rainbow, 2 pulse, 3 comet, 4 neon (two colours chasing), 5 fire, 6 ocean,
+ * 7 heartbeat, 8 sparkle (dots running round), 9 party (three rainbow comets).
  * [scaleDp] lets the settings preview draw a smaller copy with the same proportions.
  */
 @Composable
@@ -72,6 +73,42 @@ fun EdgeLight(modifier: Modifier = Modifier.fillMaxSize(), style: Int = Prefs.ed
                 val c2 = Color(0xFFFF2D55).takeIf { color.toArgb() != it.toArgb() } ?: Color(0xFF5AC8FA)
                 comet(path, color, w, phase, listOf(0f))
                 comet(path, c2, w, phase, listOf(0.5f))
+            }
+            5 -> { // fire: warm sweep with a flicker
+                val cx = size.width / 2; val cy = size.height
+                val cols = intArrayOf(0xFFFF2400.toInt(), 0xFFFF7A00.toInt(), 0xFFFFD000.toInt(), 0xFFFF4500.toInt(), 0xFFFF2400.toInt())
+                val shader = SweepGradient(cx, cy, cols, null).apply { setLocalMatrix(Matrix().apply { setRotate(phase * 360f, cx, cy) }) }
+                val flicker = 0.75f + 0.25f * kotlin.math.sin(phase * 50f)
+                glowStroke(path, ShaderBrush(shader), w, flicker)
+            }
+            6 -> { // ocean: cool blues rolling round
+                val cx = size.width / 2; val cy = size.height / 2
+                val cols = intArrayOf(0xFF00C6FF.toInt(), 0xFF0072FF.toInt(), 0xFF00E5C0.toInt(), 0xFF0047AB.toInt(), 0xFF00C6FF.toInt())
+                val shader = SweepGradient(cx, cy, cols, null).apply { setLocalMatrix(Matrix().apply { setRotate(-phase * 360f, cx, cy) }) }
+                glowStroke(path, ShaderBrush(shader), w, 0.7f + 0.3f * breathe)
+            }
+            7 -> { // heartbeat: two quick beats, then rest
+                val p = (phase * 2f) % 1f
+                val beat = when { p < 0.08f -> p / 0.08f; p < 0.16f -> 1f - (p - 0.08f) / 0.08f
+                    p < 0.24f -> (p - 0.16f) / 0.08f; p < 0.36f -> 1f - (p - 0.24f) / 0.12f; else -> 0f }
+                glowStroke(path, Brush.linearGradient(listOf(color, color)), w * (1f + beat * 0.6f), 0.15f + 0.85f * beat)
+            }
+            8 -> { // sparkle: little dots running round the frame
+                val pm = PathMeasure().apply { setPath(path, false) }
+                val len = pm.length
+                drawPath(path, color, alpha = 0.10f, style = Stroke(w * 0.5f))
+                if (len > 0f) for (i in 0 until 14) {
+                    val d = ((phase + i / 14f) % 1f) * len
+                    val pos = pm.getPosition(d)
+                    val tw = 0.5f + 0.5f * kotlin.math.sin((phase * 12f + i) * 3.1f)
+                    drawCircle(color, radius = w * 1.6f, center = pos, alpha = 0.25f * tw)
+                    drawCircle(Color.White, radius = w * 0.6f, center = pos, alpha = tw)
+                }
+            }
+            9 -> { // party: three rainbow comets chasing
+                listOf(Color(0xFFFF2D55), Color(0xFFFFCC00), Color(0xFF5AC8FA)).forEachIndexed { i, c ->
+                    comet(path, c, w, phase, listOf(i / 3f))
+                }
             }
         }
     }

@@ -77,49 +77,6 @@ const val CARD_BG = "bg_card.jpg"
 fun personBg(number: String) = "cardbg/" + Spam.normalize(number).ifEmpty { "x" } + ".jpg"
 
 /** WhatsApp entries the WhatsApp app adds to a saved contact (chat / voice / video). */
-data class WaInfo(val chat: Long?, val voice: Long?, val video: Long?)
-
-fun whatsappFor(ctx: android.content.Context, contactId: Long): WaInfo? {
-    if (contactId == 0L) return null
-    var chat: Long? = null; var voice: Long? = null; var video: Long? = null
-    try {
-        ctx.contentResolver.query(ContactsContract.Data.CONTENT_URI,
-            arrayOf(ContactsContract.Data._ID, ContactsContract.Data.MIMETYPE),
-            "${ContactsContract.Data.CONTACT_ID}=? AND ${ContactsContract.Data.MIMETYPE} LIKE ?",
-            arrayOf(contactId.toString(), "%com.whatsapp%"), null)?.use { cur ->
-            while (cur.moveToNext()) {
-                val id = cur.getLong(0); val m = cur.getString(1) ?: ""
-                when {
-                    m.endsWith("voip.call") -> voice = id
-                    m.endsWith("video.call") -> video = id
-                    m.endsWith("profile") -> chat = id
-                }
-            }
-        }
-    } catch (_: Exception) { return null }
-    return WaInfo(chat, voice, video)
-}
-
-private fun openData(ctx: android.content.Context, dataId: Long, mime: String) {
-    try {
-        ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(
-            android.content.ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, dataId), mime)
-            .setPackage("com.whatsapp").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } catch (_: Exception) { Toast.makeText(ctx, "WhatsApp?", Toast.LENGTH_SHORT).show() }
-}
-
-object Insta {
-    private fun p(ctx: android.content.Context) = ctx.getSharedPreferences("custom", android.content.Context.MODE_PRIVATE)
-    fun get(ctx: android.content.Context, number: String) = p(ctx).getString("ig_" + Spam.normalize(number), "") ?: ""
-    fun set(ctx: android.content.Context, number: String, user: String) =
-        p(ctx).edit().putString("ig_" + Spam.normalize(number), user.trim().removePrefix("@").substringAfterLast("instagram.com/").trim('/')).apply()
-    fun open(ctx: android.content.Context, user: String) {
-        val app = Intent(Intent.ACTION_VIEW, Uri.parse("https://ig.me/m/$user")).setPackage("com.instagram.android")
-        try { ctx.startActivity(app) } catch (_: Exception) {
-            try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://instagram.com/$user"))) } catch (_: Exception) {}
-        }
-    }
-}
 
 fun callTypeIcon(type: Int): Pair<ImageVector, Color> = when (type) {
     CallLog.Calls.OUTGOING_TYPE -> Icons.AutoMirrored.Filled.CallMade to IosGreen
@@ -159,7 +116,7 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
         }
     }
     val saved = id != 0L
-    val wa = remember(id) { whatsappFor(ctx, id) }
+    val wa = remember(id) { whatsappFor(ctx, id, c.number) }
     var igUser by remember { mutableStateOf(Insta.get(ctx, c.number)) }
     var igEdit by remember { mutableStateOf(false) }
     var photoMenu by remember { mutableStateOf(false) }
@@ -322,7 +279,7 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
 
                 if (hasWhatsApp) Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp).fillMaxWidth().card()) {
                     Row(Modifier.fillMaxWidth().clickable {
-                        if (wa?.chat != null) openData(ctx, wa!!.chat!!, "vnd.android.cursor.item/vnd.com.whatsapp.profile")
+                        if (wa?.chat != null) openData(ctx, wa!!.chat!!, "vnd.android.cursor.item/vnd.com.whatsapp.profile", wa!!.pkg)
                         else try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + intlNumber(ctx, c.number)))) } catch (_: Exception) {}
                     }.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -335,8 +292,8 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
                         }
                     }
                     if (wa?.voice != null || wa?.video != null) Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        wa!!.voice?.let { v -> RoundBtn(Icons.Filled.Phone, Color(0xFF25D366), "WhatsApp") { openData(ctx, v, "vnd.android.cursor.item/vnd.com.whatsapp.voip.call") } }
-                        wa!!.video?.let { v -> RoundBtn(Icons.Filled.Videocam, Color(0xFF25D366), "WhatsApp video") { openData(ctx, v, "vnd.android.cursor.item/vnd.com.whatsapp.video.call") } }
+                        wa!!.voice?.let { v -> RoundBtn(Icons.Filled.Phone, Color(0xFF25D366), "WhatsApp") { openData(ctx, v, "vnd.android.cursor.item/vnd.com.whatsapp.voip.call", wa!!.pkg) } }
+                        wa!!.video?.let { v -> RoundBtn(Icons.Filled.Videocam, Color(0xFF25D366), "WhatsApp video") { openData(ctx, v, "vnd.android.cursor.item/vnd.com.whatsapp.video.call", wa!!.pkg) } }
                     }
                 }
 

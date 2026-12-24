@@ -116,14 +116,22 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
     // re-check every time the app comes back, so changing the default Phone app elsewhere is noticed
     LaunchedEffect(resumes) { isDefault = roleManager.isRoleHeld(RoleManager.ROLE_DIALER) }
 
-    val permLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { refresh++ }
+    var askRole by remember { mutableStateOf(false) }
     val roleLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { isDefault = roleManager.isRoleHeld(RoleManager.ROLE_DIALER); refresh++ }
+    // after the first-run permissions, ask to become the default Phone app (one dialog at a time)
+    val permLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        refresh++
+        if (askRole) { askRole = false
+            if (!roleManager.isRoleHeld(RoleManager.ROLE_DIALER)) roleLauncher.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_DIALER)) }
+    }
 
-    LaunchedEffect(Unit) {
+    var onboarded by remember { mutableStateOf(Onboarding.done(ctx)) }
+    LaunchedEffect(onboarded) {
+        if (!onboarded) return@LaunchedEffect
         val perms = mutableListOf(
             Manifest.permission.CALL_PHONE, Manifest.permission.READ_CONTACTS,
             Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_PHONE_STATE,
@@ -132,6 +140,12 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
         if (Build.VERSION.SDK_INT >= 31) perms += Manifest.permission.BLUETOOTH_CONNECT
         if (Build.VERSION.SDK_INT >= 33) perms += Manifest.permission.POST_NOTIFICATIONS
         permLauncher.launch(perms.toTypedArray())
+    }
+    if (!onboarded) {
+        OnboardingScreen {
+            Onboarding.finish(ctx); askRole = true; onboarded = true
+        }
+        return
     }
     LaunchedEffect(openKeypad) { if (openKeypad > 0) tab = Tab.Keypad }
     LaunchedEffect(refresh, resumes) { Repo.refresh(ctx, refresh * 1000 + resumes) }
@@ -144,7 +158,7 @@ fun App(dialNumber: String, openKeypad: Int, resumes: Int = 0) {
     LaunchedEffect(Prefs.mediaVersion) { withContext(Dispatchers.IO) { updateWallAccent(appCtx) } }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
     if (Prefs.glass) GlassBackdrop()
-    if (Prefs.themeStyle == 4) GradientBackdrop()
+    if (Prefs.themeStyle >= 4) GradientBackdrop()
     PhotoBackground(Media.MAIN, MaterialTheme.colorScheme.background)
     val navBar: @Composable () -> Unit = {
             if (Prefs.navStyle != 0) FancyNav(tab, onSettings = { settings = true; Repo.open = null }) { tab = it; settings = false; Repo.open = null } else
