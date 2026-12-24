@@ -43,6 +43,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SimCardDownload
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -149,6 +151,8 @@ private val CatColors = listOf(
 private fun catBrush(key: String) = CatColors[Categories.indexOfFirst { it.key == key }.coerceAtLeast(0) % CatColors.size]
 
 val Categories = listOf(
+    Category("cat_health", Icons.Filled.HealthAndSafety, "sum_health"),
+    Category("cat_lines", Icons.Filled.SimCardDownload, "sum_lines"),
     Category("cat_look", Icons.Filled.Palette, "sum_look"),
     Category("cat_keypad", Icons.Filled.Dialpad, "sum_keypad"),
     Category("cat_incoming", Icons.Filled.PhoneInTalk, "sum_incoming"),
@@ -267,6 +271,8 @@ fun SettingsScreen(isDefault: Boolean, requestDefault: () -> Unit, onClose: () -
                 "cat_sound" -> SoundPage()
                 "cat_sim" -> SimPage()
                 "cat_spam" -> SpamPage()
+                "cat_health" -> HealthPage(isDefault, requestDefault)
+                "cat_lines" -> LinesPage()
                 "cat_access" -> AccessPage()
                 "cat_system" -> SystemPage(isDefault, requestDefault)
                 "cat_card" -> CardPage()

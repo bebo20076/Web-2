@@ -202,7 +202,7 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
     val enter = remember { Animatable(1f) }         // controls sliding in after answer
     var answering by remember { mutableStateOf(false) }
     var quickReply by remember { mutableStateOf(false) }
-    if (quickReply) QuickReplyDialog({ quickReply = false }) { msg -> quickReply = false; CallManager.rejectWithMessage(msg) }
+    if (quickReply) QuickReplyDialog({ quickReply = false }, onRemind = { m -> quickReply = false; Remind.schedule(ctx, number, if (name == number) "" else name, m); CallManager.hangup() }) { msg -> quickReply = false; CallManager.rejectWithMessage(msg) }
     var wasRinging by remember { mutableStateOf(false) }
     LaunchedEffect(ringing0(state) && !answering) {
         if (ringing0(state) && !answering) wasRinging = true
@@ -578,7 +578,7 @@ private fun Control(label: String, icon: ImageVector, active: Boolean, onClick: 
 private fun ringing0(s: Int) = s == Call.STATE_RINGING
 
 @Composable
-private fun QuickReplyDialog(onDismiss: () -> Unit, onSend: (String) -> Unit) {
+private fun QuickReplyDialog(onDismiss: () -> Unit, onRemind: (Int) -> Unit, onSend: (String) -> Unit) {
     var custom by remember { mutableStateOf("") }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
@@ -587,6 +587,12 @@ private fun QuickReplyDialog(onDismiss: () -> Unit, onSend: (String) -> Unit) {
         title = { Text(tr("reply_msg")) },
         text = {
             Column {
+                Text(tr("remind_me"), fontSize = 13.sp, color = Color.Gray)
+                Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(15 to "15m", 60 to "1h", 180 to "3h").forEach { (m, l) ->
+                        androidx.compose.material3.FilledTonalButton(onClick = { onRemind(m) }) { Text("⏰ $l") }
+                    }
+                }
                 listOf("qr1", "qr2", "qr3", "qr4").forEach { k ->
                     val t = tr(k)
                     Text(t, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))

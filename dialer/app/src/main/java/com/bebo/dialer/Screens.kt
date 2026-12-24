@@ -195,7 +195,7 @@ fun ContactsScreen(refresh: Int) {
     var query by remember { mutableStateOf("") }
     val digits = query.filter { it.isDigit() }
     val shown = list.filter {
-        query.isBlank() || it.name.contains(query, true) ||
+        query.isBlank() || nameMatches(it.name, query) ||
             (digits.isNotEmpty() && it.number.filter { d -> d.isDigit() }.contains(digits))
     }
     Column {
@@ -416,7 +416,7 @@ fun ContactGrid(list: List<Contact>, onClick: (Contact) -> Unit) {
 fun FavPicker(onDone: () -> Unit) {
     val ctx = LocalContext.current
     var q by remember { mutableStateOf("") }
-    val shown = Repo.contacts.filter { q.isBlank() || it.name.contains(q, true) || it.number.contains(q) }.take(80)
+    val shown = Repo.contacts.filter { q.isBlank() || nameMatches(it.name, q) || it.number.contains(q) }.take(80)
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDone,
         title = { Text(tr("favorites")) },

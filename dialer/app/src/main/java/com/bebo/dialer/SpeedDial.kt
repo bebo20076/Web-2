@@ -72,7 +72,7 @@ fun SpeedDialPicker(slot: Int, onDone: () -> Unit) {
     LaunchedEffect(Unit) { contacts = withContext(Dispatchers.IO) { loadContacts(ctx) } }
     val digits = query.filter { it.isDigit() || it == '+' }
     val shown = contacts.filter {
-        query.isBlank() || it.name.contains(query, true) || (digits.length >= 2 && it.number.filter { d -> d.isDigit() }.contains(digits.filter { d -> d.isDigit() }))
+        query.isBlank() || nameMatches(it.name, query) || (digits.length >= 2 && it.number.filter { d -> d.isDigit() }.contains(digits.filter { d -> d.isDigit() }))
     }.take(60)
 
     AlertDialog(
