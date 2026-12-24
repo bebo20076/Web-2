@@ -21,7 +21,7 @@ done
 adb shell am start -n $P/com.bebo.dialer.MainActivity; sleep 6; adb shell am force-stop $P
 cat > custom.xml <<X
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map><int name="lang" value="0"/><int name="theme" value="8"/><int name="accent" value="8"/><int name="edge" value="8"/><int name="cStyle" value="1"/><int name="frame" value="7"/><int name="nav" value="1"/><float name="dim" value="0.25"/><boolean name="favPhone" value="true"/><boolean name="onboarded" value="true"/></map>
+<map><int name="lang" value="0"/><int name="theme" value="1"/><int name="accent" value="8"/><int name="edge" value="1"/><int name="cStyle" value="1"/><int name="frame" value="7"/><int name="nav" value="1"/><float name="dim" value="0.25"/><boolean name="favPhone" value="true"/><boolean name="onboarded" value="true"/></map>
 X
 cd $S
 for f in bg_main.jpg bg_call.jpg; do adb push $f /data/local/tmp/$f; adb shell run-as $P cp /data/local/tmp/$f files/$f; done
