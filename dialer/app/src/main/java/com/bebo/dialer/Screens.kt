@@ -317,7 +317,24 @@ fun KeypadScreen(initial: String, trigger: Int) {
             modifier = Modifier.height(24.dp).clickable { newContact(ctx, number) })
         else Text(name ?: "", color = MaterialTheme.colorScheme.primary, fontSize = 16.sp,
             modifier = Modifier.height(24.dp))
-        Spacer(Modifier.height(20.dp))
+        // T9 smart search: matches contact names (letters on the keys) and numbers as you type.
+        val digitsTyped = number.filter { it.isDigit() }
+        val matches = remember(digitsTyped, Repo.contacts.size) {
+            if (digitsTyped.length < 2 || name != null) emptyList()
+            else Repo.contacts.asSequence().filter { c ->
+                t9(c.name).contains(digitsTyped) || c.number.filter { it.isDigit() }.contains(digitsTyped)
+            }.distinctBy { Spam.normalize(it.number) }.take(3).toList()
+        }
+        Row(Modifier.height(40.dp).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            matches.forEach { c ->
+                Text(c.name, color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp, maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false).clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+                        .clickable { tap(); number = c.number }.padding(horizontal = 12.dp, vertical = 6.dp))
+            }
+        }
+        Spacer(Modifier.height(4.dp))
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
           Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Keys.chunked(3).forEach { row ->
@@ -432,3 +449,11 @@ fun newContact(ctx: android.content.Context, number: String?) {
         android.widget.Toast.makeText(ctx, "No contacts app", android.widget.Toast.LENGTH_SHORT).show()
     }
 }
+
+private val T9Map = mapOf(
+    'a' to '2', 'b' to '2', 'c' to '2', 'd' to '3', 'e' to '3', 'f' to '3', 'g' to '4', 'h' to '4', 'i' to '4',
+    'j' to '5', 'k' to '5', 'l' to '5', 'm' to '6', 'n' to '6', 'o' to '6', 'p' to '7', 'q' to '7', 'r' to '7', 's' to '7',
+    't' to '8', 'u' to '8', 'v' to '8', 'w' to '9', 'x' to '9', 'y' to '9', 'z' to '9')
+
+/** Name as keypad digits ("Sara" -> "7272"); each word starts fresh so "Sara Ali" also matches "254". */
+fun t9(name: String): String = name.lowercase().split(' ').joinToString(" ") { w -> w.mapNotNull { T9Map[it] ?: it.takeIf { c -> c.isDigit() } }.joinToString("") }

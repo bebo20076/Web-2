@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
@@ -140,13 +141,16 @@ private fun centerCrop(tv: TextureView, vw: Int, vh: Int) {
 /** Looping, center-cropped video (TextureView, so it can be clipped to a circle). */
 @Composable
 fun VideoBackground(file: File, withSound: Boolean, modifier: Modifier = Modifier.fillMaxSize(), xf: Xf = Xf()) {
+    // One player for the whole call: answering only changes the volume, so the video never
+    // restarts (re-creating it used to stall the screen for a moment right after answering).
+    val holder = remember(file.path) { arrayOfNulls<MediaPlayer>(1) }
+    val sound = rememberUpdatedState(withSound)
     Box(modifier.clipToBounds()) {
         AndroidView(
             modifier = Modifier.fillMaxSize().placed(xf),
             factory = { c ->
                 TextureView(c).apply {
                     val tv = this
-                    var mp: MediaPlayer? = null
                     surfaceTextureListener = object : TextureView.SurfaceTextureListener {
                         override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) {
                             try {
@@ -154,26 +158,29 @@ fun VideoBackground(file: File, withSound: Boolean, modifier: Modifier = Modifie
                                 p.setDataSource(file.path)
                                 p.setSurface(Surface(st))
                                 p.isLooping = true
-                                if (!withSound) p.setVolume(0f, 0f)
+                                val v = if (sound.value) 1f else 0f
+                                p.setVolume(v, v)
                                 p.setOnVideoSizeChangedListener { _, vw, vh -> centerCrop(tv, vw, vh) }
                                 p.setOnPreparedListener { it.start() }
                                 p.setOnErrorListener { _, _, _ -> true }
                                 p.prepareAsync()
-                                mp = p
+                                holder[0] = p
                             } catch (_: Exception) {}
                         }
                         override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {
-                            mp?.let { centerCrop(tv, it.videoWidth, it.videoHeight) }
+                            holder[0]?.let { centerCrop(tv, it.videoWidth, it.videoHeight) }
                         }
                         override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
-                            try { mp?.release() } catch (_: Exception) {}
-                            mp = null
+                            val p = holder[0]; holder[0] = null
+                            // release off the main thread so closing the call screen never janks
+                            if (p != null) Thread { try { p.release() } catch (_: Exception) {} }.start()
                             return true
                         }
                         override fun onSurfaceTextureUpdated(st: SurfaceTexture) {}
                     }
                 }
-            }
+            },
+            update = { val v = if (withSound) 1f else 0f; try { holder[0]?.setVolume(v, v) } catch (_: Exception) {} }
         )
     }
 }

@@ -5,6 +5,15 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "connecting" to "Connecting…",
+    "reply_msg" to "Reply with message",
+    "qr1" to "Can't talk now. Call you later.",
+    "qr2" to "I'm in a meeting.",
+    "qr3" to "On my way.",
+    "qr4" to "Text me please.",
+    "custom_msg" to "Write your own…",
+    "send" to "Send",
+    "t9_hint" to "Suggestions",
     "new_contact" to "New contact",
     "add_to_contacts" to "Add to contacts",
     "privacy" to "Privacy policy",
@@ -206,6 +215,15 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "connecting" to "جارٍ الاتصال…",
+    "reply_msg" to "رد برسالة",
+    "qr1" to "مش قادر أتكلم دلوقتي، هكلمك بعدين.",
+    "qr2" to "أنا في اجتماع.",
+    "qr3" to "أنا في الطريق.",
+    "qr4" to "ابعتلي رسالة لو سمحت.",
+    "custom_msg" to "اكتب رسالتك…",
+    "send" to "إرسال",
+    "t9_hint" to "اقتراحات",
     "new_contact" to "جهة اتصال جديدة",
     "add_to_contacts" to "إضافة إلى جهات الاتصال",
     "privacy" to "سياسة الخصوصية",
@@ -407,6 +425,15 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "connecting" to "Connexion…",
+    "reply_msg" to "Répondre par message",
+    "qr1" to "Je ne peux pas parler, je te rappelle.",
+    "qr2" to "Je suis en réunion.",
+    "qr3" to "J'arrive.",
+    "qr4" to "Envoie-moi un message stp.",
+    "custom_msg" to "Écrire un message…",
+    "send" to "Envoyer",
+    "t9_hint" to "Suggestions",
     "new_contact" to "Nouveau contact",
     "add_to_contacts" to "Ajouter aux contacts",
     "privacy" to "Politique de confidentialité",
@@ -550,6 +577,15 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "connecting" to "Gary el etesal…",
+    "reply_msg" to "Rod b resala",
+    "qr1" to "Msh 2ader atkalem dlw2ty, hakalmak ba3den.",
+    "qr2" to "Ana fe meeting.",
+    "qr3" to "Ana fel tari2.",
+    "qr4" to "Ib3atly resala law sama7t.",
+    "custom_msg" to "Ekteb resaltak…",
+    "send" to "Ib3at",
+    "t9_hint" to "E2tera7at",
     "new_contact" to "Contact gedid",
     "add_to_contacts" to "Daif lel contacts",
     "privacy" to "Seyaset el 5ososeya",

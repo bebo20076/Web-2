@@ -197,23 +197,36 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
     val scope = rememberCoroutineScope()
     val answerFx = remember { Animatable(1f) }      // green burst when answering
     val enter = remember { Animatable(1f) }         // controls sliding in after answer
+    var answering by remember { mutableStateOf(false) }
+    var quickReply by remember { mutableStateOf(false) }
+    if (quickReply) QuickReplyDialog({ quickReply = false }) { msg -> quickReply = false; CallManager.rejectWithMessage(msg) }
     var wasRinging by remember { mutableStateOf(false) }
-    LaunchedEffect(ringing0(state)) {
-        if (ringing0(state)) wasRinging = true
+    LaunchedEffect(ringing0(state) && !answering) {
+        if (ringing0(state) && !answering) wasRinging = true
         else if (wasRinging) {
             wasRinging = false
             if (!Prefs.lite) { enter.snapTo(0f); enter.animateTo(1f, spring(dampingRatio = 0.7f, stiffness = 300f)) }
         }
     }
+    // Switch to the in-call screen the moment you tap answer; the network takes a second to
+    // confirm, but the ringing, the announcer and the incoming UI should stop instantly.
     val answer: () -> Unit = {
+        answering = true
         if (!Prefs.lite) scope.launch { answerFx.snapTo(0f); answerFx.animateTo(1f, tween(650)) }
-        if (preview) previewState = Call.STATE_ACTIVE else CallManager.answer() }
+        if (preview) previewState = Call.STATE_ACTIVE else {
+            try { ctx.getSystemService(android.telecom.TelecomManager::class.java)?.silenceRinger() } catch (_: Exception) {}
+            RingAssist.stop(ctx)
+            CallManager.answer()
+        }
+    }
+    LaunchedEffect(state) { if (state != Call.STATE_RINGING) answering = false }
     val hangup: () -> Unit = {
         if (preview) { previewState = Call.STATE_DISCONNECTED; onFinish() } else CallManager.hangup()
     }
 
     val status = when {
         !hasCall || state == Call.STATE_DISCONNECTED -> tr("ended")
+        state == Call.STATE_RINGING && answering -> tr("connecting")
         state == Call.STATE_RINGING -> tr("incoming")
         state == Call.STATE_SELECT_PHONE_ACCOUNT -> tr("choose_sim")
         state == Call.STATE_DIALING || state == Call.STATE_CONNECTING -> tr("calling")
@@ -221,7 +234,7 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
         state == Call.STATE_ACTIVE -> "%02d:%02d".format(seconds / 60, seconds % 60)
         else -> ""
     }
-    val ringing = state == Call.STATE_RINGING
+    val ringing = state == Call.STATE_RINGING && !answering
     val spam = remember(number, spamTick, Prefs.mediaVersion) {
         if (preview) SpamLevel.OK else Spam.check(ctx, number, realCall)
     }
@@ -232,7 +245,7 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
         // Background layers: video while ringing (if set), otherwise photo (if set), otherwise gradient.
         if (videoFile != null && !Prefs.lite) {
             // video plays behind the whole call; sound only while ringing (if enabled)
-            key(ringing) { VideoBackground(videoFile, ringing && Prefs.videoSound, xf = Prefs.xf(Media.VIDEO)) }
+            VideoBackground(videoFile, ringing && Prefs.videoSound, xf = Prefs.xf(Media.VIDEO))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
                 Color.Black.copy(alpha = Prefs.dim * 0.5f), Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
         } else if (hasPhoto) {
@@ -286,6 +299,10 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (ringing) {
+                    if (!preview) Text("💬 " + tr("reply_msg"), color = Color.White, fontSize = 15.sp,
+                        modifier = Modifier.padding(bottom = 26.dp).clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.16f)).clickable { quickReply = true }
+                            .padding(horizontal = 18.dp, vertical = 8.dp))
                     when (if (Prefs.lite && Prefs.incomingStyle == 2) 0 else Prefs.incomingStyle) {
                         1 -> {
                             Text(tr("decline"), color = Color.White, fontSize = 17.sp,
@@ -538,3 +555,26 @@ private fun Control(label: String, icon: ImageVector, active: Boolean, onClick: 
 }
 
 private fun ringing0(s: Int) = s == Call.STATE_RINGING
+
+@Composable
+private fun QuickReplyDialog(onDismiss: () -> Unit, onSend: (String) -> Unit) {
+    var custom by remember { mutableStateOf("") }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr("cancel")) } },
+        title = { Text(tr("reply_msg")) },
+        text = {
+            Column {
+                listOf("qr1", "qr2", "qr3", "qr4").forEach { k ->
+                    val t = tr(k)
+                    Text(t, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .clickable { onSend(t) }.padding(vertical = 12.dp, horizontal = 6.dp))
+                }
+                androidx.compose.material3.OutlinedTextField(custom, { custom = it }, placeholder = { Text(tr("custom_msg")) },
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    trailingIcon = { if (custom.isNotBlank()) androidx.compose.material3.TextButton(onClick = { onSend(custom.trim()) }) { Text(tr("send")) } })
+            }
+        }
+    )
+}
