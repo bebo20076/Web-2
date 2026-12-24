@@ -17,6 +17,9 @@ import android.telecom.CallAudioState
 import android.util.Rational
 import android.widget.Toast
 import androidx.compose.material.icons.filled.Bluetooth
+import androidx.compose.material.icons.filled.SwapCalls
+import androidx.compose.material.icons.filled.CallMerge
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -362,6 +365,24 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                                 } else Toast.makeText(ctx, trNow("rec_fail"), Toast.LENGTH_LONG).show()
                             }
                             Control(tr("camera"), Icons.Filled.PhotoCamera, false) { if (!preview) onCamera() }
+                        }
+                        Spacer(Modifier.height(22.dp))
+                        val live by CallManager.calls.collectAsState()
+                        val others = live.count { it.parent == null }
+                        Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+                            Control(tr("add_call"), Icons.Filled.PersonAdd, false) {
+                                if (preview) return@Control
+                                // open our keypad; dialing from there puts this call on hold automatically
+                                try { ctx.startActivity(android.content.Intent(ctx, MainActivity::class.java)
+                                    .setAction(android.content.Intent.ACTION_DIAL).setData(android.net.Uri.parse("tel:"))
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                            }
+                            if (others > 1) {
+                                Control(tr("merge"), Icons.Filled.CallMerge, false) {
+                                    if (!CallManager.merge()) Toast.makeText(ctx, trNow("merge_fail"), Toast.LENGTH_LONG).show()
+                                }
+                                Control(tr("swap"), Icons.Filled.SwapCalls, false) { CallManager.swap() }
+                            }
                         }
                         Spacer(Modifier.height(30.dp))
                     }

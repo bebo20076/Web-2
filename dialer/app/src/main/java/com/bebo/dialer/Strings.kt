@@ -5,6 +5,10 @@ import androidx.compose.runtime.Composable
 val Languages = listOf("English", "العربية", "Français", "Franco")
 
 private val en = mapOf(
+    "add_call" to "add call",
+    "merge" to "merge",
+    "swap" to "swap",
+    "merge_fail" to "Your carrier didn't allow merging these calls.",
     "th_ocean" to "Ocean",
     "th_sunset" to "Sunset",
     "th_forest" to "Forest",
@@ -241,6 +245,10 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "add_call" to "إضافة",
+    "merge" to "دمج",
+    "swap" to "تبديل",
+    "merge_fail" to "شركة المحمول مسمحتش بدمج المكالمات.",
     "th_ocean" to "محيط",
     "th_sunset" to "غروب",
     "th_forest" to "غابة",
@@ -477,6 +485,10 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "add_call" to "ajouter",
+    "merge" to "fusionner",
+    "swap" to "basculer",
+    "merge_fail" to "Votre opérateur n'a pas permis la fusion.",
     "th_ocean" to "Océan",
     "th_sunset" to "Coucher de soleil",
     "th_forest" to "Forêt",
@@ -655,6 +667,10 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "add_call" to "edafa",
+    "merge" to "dam",
+    "swap" to "tabdeel",
+    "merge_fail" to "Sherket el mobile msama7tsh b dam el mokalmat.",
     "th_ocean" to "Mo7eet",
     "th_sunset" to "Ghoroob",
     "th_forest" to "Ghaba",

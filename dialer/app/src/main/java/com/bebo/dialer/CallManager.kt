@@ -14,10 +14,13 @@ object CallManager {
     var service: CallService? = null
     val audio = MutableStateFlow<CallAudioState?>(null)
     val recording = MutableStateFlow(false)
+    /** Every live call (two or more when you add someone). [call] is the one on screen. */
+    val calls = MutableStateFlow<List<Call>>(emptyList())
 
     private val callback = object : Call.Callback() {
         override fun onStateChanged(c: Call, newState: Int) {
             if (c == call.value) state.value = newState
+            calls.value = calls.value.toList()
         }
     }
 
@@ -25,16 +28,41 @@ object CallManager {
     fun add(c: Call) {
         call.value?.unregisterCallback(callback)
         c.registerCallback(callback)
+        calls.value = calls.value.filter { it != c } + c
         call.value = c
         state.value = c.state
     }
 
     fun remove(c: Call) {
         c.unregisterCallback(callback)
+        calls.value = calls.value.filter { it != c }
         if (call.value == c) {
-            state.value = Call.STATE_DISCONNECTED
-            call.value = null
+            // another call still live (e.g. the one on hold): show it instead of ending the screen
+            val next = calls.value.lastOrNull { it.parent == null }
+            if (next != null) { call.value = next; state.value = next.state }
+            else { state.value = Call.STATE_DISCONNECTED; call.value = null }
         }
+    }
+
+    /** Joins the calls into one conference (needs carrier support). */
+    fun merge(): Boolean {
+        val c = call.value ?: return false
+        return try {
+            val other = c.conferenceableCalls.firstOrNull()
+            when {
+                other != null -> { c.conference(other); true }
+                c.details.can(Call.Details.CAPABILITY_MERGE_CONFERENCE) -> { c.mergeConference(); true }
+                else -> { calls.value.firstOrNull { it != c && it.parent == null }?.let { c.conference(it) } != null }
+            }
+        } catch (_: Exception) { false }
+    }
+
+    /** Switches to the call on hold (the current one goes on hold). */
+    fun swap() {
+        val c = call.value ?: return
+        val other = calls.value.lastOrNull { it != c && it.parent == null } ?: return
+        try { if (c.details.can(Call.Details.CAPABILITY_SWAP_CONFERENCE)) c.swapConference() else other.unhold() } catch (_: Exception) {}
+        call.value = other; state.value = other.state
     }
 
     fun selectSim(h: android.telecom.PhoneAccountHandle) = call.value?.phoneAccountSelected(h, false)
