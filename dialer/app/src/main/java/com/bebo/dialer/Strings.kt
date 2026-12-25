@@ -2,9 +2,28 @@ package com.bebo.dialer
 
 import androidx.compose.runtime.Composable
 
-val Languages = listOf("English", "العربية", "Français", "Franco")
+val Languages = listOf("English", "العربية", "Français", "Franco", "Español", "Português", "हिन्दी", "Bahasa Indonesia", "Türkçe", "Русский", "Deutsch")
+/** File names under assets/i18n for languages after the four built in. */
+private val LangCodes = listOf("en", "ar", "fr", "franco", "es", "pt", "hi", "id", "tr", "ru", "de")
+
+/** Index of the phone's language in [Languages], or English. */
+fun phoneLanguage(): Int = LangCodes.indexOf(java.util.Locale.getDefault().language).takeIf { it >= 0 } ?: 0
+
+/** Extra languages are JSON files in assets, read once when first used. */
+object I18n {
+    var app: android.content.Context? = null
+    private val cache = HashMap<Int, Map<String, String>>()
+    fun table(i: Int): Map<String, String> = cache.getOrPut(i) {
+        try {
+            val txt = app!!.assets.open("i18n/${LangCodes[i]}.json").bufferedReader().use { it.readText() }
+            val o = org.json.JSONObject(txt)
+            o.keys().asSequence().associateWith { o.getString(it) }
+        } catch (_: Exception) { emptyMap() }
+    }
+}
 
 private val en = mapOf(
+    "lang_phone" to "Use phone language",
     "cat_health" to "Call check-up",
     "sum_health" to "Find out why calls are missed or silent",
     "cat_lines" to "My lines",
@@ -277,6 +296,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "lang_phone" to "استخدم لغة الموبايل",
     "cat_health" to "فحص المكالمات",
     "sum_health" to "اعرف ليه المكالمات بتضيع أو مش بترن",
     "cat_lines" to "خطوطي",
@@ -549,6 +569,65 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "lang_phone" to "Langue du téléphone",
+    "set_photo" to "Choisir une photo",
+    "ig_hint" to "Instagram ne permet pas de trouver quelqu'un par son numéro : tapez son nom d'utilisateur une fois. Un appui ouvre sa conversation. Appui long pour changer.",
+    "ig_link" to "Touchez pour lier son compte",
+    "ig_open" to "ouvrir la conversation / appeler",
+    "wa_unknown" to "Enregistrez le contact pour vérifier",
+    "wa_yes" to "A WhatsApp",
+    "wa_no" to "Pas trouvé sur WhatsApp (ou pas encore synchronisé)",
+    "contact_tone" to "Sonnerie de ce contact",
+    "clear_missed" to "Effacer les appels manqués",
+    "clear_all" to "Effacer tous les récents",
+    "show_hidden" to "Réafficher les appels masqués",
+    "hide_missed_tab" to "Masquer l'onglet Manqués",
+    "show_missed_tab" to "Afficher l'onglet Manqués",
+    "missed_tab" to "Onglet Manqués séparé",
+    "help_missed_tab" to "Désactivé = une seule liste. Effacer masque seulement les appels dans l'appli ; le journal du téléphone n'est pas supprimé.",
+    "vb_triple" to "Triple",
+    "vb_wave" to "Vague",
+    "vb_rapid" to "Rapide",
+    "vb_knock" to "Toc-toc",
+    "vb_heart2" to "Long battement",
+    "vibe_mine" to "Vibrer quand je réponds",
+    "ringtone" to "Sonnerie",
+    "help_ringtone" to "Le téléphone joue la sonnerie lui-même. Changez la principale dans les réglages, ou une par personne depuis sa fiche.",
+    "phone_ringtone" to "Changer la sonnerie du téléphone",
+    "ringtone_hint" to "Astuce : ouvrez un contact → « Sonnerie de ce contact ».",
+    "edge_top" to "Haut",
+    "edge_bottom" to "Bas",
+    "edge_left" to "Gauche",
+    "edge_right" to "Droite",
+    "edge_sides" to "Déplacer chaque côté",
+    "edge_sides_hint" to "Ajustez chaque côté jusqu'à ce que la lumière suive le bord de l'écran. Idéal en « Aperçu plein écran ».",
+    "cat_card" to "Fiche contact et cadres",
+    "sum_card" to "Style de fiche, photo, cadres",
+    "reset_page" to "Réinitialiser cette page",
+    "reset_q" to "Remettre les réglages de cette page par défaut ?",
+    "card_style" to "Style de fiche",
+    "help_card" to "Suivre le thème = les fiches suivent le thème. Ou choisissez un style fixe. Le curseur règle la transparence.",
+    "card_auto" to "Suivre le thème",
+    "card_solid" to "Plein",
+    "card_clear" to "Transparent",
+    "card_accent" to "Couleur",
+    "card_alpha" to "Intensité",
+    "card_bg" to "Fond de la fiche contact",
+    "help_card_bg" to "Par défaut la fiche utilise le fond de l'appli. Choisissez une photo pour lui en donner un.",
+    "frame" to "Cadre photo",
+    "help_frame" to "Un cadre autour de chaque photo ronde : contacts, favoris, récents et écran d'appel.",
+    "frame_hint" to "Pour donner une photo à quelqu'un : ouvrez sa fiche et touchez son cercle.",
+    "fr_none" to "Aucun",
+    "fr_gold" to "Or",
+    "fr_wood" to "Bois",
+    "fr_marble" to "Marbre",
+    "fr_tile" to "Carreaux",
+    "fr_tree" to "Arbre",
+    "fr_neon" to "Néon",
+    "fr_rainbow" to "Arc-en-ciel",
+    "fr_flowers" to "Fleurs",
+    "fr_stone" to "Pierre",
+    "fr_ice" to "Glace",
     "cat_health" to "Diagnostic d'appels",
     "sum_health" to "Pourquoi des appels sont manqués ou silencieux",
     "cat_lines" to "Mes lignes",
@@ -763,6 +842,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "lang_phone" to "Estakhdem loghet el mobile",
     "cat_health" to "Fa7s el mokalmat",
     "sum_health" to "E3raf leh el mokalmat btedee3",
     "cat_lines" to "Khototy",
@@ -1077,7 +1157,11 @@ private val franco = mapOf(
 
 private val tables = listOf(en, ar, fr, franco)
 
-fun trNow(key: String): String = tables[Prefs.lang][key] ?: en[key] ?: key
+fun trNow(key: String): String {
+    val l = Prefs.lang
+    val t = if (l < tables.size) tables[l] else I18n.table(l)
+    return t[key] ?: en[key] ?: key
+}
 
 @Composable
 fun tr(key: String): String = trNow(key)

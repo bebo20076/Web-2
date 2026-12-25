@@ -152,14 +152,15 @@ object Prefs {
         if (sp != null) return
         val p = ctx.getSharedPreferences("custom", Context.MODE_PRIVATE)
         sp = p
+        I18n.app = ctx.applicationContext
         accent = p.getInt("accent", 0).coerceIn(Accents.indices)
         darkMode = p.getInt("dark", 0)
         callBg = p.getInt("callBg", 0).coerceIn(CallBackgrounds.indices)
         outlinedKeys = p.getBoolean("outlined", false)
         haptics = p.getBoolean("haptics", true)
         showLetters = p.getBoolean("letters", true)
-        lang = if (p.contains("lang")) p.getInt("lang", 0).coerceIn(0, 3)
-               else when (java.util.Locale.getDefault().language) { "ar" -> 1; "fr" -> 2; else -> 0 } // follow the phone at first
+        lang = if (p.contains("lang")) p.getInt("lang", 0).coerceIn(Languages.indices)
+               else phoneLanguage() // follow the phone at first
         dim = p.getFloat("dim", 0.35f)
         blur = p.getInt("blur", 0)
         incomingStyle = p.getInt("inStyle", 0)
