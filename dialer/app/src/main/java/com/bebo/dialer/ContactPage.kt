@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallMissed
@@ -119,6 +120,8 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
     val wa = remember(id) { whatsappFor(ctx, id, c.number) }
     var igUser by remember { mutableStateOf(Insta.get(ctx, c.number)) }
     var igEdit by remember { mutableStateOf(false) }
+    var showQr by remember { mutableStateOf(false) }
+    if (showQr) QrDialog(c.name, c.number) { showQr = false }
     var photoMenu by remember { mutableStateOf(false) }
     var bgMenu by remember { mutableStateOf(false) }
     var hasSong by remember { mutableStateOf(Ringback.hasSong(ctx, c.number)) }
@@ -393,6 +396,7 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
                         .putExtra(ContactsContract.Intents.Insert.PHONE, c.number))
                 } catch (_: Exception) {}
             }
+            BarBtn(Icons.Filled.QrCode2, "QR") { showQr = true }
             BarBtn(Icons.Filled.Share, tr("share")) {
                 val text = "${c.name}\n${c.number}"
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
