@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.bebo.dialer
 
 import android.content.Intent
@@ -29,6 +30,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material.icons.filled.HideImage
+import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.CallMade
@@ -187,25 +192,16 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
                 }
                 if (!showHistory) {
                     Spacer(Modifier.weight(1f))
-                    Box {
-                        Box(Modifier.size(44.dp).clip(CircleShape).clickable { bgMenu = true }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.MoreVert, null, tint = MaterialTheme.colorScheme.onBackground)
-                        }
-                        DropdownMenu(bgMenu, { bgMenu = false }) {
-                            DropdownMenuItem({ Text(tr("person_bg")) }, {
-                                bgMenu = false
-                                pickBg.launch(androidx.activity.result.PickVisualMediaRequest(
-                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            })
-                            if (Media.exists(ctx, personBg(c.number))) DropdownMenuItem({ Text(tr("person_bg_remove")) }, {
-                                bgMenu = false; Media.delete(ctx, personBg(c.number)); Prefs.mediaVersion++
-                            })
-                            DropdownMenuItem({ Text(tr("set_photo")) }, {
-                                bgMenu = false
-                                pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(
-                                    androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
-                            })
-                        }
+                    // QR: big and obvious, top right
+                    Box(Modifier.size(50.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f)).clickable { showQr = true },
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.QrCode2, "QR", tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(28.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    // Personalize: Instagram, waiting song, ringtone, background, photo
+                    Box(Modifier.size(50.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f)).clickable { bgMenu = true },
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.AutoAwesome, tr("personalize"), tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(26.dp))
                     }
                 }
                 if (showHistory) {
@@ -300,52 +296,7 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
                     }
                 }
 
-                // Instagram (linked by hand: Instagram doesn't let apps look people up by phone number)
-                Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp).fillMaxWidth().card()
-                    .combinedClick(onClick = { if (igUser.isBlank()) igEdit = true else Insta.open(ctx, igUser) }, onLong = { igEdit = true })
-                    .padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Instagram", fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
-                        Text(if (igUser.isBlank()) tr("ig_link") else "@$igUser · " + tr("ig_open"), fontSize = 13.sp, color = Color.Gray)
-                    }
-                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp))
-                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFEDA75), Color(0xFFD62976), Color(0xFF4F5BD5)))),
-                        contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Videocam, null, tint = Color.White, modifier = Modifier.size(20.dp))
-                    }
-                }
-
-                // Waiting song: plays in your ear while you wait for this person to answer
-                Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
-                    Row(Modifier.fillMaxWidth().card().clickable { if (hasSong) songMenu = true else pickSong.launch(arrayOf("audio/*")) }
-                        .padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("🎧 " + tr("waiting_song"), fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
-                            Text(tr(if (hasSong) "waiting_song_on" else "waiting_song_hint"), fontSize = 13.sp,
-                                color = if (hasSong) IosGreen else Color.Gray)
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.Gray)
-                    }
-                    DropdownMenu(songMenu, { songMenu = false; Ringback.stop() }) {
-                        DropdownMenuItem({ Text("▶ " + tr("listen")) }, { Ringback.start(ctx, preview = true, songFile = Ringback.songName(c.number)) })
-                        DropdownMenuItem({ Text(tr("change")) }, { songMenu = false; Ringback.stop(); pickSong.launch(arrayOf("audio/*")) })
-                        DropdownMenuItem({ Text(tr("remove"), color = IosRed) }, {
-                            songMenu = false; Ringback.stop(); Media.delete(ctx, Ringback.songName(c.number)); hasSong = false
-                        })
-                    }
-                }
-
-                // Ringtone for this contact
-                if (saved) Row(Modifier.padding(14.dp).fillMaxWidth().card().clickable {
-                    pickTone.launch(Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER)
-                        .putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_RINGTONE)
-                        .putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                        .putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, c.name))
-                }.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("contact_tone"), fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.Gray)
-                } else Spacer(Modifier.height(14.dp))
-
+                Spacer(Modifier.height(14.dp))
                 Text(tr("history"), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.padding(horizontal = 60.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(30.dp))
                         .background(Color.Gray.copy(alpha = 0.25f)).clickable { showHistory = true }.padding(vertical = 16.dp),
@@ -373,6 +324,73 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
             }
         }
 
+
+        if (bgMenu) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { bgMenu = false; Ringback.stop() }) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+                Text(tr("personalize"), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+                // Instagram (linked by hand: Instagram doesn't let apps look people up by phone number)
+                Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp))
+                    .combinedClick(onClick = { if (igUser.isBlank()) igEdit = true else Insta.open(ctx, igUser) }, onLong = { igEdit = true })
+                    .padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Instagram", fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text(if (igUser.isBlank()) tr("ig_link") else "@$igUser · " + tr("ig_open"), fontSize = 13.sp, color = Color.Gray)
+                    }
+                    Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFEDA75), Color(0xFFD62976), Color(0xFF4F5BD5)))),
+                        contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Videocam, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+
+                // Waiting song: plays in your ear while you wait for this person to answer
+                Box(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp)) {
+                    Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).clickable { if (hasSong) songMenu = true else pickSong.launch(arrayOf("audio/*")) }
+                        .padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("🎧 " + tr("waiting_song"), fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
+                            Text(tr(if (hasSong) "waiting_song_on" else "waiting_song_hint"), fontSize = 13.sp,
+                                color = if (hasSong) IosGreen else Color.Gray)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.Gray)
+                    }
+                    DropdownMenu(songMenu, { songMenu = false; Ringback.stop() }) {
+                        DropdownMenuItem({ Text("▶ " + tr("listen")) }, { Ringback.start(ctx, preview = true, songFile = Ringback.songName(c.number)) })
+                        DropdownMenuItem({ Text(tr("change")) }, { songMenu = false; Ringback.stop(); pickSong.launch(arrayOf("audio/*")) })
+                        DropdownMenuItem({ Text(tr("remove"), color = IosRed) }, {
+                            songMenu = false; Ringback.stop(); Media.delete(ctx, Ringback.songName(c.number)); hasSong = false
+                        })
+                    }
+                }
+
+                // Ringtone for this contact
+                if (saved) Row(Modifier.padding(14.dp).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp)).clip(RoundedCornerShape(20.dp)).clickable {
+                    pickTone.launch(Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER)
+                        .putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_RINGTONE)
+                        .putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                        .putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, c.name))
+                }.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("contact_tone"), fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.Gray)
+                } else Spacer(Modifier.height(14.dp))
+
+
+                SheetRow(Icons.Filled.Wallpaper, tr("person_bg")) {
+                    bgMenu = false
+                    pickBg.launch(androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+                if (Media.exists(ctx, personBg(c.number))) SheetRow(Icons.Filled.HideImage, tr("person_bg_remove")) {
+                    bgMenu = false; Media.delete(ctx, personBg(c.number)); Prefs.mediaVersion++
+                }
+                SheetRow(Icons.Filled.AddAPhoto, tr("set_photo")) {
+                    bgMenu = false
+                    pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }
+            }
+        }
         // ---- bottom bar
         Column(Modifier.align(Alignment.BottomCenter).then(if (navBar == null) Modifier.navigationBarsPadding() else Modifier)) {
         Row(
@@ -396,7 +414,6 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
                         .putExtra(ContactsContract.Intents.Insert.PHONE, c.number))
                 } catch (_: Exception) {}
             }
-            BarBtn(Icons.Filled.QrCode2, "QR") { showQr = true }
             BarBtn(Icons.Filled.Share, tr("share")) {
                 val text = "${c.name}\n${c.number}"
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
@@ -436,3 +453,13 @@ private fun Modifier.combinedClick(onClick: () -> Unit, onLong: () -> Unit) =
     this.then(Modifier.combinedClickable(onClick = onClick, onLongClick = onLong))
 
 @Suppress("unused") private val keepWidth = Modifier.width(0.dp)
+
+@Composable
+private fun SheetRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
+        .background(MaterialTheme.colorScheme.surfaceVariant).clickable(onClick = onClick)
+        .padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+        Text(label, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 14.dp))
+    }
+}
