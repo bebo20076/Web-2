@@ -100,11 +100,14 @@ fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing
             confirmButton = {}, dismissButton = { TextButton(onClick = { pickSim = null }) { Text(tr("cancel")) } })
     }
     SwipeToDismissBox(state, enableDismissFromEndToStart = false, backgroundContent = {
-        Box(Modifier.fillMaxSize().background(IosGreen).padding(start = 24.dp), contentAlignment = Alignment.CenterStart) {
-            Icon(Icons.Filled.Phone, null, tint = Color.White)
-        }
+        if (state.dismissDirection == SwipeToDismissBoxValue.StartToEnd)
+            Box(Modifier.fillMaxSize().background(IosGreen).padding(start = 24.dp), contentAlignment = Alignment.CenterStart) {
+                Icon(Icons.Filled.Phone, null, tint = Color.White)
+            }
     }) {
-        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+        // transparent at rest so the theme/wallpaper shows through; only solid while sliding
+        val sliding = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+        Box(Modifier.background(if (sliding) MaterialTheme.colorScheme.background else Color.Transparent)) {
             ContactRowBody(name, sub, subColor, trailing, icon, badge, onLong, number, onClick)
         }
     }
