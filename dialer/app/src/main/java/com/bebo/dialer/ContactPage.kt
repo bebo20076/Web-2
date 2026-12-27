@@ -289,7 +289,19 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
                             val st = when { wa == null -> tr("wa_unknown"); wa!!.chat != null || wa!!.voice != null -> "✓ " + tr("wa_yes"); else -> tr("wa_no") }
                             Text(st, fontSize = 13.sp, color = if (wa?.chat != null || wa?.voice != null) IosGreen else Color.Gray)
                         }
-                        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF25D366)), contentAlignment = Alignment.Center) {
+                        // both WhatsApp and WhatsApp Business installed: one icon each, so the phone doesn't pick for you
+                        val both = remember { isInstalled(ctx, "com.whatsapp") && isInstalled(ctx, "com.whatsapp.w4b") }
+                        if (both) {
+                            Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF25D366))
+                                .clickable { openWhatsAppChat(ctx, c.number, wa, "com.whatsapp") }, contentAlignment = Alignment.Center) {
+                                Icon(Icons.AutoMirrored.Filled.Message, "WhatsApp", tint = Color.White, modifier = Modifier.size(20.dp))
+                            }
+                            Spacer(Modifier.size(10.dp))
+                            Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF128C7E))
+                                .clickable { openWhatsAppChat(ctx, c.number, wa, "com.whatsapp.w4b") }, contentAlignment = Alignment.Center) {
+                                Text("B", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            }
+                        } else Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF25D366)), contentAlignment = Alignment.Center) {
                             Icon(Icons.AutoMirrored.Filled.Message, null, tint = Color.White, modifier = Modifier.size(20.dp))
                         }
                     }
