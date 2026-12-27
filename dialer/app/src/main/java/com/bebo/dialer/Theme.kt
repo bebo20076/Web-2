@@ -351,6 +351,6 @@ val AppFonts = listOf(
     androidx.compose.ui.text.font.FontFamily.Serif,
     androidx.compose.ui.text.font.FontFamily.Monospace,
     androidx.compose.ui.text.font.FontFamily.Cursive,
-    androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL))),
-    androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL))),
+    androidx.compose.ui.text.font.FontFamily(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)),
+    androidx.compose.ui.text.font.FontFamily(android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL)),
 )
