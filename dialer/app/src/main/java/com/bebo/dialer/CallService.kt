@@ -46,8 +46,9 @@ class CallService : InCallService() {
                 if (state == Call.STATE_DIALING || state == Call.STATE_CONNECTING) Ringback.start(this@CallService, number = number)
                 else if (state == Call.STATE_ACTIVE) {
                     Ringback.fadeOut()
-                    // the call screen is open now; no need to keep the call notification around
-                    try { getSystemService(NotificationManager::class.java).cancel(NOTIF_ID) } catch (_: Exception) {}
+                    // swap the big incoming notification for a quiet "ongoing call" one: Android shows it
+                    // as the green timer chip in the status bar; tapping it returns to the call
+                    showOngoing(c)
                 }
                 else Ringback.stop()
                 if (state == Call.STATE_ACTIVE && outgoing && Prefs.vibeAnswer > 0) CallVibes.play(this@CallService, Prefs.vibeAnswer - 1)
@@ -134,6 +135,29 @@ class CallService : InCallService() {
             .setFullScreenIntent(pi, true)
             .build()
         try { nm.notify(NOTIF_ID, n) } catch (_: SecurityException) {}
+    }
+
+    private fun showOngoing(call: Call) {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel("ongoing", "Ongoing call", NotificationManager.IMPORTANCE_LOW))
+        val number = call.details?.handle?.schemeSpecificPart ?: ""
+        val name = lookupName(this, number) ?: number.ifEmpty { trNow("unknown") }
+        val open = PendingIntent.getActivity(this, 0, Intent(this, InCallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val hang = PendingIntent.getBroadcast(this, 2, Intent(this, DeclineReceiver::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val person = androidx.core.app.Person.Builder().setName(name).setImportant(true).build()
+        val start = call.details?.connectTimeMillis?.takeIf { it > 0 } ?: System.currentTimeMillis()
+        val n = NotificationCompat.Builder(this, "ongoing")
+            .setSmallIcon(android.R.drawable.sym_action_call)
+            .setContentTitle(name)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setOngoing(true).setSilent(true).setOnlyAlertOnce(true)
+            .setUsesChronometer(true).setWhen(start).setShowWhen(true)
+            .setContentIntent(open)
+            .setStyle(NotificationCompat.CallStyle.forOngoingCall(person, hang))
+            .build()
+        try { nm.notify(NOTIF_ID, n) } catch (_: Exception) {}
     }
 
     companion object { const val NOTIF_ID = 42 }
