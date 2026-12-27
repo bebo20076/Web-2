@@ -278,8 +278,7 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
 
                 if (hasWhatsApp) Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 14.dp).fillMaxWidth().card()) {
                     Row(Modifier.fillMaxWidth().clickable {
-                        if (wa?.chat != null) openData(ctx, wa!!.chat!!, "vnd.android.cursor.item/vnd.com.whatsapp.profile", wa!!.pkg)
-                        else try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + intlNumber(ctx, c.number)))) } catch (_: Exception) {}
+                        openWhatsAppChat(ctx, c.number, wa)
                     }.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("WhatsApp", fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)

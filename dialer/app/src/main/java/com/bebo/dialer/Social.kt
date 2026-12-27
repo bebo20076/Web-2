@@ -126,3 +126,21 @@ object Insta {
         }
     }
 }
+
+/**
+ * Opens the WhatsApp chat with this number directly (not just the WhatsApp home screen).
+ * Tries the chat link inside WhatsApp itself first, then the contact's WhatsApp row, then the browser link.
+ */
+fun openWhatsAppChat(ctx: android.content.Context, number: String, wa: WaInfo?) {
+    val phone = intlNumber(ctx, number)
+    val pkgs = listOfNotNull(wa?.pkg, "com.whatsapp", "com.whatsapp.w4b").distinct()
+    for (pkg in pkgs) {
+        try {
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://api.whatsapp.com/send?phone=$phone"))
+                .setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (_: Exception) {}
+    }
+    if (wa?.chat != null) { openData(ctx, wa.chat, "vnd.android.cursor.item/vnd.com.whatsapp.profile", wa.pkg); return }
+    try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$phone")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+}

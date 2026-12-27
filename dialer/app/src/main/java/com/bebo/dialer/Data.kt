@@ -126,7 +126,9 @@ fun intlNumber(ctx: Context, number: String): String {
     val d = number.filter { it.isDigit() || it == '+' }
     if (d.startsWith("+")) return d.drop(1)
     if (d.startsWith("00")) return d.drop(2)
-    val iso = (ctx.getSystemService(android.telephony.TelephonyManager::class.java)?.simCountryIso ?: "").uppercase()
+    val tm = ctx.getSystemService(android.telephony.TelephonyManager::class.java)
+    val iso = (tm?.simCountryIso?.takeIf { it.isNotBlank() } ?: tm?.networkCountryIso?.takeIf { it.isNotBlank() }
+        ?: java.util.Locale.getDefault().country).uppercase()
     val cc = Spam.countryCode(iso) ?: return d
     return cc + d.removePrefix("0")
 }

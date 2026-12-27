@@ -100,7 +100,7 @@ object Prefs {
     var videoSound by mutableStateOf(false)
     var themeStyle by mutableIntStateOf(1)    // 0 classic, 1 glass, 2 neon, 3 amoled, 4 gradient
     var keyShape by mutableIntStateOf(0)      // 0 circle, 1 rounded, 2 square, 3 minimal
-    var favPhone by mutableStateOf(false)     // also show phone's starred contacts in Favorites
+    var favPhone by mutableStateOf(true)     // also show phone's starred contacts in Favorites
     var lite by mutableStateOf(false)         // low-end mode: no animations/effects/video
     var fullscreen by mutableStateOf(false)
     var pip by mutableStateOf(true)           // shrink call to a small window when leaving it
@@ -168,7 +168,7 @@ object Prefs {
         themeStyle = p.getInt("theme", if (p.getBoolean("glass", true)) 1 else 0)
         keyShape = p.getInt("keyShape", 0)
         lite = p.getBoolean("lite", false)
-        favPhone = p.getBoolean("favPhone", false)
+        favPhone = p.getBoolean("favPhone2", true)  // on by default: show the phone app's favorites too
         fullscreen = p.getBoolean("full", false)
         pip = p.getBoolean("pip", true)
         spamCheck = p.getBoolean("spam", true)
@@ -205,7 +205,7 @@ object Prefs {
             ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)
             ?.putInt("theme", themeStyle)?.putInt("keyFx", keyEffectRaw)
             ?.putInt("keyShape", keyShape)?.putInt("nav", navStyle)?.putInt("sim", simChoice)?.putInt("rb", ringback)?.putInt("vbA", vibeAnswer)?.putInt("vbE", vibeEnd)?.putInt("edge", edgeStyle)?.putInt("edgeC", edgeColor)
-            ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("favPhone", favPhone)?.putBoolean("full", fullscreen)
+            ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("favPhone2", favPhone)?.putBoolean("full", fullscreen)
             ?.putBoolean("pip", pip)?.putBoolean("spam", spamCheck)?.putBoolean("autoBlock", autoBlockSpam)
             ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)
             ?.putBoolean("flash", flashAlert)?.putBoolean("sFlash", screenFlash)?.putBoolean("vibe", strongVibe)
