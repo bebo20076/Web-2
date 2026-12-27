@@ -23,6 +23,7 @@ object I18n {
 }
 
 private val en = mapOf(
+    "more" to "More",
     "personalize" to "Personalize",
     "qr_hint" to "Scan with any phone camera to save this number.",
     "lang_phone" to "Use phone language",
@@ -298,6 +299,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "more" to "المزيد",
     "personalize" to "تخصيص",
     "qr_hint" to "صوّره بكاميرا أي موبايل عشان يتسجل الرقم.",
     "lang_phone" to "استخدم لغة الموبايل",
@@ -573,6 +575,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "more" to "Plus",
     "personalize" to "Personnaliser",
     "qr_hint" to "Scannez avec l'appareil photo d'un téléphone pour enregistrer ce numéro.",
     "lang_phone" to "Langue du téléphone",
@@ -848,6 +851,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "more" to "Aktar",
     "personalize" to "Takhsees",
     "qr_hint" to "Sawaro b camera ay mobile 3ashan el rakam yetsagel.",
     "lang_phone" to "Estakhdem loghet el mobile",

@@ -61,6 +61,7 @@ import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -350,38 +351,42 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                                 showRoutes = true
                             }
                         }
-                        Spacer(Modifier.height(22.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                            Control(tr("hold"), Icons.Filled.Pause, state == Call.STATE_HOLDING) {
-                                if (preview) previewState = if (previewState == Call.STATE_HOLDING) Call.STATE_ACTIVE else Call.STATE_HOLDING
-                                else CallManager.toggleHold()
-                            }
-                            Control(tr("record"), Icons.Filled.FiberManualRecord, recording) {
-                                if (preview) return@Control
+                        Spacer(Modifier.height(20.dp))
+                        val live by CallManager.calls.collectAsState()
+                        val others = live.count { it.parent == null }
+                        var more by remember { mutableStateOf(false) }
+                        val addCall = {
+                            if (!preview) try { ctx.startActivity(android.content.Intent(ctx, MainActivity::class.java)
+                                .setAction(android.content.Intent.ACTION_DIAL).setData(android.net.Uri.parse("tel:"))
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                        }
+                        val toggleRec = {
+                            if (!preview) {
                                 if (recording) { Recorder.stop(ctx); CallManager.recording.value = false }
                                 else if (Recorder.start(ctx, name)) {
                                     CallManager.recording.value = true
                                     Toast.makeText(ctx, trNow("rec_note"), Toast.LENGTH_LONG).show()
                                 } else Toast.makeText(ctx, trNow("rec_fail"), Toast.LENGTH_LONG).show()
                             }
-                            Control(tr("camera"), Icons.Filled.PhotoCamera, false) { if (!preview) onCamera() }
                         }
-                        Spacer(Modifier.height(22.dp))
-                        val live by CallManager.calls.collectAsState()
-                        val others = live.count { it.parent == null }
                         Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-                            Control(tr("add_call"), Icons.Filled.PersonAdd, false) {
-                                if (preview) return@Control
-                                // open our keypad; dialing from there puts this call on hold automatically
-                                try { ctx.startActivity(android.content.Intent(ctx, MainActivity::class.java)
-                                    .setAction(android.content.Intent.ACTION_DIAL).setData(android.net.Uri.parse("tel:"))
-                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                            Control(tr("hold"), Icons.Filled.Pause, state == Call.STATE_HOLDING) {
+                                if (preview) previewState = if (previewState == Call.STATE_HOLDING) Call.STATE_ACTIVE else Call.STATE_HOLDING
+                                else CallManager.toggleHold()
                             }
-                            if (others > 1) {
-                                Control(tr("merge"), Icons.Filled.CallMerge, false) {
-                                    if (!CallManager.merge()) Toast.makeText(ctx, trNow("merge_fail"), Toast.LENGTH_LONG).show()
+                            if (others > 1) Control(tr("merge"), Icons.Filled.CallMerge, false) {
+                                if (!CallManager.merge()) Toast.makeText(ctx, trNow("merge_fail"), Toast.LENGTH_LONG).show()
+                            } else Control(tr("add_call"), Icons.Filled.PersonAdd, false) { addCall() }
+                            Box {
+                                Control(tr("more"), Icons.Filled.MoreHoriz, recording) { more = true }
+                                androidx.compose.material3.DropdownMenu(more, { more = false }) {
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text((if (recording) "⏹ " else "⏺ ") + tr("record")) }, onClick = { more = false; toggleRec() })
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text("📷 " + tr("camera")) }, onClick = { more = false; if (!preview) onCamera() })
+                                    if (others > 1) {
+                                        androidx.compose.material3.DropdownMenuItem(text = { Text("🔀 " + tr("swap")) }, onClick = { more = false; CallManager.swap() })
+                                        androidx.compose.material3.DropdownMenuItem(text = { Text("➕ " + tr("add_call")) }, onClick = { more = false; addCall() })
+                                    }
                                 }
-                                Control(tr("swap"), Icons.Filled.SwapCalls, false) { CallManager.swap() }
                             }
                         }
                         Spacer(Modifier.height(30.dp))
@@ -566,11 +571,11 @@ private fun RoundAction(label: String, icon: ImageVector, color: Color, bounce: 
 private fun Control(label: String, icon: ImageVector, active: Boolean, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(76.dp).glass(CircleShape, Prefs.glassCall && !active).clip(CircleShape)
+            Modifier.size(70.dp).glass(CircleShape, Prefs.glassCall && !active).clip(CircleShape)
                 .background(if (active) Color.White else Color.White.copy(alpha = if (Prefs.glassCall) 0.12f else 0.18f))
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
-        ) { Icon(icon, label, tint = if (active) Color.Black else Color.White, modifier = Modifier.size(32.dp)) }
+        ) { Icon(icon, label, tint = if (active) Color.Black else Color.White, modifier = Modifier.size(30.dp)) }
         Text(label, color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
     }
 }
