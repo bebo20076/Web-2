@@ -609,6 +609,7 @@ private fun SystemPage(isDefault: Boolean, requestDefault: () -> Unit) {
     }
     Section(tr("favorites"), "help_favphone") {
         ToggleRow(tr("fav_phone"), Prefs.favPhone) { Prefs.favPhone = it; Prefs.save() }
+        ToggleRow(tr("fav_cards"), Prefs.favCards) { Prefs.favCards = it; Prefs.save() }
     }
     Section(tr("recents"), "help_missed_tab") {
         ToggleRow(tr("missed_tab"), Prefs.missedTab) { Prefs.missedTab = it; Prefs.save() }

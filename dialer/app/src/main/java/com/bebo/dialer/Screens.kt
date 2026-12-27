@@ -49,6 +49,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -155,7 +157,8 @@ fun FavoritesScreen(refresh: Int) {
             }
         }
         if (list.isEmpty()) Empty(tr("no_fav"))
-        if (Prefs.contactStyle == 1) ContactGrid(list) { Repo.open = it }
+        if (Prefs.favCards) FavCards(list) { Repo.open = it }
+        else if (Prefs.contactStyle == 1) ContactGrid(list) { Repo.open = it }
         else LazyColumn {
             items(list) { c -> ContactRow(c.name, c.number, number = c.number) { Repo.open = c } }
         }
@@ -494,3 +497,41 @@ private val T9Map = mapOf(
 
 /** Name as keypad digits ("Sara" -> "7272"); each word starts fresh so "Sara Ali" also matches "254". */
 fun t9(name: String): String = name.lowercase().split(' ').joinToString(" ") { w -> w.mapNotNull { T9Map[it] ?: it.takeIf { c -> c.isDigit() } }.joinToString("") }
+
+private val CardColors = listOf(0xFFF29E9E, 0xFF86E3B9, 0xFF9EC5F2, 0xFFF2C98E, 0xFFC4A6F2, 0xFF8ED8E8).map { Color(it) }
+
+/** Favorites as big rounded photo cards: photo fills the card, name at the bottom; no photo = soft color + initial. */
+@Composable
+fun FavCards(list: List<Contact>, onClick: (Contact) -> Unit) {
+    val ctx = LocalContext.current
+    androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+        columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        items(list.size) { i ->
+            val c = list[i]
+            val photo by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, c.number, Prefs.mediaVersion) {
+                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Photos.best(ctx, c.number) }
+            }
+            val bg = CardColors[Math.floorMod(c.name.hashCode(), CardColors.size)]
+            Box(
+                Modifier.fillMaxWidth().aspectRatio(0.85f).clip(RoundedCornerShape(20.dp)).background(bg)
+                    .clickable { onClick(c) }
+            ) {
+                val p = photo
+                if (p != null) androidx.compose.foundation.Image(p, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.matchParentSize())
+                else Box(Modifier.align(Alignment.Center).padding(bottom = 18.dp).size(64.dp).clip(CircleShape)
+                    .border(1.5.dp, Color.White.copy(alpha = 0.6f), CircleShape), contentAlignment = Alignment.Center) {
+                    Text(initials(c.name).take(1), color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
+                    0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = if (p != null) 0.6f else 0.15f))))
+                Text(c.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
+            }
+        }
+    }
+}

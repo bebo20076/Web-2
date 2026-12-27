@@ -23,6 +23,7 @@ object I18n {
 }
 
 private val en = mapOf(
+    "fav_cards" to "Favorites as photo cards",
     "more" to "More",
     "personalize" to "Personalize",
     "qr_hint" to "Scan with any phone camera to save this number.",
@@ -299,6 +300,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "fav_cards" to "المفضلة على شكل كروت بالصور",
     "more" to "المزيد",
     "personalize" to "تخصيص",
     "qr_hint" to "صوّره بكاميرا أي موبايل عشان يتسجل الرقم.",
@@ -575,6 +577,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "fav_cards" to "Favoris en cartes photo",
     "more" to "Plus",
     "personalize" to "Personnaliser",
     "qr_hint" to "Scannez avec l'appareil photo d'un téléphone pour enregistrer ce numéro.",
@@ -851,6 +854,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "fav_cards" to "El mofadala kroot b el sowar",
     "more" to "Aktar",
     "personalize" to "Takhsees",
     "qr_hint" to "Sawaro b camera ay mobile 3ashan el rakam yetsagel.",

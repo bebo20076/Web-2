@@ -270,7 +270,7 @@ fun SettingsGear(modifier: Modifier, onOpen: () -> Unit) {
     Box(
         modifier.size(30.dp).clip(CircleShape).background(Color.Gray.copy(alpha = 0.15f))
             .combinedClickable(
-                onClick = { android.widget.Toast.makeText(ctx, trNow("hold_settings"), android.widget.Toast.LENGTH_SHORT).show() },
+                onClick = onOpen,
                 onLongClick = { haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress); onOpen() }
             ),
         contentAlignment = Alignment.Center
