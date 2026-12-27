@@ -135,6 +135,20 @@ class InCallActivity : ComponentActivity() {
         inPip = isInPictureInPictureMode
     }
 
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        answerFromNotif(intent)
+    }
+
+    /** "Answer" tapped on the small incoming-call banner. */
+    private fun answerFromNotif(i: android.content.Intent?) {
+        if (i?.getBooleanExtra("answer", false) != true) return
+        i.removeExtra("answer")
+        try { getSystemService(android.telecom.TelecomManager::class.java)?.silenceRinger() } catch (_: Exception) {}
+        RingAssist.stop(this)
+        CallManager.answer()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true)
@@ -146,6 +160,7 @@ class InCallActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         val preview = intent.getBooleanExtra("preview", false)
+        answerFromNotif(intent)
         setContent {
             LaunchedEffect(Prefs.fullscreen) { applyFullscreen(Prefs.fullscreen) }
             // turn the screen off when the phone is at your ear (earpiece only, not speaker / headset / Bluetooth)

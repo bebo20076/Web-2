@@ -79,8 +79,14 @@ class CallService : InCallService() {
     private fun showUi(call: Call) {
         val intent = Intent(this, InCallActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        val incoming0 = call.state == Call.STATE_RINGING
+        // Phone unlocked and in use (WhatsApp, a game...): show only a small banner at the top
+        // with Answer / Decline, instead of taking over the screen.
+        val inUse = getSystemService(android.os.PowerManager::class.java)?.isInteractive == true &&
+            getSystemService(android.app.KeyguardManager::class.java)?.isKeyguardLocked != true
+        val banner = incoming0 && inUse && Prefs.headsUp
         // open the screen first, the notification (needs a contacts lookup) comes right after
-        try { startActivity(intent) } catch (_: Exception) {}
+        if (!banner) try { startActivity(intent) } catch (_: Exception) {}
         val pi = PendingIntent.getActivity(
             this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
@@ -91,6 +97,28 @@ class CallService : InCallService() {
         val number = call.details?.handle?.schemeSpecificPart ?: ""
         val name = lookupName(this, number) ?: number.ifEmpty { trNow("unknown") }
         val incoming = call.state == Call.STATE_RINGING
+        if (incoming) {
+            val answerPi = PendingIntent.getActivity(this, 1,
+                Intent(this, InCallActivity::class.java).putExtra("answer", true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val declinePi = PendingIntent.getBroadcast(this, 2, Intent(this, DeclineReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val person = androidx.core.app.Person.Builder().setName(name).setImportant(true).build()
+            val n = NotificationCompat.Builder(this, "calls")
+                .setSmallIcon(android.R.drawable.sym_action_call)
+                .setContentTitle(name)
+                .setContentText(trNow("incoming"))
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setPriority(NotificationCompat.PRIORITY_MAX)
+                .setOngoing(true)
+                .setContentIntent(pi)
+                .setFullScreenIntent(pi, true)
+                .setStyle(NotificationCompat.CallStyle.forIncomingCall(person, declinePi, answerPi))
+                .build()
+            try { nm.notify(NOTIF_ID, n) } catch (_: Exception) {}
+            return
+        }
         val n = NotificationCompat.Builder(this, "calls")
             .setSmallIcon(android.R.drawable.sym_action_call)
             .setContentTitle(name)
@@ -105,4 +133,13 @@ class CallService : InCallService() {
     }
 
     companion object { const val NOTIF_ID = 42 }
+}
+
+/** "Decline" on the incoming-call banner. */
+class DeclineReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(ctx: android.content.Context, i: Intent) {
+        try { ctx.getSystemService(android.telecom.TelecomManager::class.java)?.silenceRinger() } catch (_: Exception) {}
+        RingAssist.stop(ctx)
+        CallManager.hangup()
+    }
 }

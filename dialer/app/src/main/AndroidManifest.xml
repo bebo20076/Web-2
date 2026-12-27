@@ -66,5 +66,6 @@
             </intent-filter>
         </service>
         <receiver android:name=".RemindReceiver" android:exported="false" />
+        <receiver android:name=".DeclineReceiver" android:exported="false" />
     </application>
 </manifest>

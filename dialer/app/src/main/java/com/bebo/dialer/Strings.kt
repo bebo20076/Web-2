@@ -23,6 +23,7 @@ object I18n {
 }
 
 private val en = mapOf(
+    "heads_up" to "Small banner for calls while using the phone",
     "fav_cards" to "Favorites as photo cards",
     "more" to "More",
     "personalize" to "Personalize",
@@ -300,6 +301,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "heads_up" to "إشعار صغير للمكالمة وانت بتستخدم الموبايل",
     "fav_cards" to "المفضلة على شكل كروت بالصور",
     "more" to "المزيد",
     "personalize" to "تخصيص",
@@ -577,6 +579,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "heads_up" to "Petite bannière d'appel pendant l'utilisation",
     "fav_cards" to "Favoris en cartes photo",
     "more" to "Plus",
     "personalize" to "Personnaliser",
@@ -854,6 +857,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "heads_up" to "Eshaar soghayar lel mokalma w enta bt3ml haga",
     "fav_cards" to "El mofadala kroot b el sowar",
     "more" to "Aktar",
     "personalize" to "Takhsees",
