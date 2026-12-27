@@ -23,7 +23,7 @@ object I18n {
 }
 
 private val en = mapOf(
-    "hc_battery_how" to "Open "Battery" and choose "Unrestricted"",
+    "hc_battery_how" to "Open \"Battery\" and choose \"Unrestricted\"",
     "font" to "Font",
     "fav_tap_call" to "Tap a favorite to call right away (hold to open)",
     "heads_up" to "Small banner for calls while using the phone",
@@ -304,7 +304,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
-    "hc_battery_how" to "افتح "البطارية" واختار "غير مقيد"",
+    "hc_battery_how" to "افتح \"البطارية\" واختار \"غير مقيد\"",
     "font" to "الخط",
     "fav_tap_call" to "دوسة على المفضلة تتصل على طول (اضغط مطوّل للفتح)",
     "heads_up" to "إشعار صغير للمكالمة وانت بتستخدم الموبايل",
@@ -866,7 +866,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
-    "hc_battery_how" to "Efta7 "Battery" w ekhtar "Unrestricted"",
+    "hc_battery_how" to "Efta7 \"Battery\" w ekhtar \"Unrestricted\"",
     "font" to "El khat",
     "fav_tap_call" to "Dosa 3al mofadala tetasel 3ala tool (dos ktir tefta7)",
     "heads_up" to "Eshaar soghayar lel mokalma w enta bt3ml haga",

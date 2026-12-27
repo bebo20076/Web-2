@@ -469,12 +469,12 @@ private fun AudioRouteDialog(state: CallAudioState?, onDismiss: () -> Unit) {
             fun tile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean, act: () -> Unit) {
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(20.dp))
-                        .background(if (selected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.08f))
+                        .background(if (selected) androidx.compose.material3.MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.08f))
                         .clickable { act(); onDismiss() }.padding(horizontal = 18.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(icon, null, tint = Color.White, modifier = Modifier.size(26.dp))
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.size(16.dp))
                     Text(label, color = Color.White, fontSize = 17.sp, modifier = Modifier.weight(1f))
                     if (selected) Icon(Icons.Filled.Check, null, tint = Color.White)
                 }
