@@ -1,4 +1,7 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.bebo.dialer
+
+import androidx.compose.material3.*
 
 import android.provider.CallLog
 import android.text.format.DateUtils
@@ -79,6 +82,37 @@ fun Empty(text: String) {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing: String = "",
                icon: (@Composable () -> Unit)? = null, badge: String = "", onLong: (() -> Unit)? = null, number: String? = null,
+               onClick: () -> Unit) {
+    if (number.isNullOrBlank()) { ContactRowBody(name, sub, subColor, trailing, icon, badge, onLong, number, onClick); return }
+    // Swipe right on a row to call straight away (asks which SIM if there are two).
+    val ctx = LocalContext.current
+    var pickSim by remember { mutableStateOf<List<Sim>?>(null) }
+    val state = rememberSwipeToDismissBoxState(confirmValueChange = {
+        if (it == SwipeToDismissBoxValue.StartToEnd) {
+            val sims = Sims.list(ctx)
+            if (sims.size > 1 && Prefs.simChoice == 0 && ContactSim.get(ctx, number) <= 0) pickSim = sims else placeCall(ctx, number)
+        }
+        false
+    })
+    pickSim?.let { sims ->
+        AlertDialog(onDismissRequest = { pickSim = null }, title = { Text(name) },
+            text = { Column { sims.forEach { s -> TextButton(onClick = { pickSim = null; placeCall(ctx, number, s.handle) }) { Text("📞 " + s.label, fontSize = 17.sp) } } } },
+            confirmButton = {}, dismissButton = { TextButton(onClick = { pickSim = null }) { Text(tr("cancel")) } })
+    }
+    SwipeToDismissBox(state, enableDismissFromEndToStart = false, backgroundContent = {
+        Box(Modifier.fillMaxSize().background(IosGreen).padding(start = 24.dp), contentAlignment = Alignment.CenterStart) {
+            Icon(Icons.Filled.Phone, null, tint = Color.White)
+        }
+    }) {
+        Box(Modifier.background(MaterialTheme.colorScheme.background)) {
+            ContactRowBody(name, sub, subColor, trailing, icon, badge, onLong, number, onClick)
+        }
+    }
+}
+
+@Composable
+private fun ContactRowBody(name: String, sub: String, subColor: Color, trailing: String,
+               icon: (@Composable () -> Unit)?, badge: String, onLong: (() -> Unit)?, number: String?,
                onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLong)

@@ -227,10 +227,10 @@ object Prefs {
 }
 
 @Composable
-fun isDark(): Boolean = if (Prefs.themeStyle != 0) true else when (Prefs.darkMode) {
+fun isDark(): Boolean = when (Prefs.darkMode) {
     1 -> false
     2 -> true
-    else -> isSystemInDarkTheme()
+    else -> Prefs.themeStyle != 0 || isSystemInDarkTheme()
 }
 
 @Composable
