@@ -396,5 +396,8 @@
  "personalize": "Anpassen",
  "more": "Mehr",
  "fav_cards": "Favoriten als Fotokarten",
- "heads_up": "Kleines Anruf-Banner während der Nutzung"
+ "heads_up": "Kleines Anruf-Banner während der Nutzung",
+ "fav_tap_call": "Favorit antippen ruft sofort an (halten zum Öffnen)",
+ "font": "Schriftart",
+ "hc_battery_how": "„Akku\" öffnen und „Nicht eingeschränkt\" wählen"
 }

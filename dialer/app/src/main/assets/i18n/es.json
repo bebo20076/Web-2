@@ -396,5 +396,8 @@
  "personalize": "Personalizar",
  "more": "Más",
  "fav_cards": "Favoritos como tarjetas con foto",
- "heads_up": "Banner pequeño para llamadas mientras usas el teléfono"
+ "heads_up": "Banner pequeño para llamadas mientras usas el teléfono",
+ "fav_tap_call": "Toca un favorito para llamar (mantén para abrir)",
+ "font": "Fuente",
+ "hc_battery_how": "Abre «Batería» y elige «Sin restricciones»"
 }

@@ -99,7 +99,9 @@ fun HealthPage(isDefault: Boolean, requestDefault: () -> Unit) {
             Check(am.ringerMode == AudioManager.RINGER_MODE_NORMAL && am.getStreamVolume(AudioManager.STREAM_RING) > 0, trNow("hc_ring"), trNow("hc_ring_d")) {
                 try { am.adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI) } catch (_: Exception) { open(Intent(Settings.ACTION_SOUND_SETTINGS)) } },
             Check(pm.isIgnoringBatteryOptimizations(ctx.packageName), trNow("hc_battery"), trNow("hc_battery_d")) {
-                open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg)) },
+                // Samsung: App info -> Battery -> Unrestricted
+                Toast.makeText(ctx, trNow("hc_battery_how"), Toast.LENGTH_LONG).show()
+                open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg)) },
         )
     }
     val bad = checks.count { !it.ok }

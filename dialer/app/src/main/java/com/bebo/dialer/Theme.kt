@@ -100,6 +100,8 @@ object Prefs {
     var videoSound by mutableStateOf(false)
     var themeStyle by mutableIntStateOf(1)    // 0 classic, 1 glass, 2 neon, 3 amoled, 4 gradient
     var keyShape by mutableIntStateOf(0)      // 0 circle, 1 rounded, 2 square, 3 minimal
+    var favTapCall by mutableStateOf(false)  // tap a favorite = call right away
+    var font by mutableIntStateOf(0)
     var headsUp by mutableStateOf(true)      // small banner for calls while using the phone
     var favCards by mutableStateOf(true)     // favorites as big photo cards
     var favPhone by mutableStateOf(true)     // also show phone's starred contacts in Favorites
@@ -172,6 +174,8 @@ object Prefs {
         lite = p.getBoolean("lite", false)
         favCards = p.getBoolean("favCards", true)
         headsUp = p.getBoolean("headsUp", true)
+        favTapCall = p.getBoolean("favTapCall", false)
+        font = p.getInt("font", 0)
         favPhone = p.getBoolean("favPhone2", true)  // on by default: show the phone app's favorites too
         fullscreen = p.getBoolean("full", false)
         pip = p.getBoolean("pip", true)
@@ -209,7 +213,7 @@ object Prefs {
             ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)
             ?.putInt("theme", themeStyle)?.putInt("keyFx", keyEffectRaw)
             ?.putInt("keyShape", keyShape)?.putInt("nav", navStyle)?.putInt("sim", simChoice)?.putInt("rb", ringback)?.putInt("vbA", vibeAnswer)?.putInt("vbE", vibeEnd)?.putInt("edge", edgeStyle)?.putInt("edgeC", edgeColor)
-            ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("favPhone2", favPhone)?.putBoolean("favCards", favCards)?.putBoolean("headsUp", headsUp)?.putBoolean("full", fullscreen)
+            ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("favPhone2", favPhone)?.putBoolean("favCards", favCards)?.putBoolean("headsUp", headsUp)?.putBoolean("favTapCall", favTapCall)?.putInt("font", font)?.putBoolean("full", fullscreen)
             ?.putBoolean("pip", pip)?.putBoolean("spam", spamCheck)?.putBoolean("autoBlock", autoBlockSpam)
             ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)
             ?.putBoolean("flash", flashAlert)?.putBoolean("sFlash", screenFlash)?.putBoolean("vibe", strongVibe)
@@ -261,7 +265,23 @@ fun DialerTheme(content: @Composable () -> Unit) {
     val d = LocalDensity.current
     val density = if (Prefs.largeText) Density(d.density, d.fontScale * 1.3f) else d
     CompositionLocalProvider(LocalLayoutDirection provides dir, LocalDensity provides density) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        val fam = AppFonts[Prefs.font.coerceIn(0, AppFonts.size - 1)]
+        val t = androidx.compose.material3.Typography()
+        fun androidx.compose.ui.text.TextStyle.f() = copy(fontFamily = fam)
+        val typo = androidx.compose.material3.Typography(
+            t.displayLarge.f(), t.displayMedium.f(), t.displaySmall.f(), t.headlineLarge.f(), t.headlineMedium.f(), t.headlineSmall.f(),
+            t.titleLarge.f(), t.titleMedium.f(), t.titleSmall.f(), t.bodyLarge.f(), t.bodyMedium.f(), t.bodySmall.f(),
+            t.labelLarge.f(), t.labelMedium.f(), t.labelSmall.f())
+        // rounded, modern popups (the ⋮ menus use extraSmall)
+        val shapes = androidx.compose.material3.Shapes(
+            extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+            small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+            medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+            large = androidx.compose.foundation.shape.RoundedCornerShape(26.dp),
+            extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(30.dp))
+        MaterialTheme(colorScheme = scheme, typography = typo, shapes = shapes) {
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides typo.bodyLarge, content = content)
+        }
     }
 }
 
@@ -323,3 +343,14 @@ fun ThemePalettes(accent: Color) = listOf(
 )
 
 val KeyShapes = listOf("●", "▢", "■", "∅")
+
+val FontNames = listOf("Default", "Sans", "Serif", "Mono", "Cursive", "Light", "Bold")
+val AppFonts = listOf(
+    androidx.compose.ui.text.font.FontFamily.Default,
+    androidx.compose.ui.text.font.FontFamily.SansSerif,
+    androidx.compose.ui.text.font.FontFamily.Serif,
+    androidx.compose.ui.text.font.FontFamily.Monospace,
+    androidx.compose.ui.text.font.FontFamily.Cursive,
+    androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL))),
+    androidx.compose.ui.text.font.FontFamily(androidx.compose.ui.text.font.Font(android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL))),
+)

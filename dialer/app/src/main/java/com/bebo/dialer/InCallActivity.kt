@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.bebo.dialer
 
 import android.app.PictureInPictureParams
@@ -61,6 +62,8 @@ import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PhoneInTalk
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Icon
@@ -361,9 +364,8 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                         Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                             Control(tr("mute"), Icons.Filled.MicOff, muted) { CallManager.setMuted(!muted) }
                             Control(tr("keypad"), Icons.Filled.Dialpad, false) { showKeys = true }
-                            Control(tr("audio"), audioIcon,
-                                route == CallAudioState.ROUTE_SPEAKER || route == CallAudioState.ROUTE_BLUETOOTH) {
-                                showRoutes = true
+                            Control(tr("speaker"), Icons.AutoMirrored.Filled.VolumeUp, route == CallAudioState.ROUTE_SPEAKER) {
+                                CallManager.setSpeaker(route != CallAudioState.ROUTE_SPEAKER)
                             }
                         }
                         Spacer(Modifier.height(20.dp))
@@ -389,17 +391,21 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                                 if (preview) previewState = if (previewState == Call.STATE_HOLDING) Call.STATE_ACTIVE else Call.STATE_HOLDING
                                 else CallManager.toggleHold()
                             }
-                            if (others > 1) Control(tr("merge"), Icons.Filled.CallMerge, false) {
-                                if (!CallManager.merge()) Toast.makeText(ctx, trNow("merge_fail"), Toast.LENGTH_LONG).show()
-                            } else Control(tr("add_call"), Icons.Filled.PersonAdd, false) { addCall() }
+                            Control(tr("audio"), audioIcon, route == CallAudioState.ROUTE_BLUETOOTH || route == CallAudioState.ROUTE_WIRED_HEADSET) {
+                                showRoutes = true
+                            }
                             Box {
                                 Control(tr("more"), Icons.Filled.MoreHoriz, recording) { more = true }
                                 androidx.compose.material3.DropdownMenu(more, { more = false }) {
+                                    if (others > 1) androidx.compose.material3.DropdownMenuItem(text = { Text("🔗 " + tr("merge")) }, onClick = {
+                                        more = false
+                                        if (!CallManager.merge()) Toast.makeText(ctx, trNow("merge_fail"), Toast.LENGTH_LONG).show()
+                                    })
+                                    androidx.compose.material3.DropdownMenuItem(text = { Text("➕ " + tr("add_call")) }, onClick = { more = false; addCall() })
                                     androidx.compose.material3.DropdownMenuItem(text = { Text((if (recording) "⏹ " else "⏺ ") + tr("record")) }, onClick = { more = false; toggleRec() })
                                     androidx.compose.material3.DropdownMenuItem(text = { Text("📷 " + tr("camera")) }, onClick = { more = false; if (!preview) onCamera() })
                                     if (others > 1) {
                                         androidx.compose.material3.DropdownMenuItem(text = { Text("🔀 " + tr("swap")) }, onClick = { more = false; CallManager.swap() })
-                                        androidx.compose.material3.DropdownMenuItem(text = { Text("➕ " + tr("add_call")) }, onClick = { more = false; addCall() })
                                     }
                                 }
                             }
@@ -454,38 +460,42 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
 private fun AudioRouteDialog(state: CallAudioState?, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val mask = state?.supportedRouteMask ?: 0
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
-        title = { Text(tr("audio")) },
-        text = {
-            Column {
-                @Composable
-                fun opt(label: String, selected: Boolean, act: () -> Unit) {
-                    Text((if (selected) "✓  " else "     ") + label, fontSize = 18.sp,
-                        modifier = Modifier.fillMaxWidth().clickable { act(); onDismiss() }.padding(vertical = 12.dp))
-                }
-                val r = state?.route
-                if (mask and CallAudioState.ROUTE_EARPIECE != 0) opt(tr("phone_ear"), r == CallAudioState.ROUTE_EARPIECE) { CallManager.route(CallAudioState.ROUTE_EARPIECE) }
-                if (mask and CallAudioState.ROUTE_WIRED_HEADSET != 0) opt(tr("headset"), r == CallAudioState.ROUTE_WIRED_HEADSET) { CallManager.route(CallAudioState.ROUTE_WIRED_HEADSET) }
-                opt(tr("speaker"), r == CallAudioState.ROUTE_SPEAKER) { CallManager.route(CallAudioState.ROUTE_SPEAKER) }
-                val devices = try { state?.supportedBluetoothDevices?.toList() ?: emptyList() } catch (_: Exception) { emptyList() }
-                if (devices.isEmpty() && mask and CallAudioState.ROUTE_BLUETOOTH == 0) {
-                    Text("🎧 " + tr("no_bt"), color = Color.Gray, fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp))
-                    TextButton(onClick = {
-                        try { ctx.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
-                    }) { Text(tr("bt_settings")) }
-                }
-                if (devices.isEmpty() && mask and CallAudioState.ROUTE_BLUETOOTH != 0)
-                    opt("Bluetooth", r == CallAudioState.ROUTE_BLUETOOTH) { CallManager.route(CallAudioState.ROUTE_BLUETOOTH) }
-                devices.forEach { d ->
-                    val n = try { if (ctx.has(android.Manifest.permission.BLUETOOTH_CONNECT)) d.name else null } catch (_: SecurityException) { null }
-                    val active = try { state?.activeBluetoothDevice?.address == d.address } catch (_: Exception) { false }
-                    opt("🎧 " + (n ?: "Bluetooth"), r == CallAudioState.ROUTE_BLUETOOTH && active) { CallManager.bluetooth(d) }
+    val r = state?.route
+    // modern bottom sheet with big tiles: Phone / Speaker / Headset / each Bluetooth device
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Color(0xFF1C1C22)) {
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+            Text(tr("audio"), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = 14.dp))
+            @Composable
+            fun tile(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, selected: Boolean, act: () -> Unit) {
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(20.dp))
+                        .background(if (selected) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.08f))
+                        .clickable { act(); onDismiss() }.padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(icon, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.width(16.dp))
+                    Text(label, color = Color.White, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                    if (selected) Icon(Icons.Filled.Check, null, tint = Color.White)
                 }
             }
+            if (mask and CallAudioState.ROUTE_EARPIECE != 0) tile(Icons.Filled.PhoneInTalk, tr("phone_ear"), r == CallAudioState.ROUTE_EARPIECE) { CallManager.route(CallAudioState.ROUTE_EARPIECE) }
+            tile(Icons.AutoMirrored.Filled.VolumeUp, tr("speaker"), r == CallAudioState.ROUTE_SPEAKER) { CallManager.route(CallAudioState.ROUTE_SPEAKER) }
+            if (mask and CallAudioState.ROUTE_WIRED_HEADSET != 0) tile(Icons.Filled.Headphones, tr("headset"), r == CallAudioState.ROUTE_WIRED_HEADSET) { CallManager.route(CallAudioState.ROUTE_WIRED_HEADSET) }
+            val devices = try { state?.supportedBluetoothDevices?.toList() ?: emptyList() } catch (_: Exception) { emptyList() }
+            if (devices.isEmpty() && mask and CallAudioState.ROUTE_BLUETOOTH != 0)
+                tile(Icons.Filled.Bluetooth, "Bluetooth", r == CallAudioState.ROUTE_BLUETOOTH) { CallManager.route(CallAudioState.ROUTE_BLUETOOTH) }
+            devices.forEach { d ->
+                val n = try { if (ctx.has(android.Manifest.permission.BLUETOOTH_CONNECT)) d.name else null } catch (_: SecurityException) { null }
+                val active = try { state?.activeBluetoothDevice?.address == d.address } catch (_: Exception) { false }
+                tile(Icons.Filled.Bluetooth, n ?: "Bluetooth", r == CallAudioState.ROUTE_BLUETOOTH && active) { CallManager.bluetooth(d) }
+            }
+            if (devices.isEmpty() && mask and CallAudioState.ROUTE_BLUETOOTH == 0)
+                tile(Icons.Filled.Bluetooth, tr("bt_settings"), false) {
+                    try { ctx.startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                }
         }
-    )
+    }
 }
 
 /** Compact view shown in the floating picture-in-picture window. */

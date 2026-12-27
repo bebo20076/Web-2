@@ -396,5 +396,8 @@
  "personalize": "Sesuaikan",
  "more": "Lainnya",
  "fav_cards": "Favorit sebagai kartu foto",
- "heads_up": "Banner kecil untuk panggilan saat memakai ponsel"
+ "heads_up": "Banner kecil untuk panggilan saat memakai ponsel",
+ "fav_tap_call": "Ketuk favorit untuk langsung menelepon (tahan untuk membuka)",
+ "font": "Font",
+ "hc_battery_how": "Buka \"Baterai\" lalu pilih \"Tidak dibatasi\""
 }

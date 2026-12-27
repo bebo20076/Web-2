@@ -157,10 +157,11 @@ fun FavoritesScreen(refresh: Int) {
             }
         }
         if (list.isEmpty()) Empty(tr("no_fav"))
-        if (Prefs.favCards) FavCards(list) { Repo.open = it }
-        else if (Prefs.contactStyle == 1) ContactGrid(list) { Repo.open = it }
+        val open: (Contact) -> Unit = { c -> if (Prefs.favTapCall) placeCall(ctx, c.number) else Repo.open = c }
+        if (Prefs.favCards) FavCards(list, onLong = { Repo.open = it }, onClick = open)
+        else if (Prefs.contactStyle == 1) ContactGrid(list, open)
         else LazyColumn {
-            items(list) { c -> ContactRow(c.name, c.number, number = c.number) { Repo.open = c } }
+            items(list) { c -> ContactRow(c.name, c.number, number = c.number, onLong = { Repo.open = c }) { open(c) } }
         }
     }
 }
@@ -320,6 +321,9 @@ fun KeypadScreen(initial: String, trigger: Int) {
     LaunchedEffect(Unit) { if (Prefs.speakKeys) Speech.init(ctx) }
     val name = remember(number) { if (number.length >= 3) lookupName(ctx, number) else null }
     var assignSlot by remember { mutableStateOf<Int?>(null) }
+    // smaller keys when the screen is zoomed / short, so the bottom row (0) always fits
+    val keySize = ((androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 330) / 6f).coerceIn(48f, 78f).dp
+    val keyGap = if (keySize < 70.dp) 3.dp else 7.dp
     assignSlot?.let { s -> SpeedDialPicker(s) { assignSlot = null } }
 
     Column(
@@ -378,9 +382,9 @@ fun KeypadScreen(initial: String, trigger: Int) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
           Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Keys.chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(26.dp), modifier = Modifier.padding(vertical = 7.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(26.dp), modifier = Modifier.padding(vertical = keyGap)) {
                     row.forEach { (d, l) ->
-                        KeyButton(d, l, dark,
+                        KeyButton(d, l, dark, size = keySize,
                             onLong = when {
                                 d == "0" -> ({ tap(); number += "+" })
                                 d.toIntOrNull() in SpeedDial.slots -> ({
@@ -402,13 +406,13 @@ fun KeypadScreen(initial: String, trigger: Int) {
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(26.dp)) {
-            Spacer(Modifier.size(78.dp))
+            Spacer(Modifier.size(keySize))
             Box(
-                Modifier.size(78.dp).clip(CircleShape).background(IosGreen)
+                Modifier.size(keySize).clip(CircleShape).background(IosGreen)
                     .clickable { tap(); placeCall(ctx, number) },
                 contentAlignment = Alignment.Center
             ) { Icon(Icons.Filled.Phone, "Call", tint = Color.White, modifier = Modifier.size(36.dp)) }
-            Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(keySize), contentAlignment = Alignment.Center) {
                 if (number.isNotEmpty()) Box(
                     Modifier.size(56.dp).clip(CircleShape)
                         .background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.16f))
@@ -502,7 +506,7 @@ private val CardColors = listOf(0xFFF29E9E, 0xFF86E3B9, 0xFF9EC5F2, 0xFFF2C98E, 
 
 /** Favorites as big rounded photo cards: photo fills the card, name at the bottom; no photo = soft color + initial. */
 @Composable
-fun FavCards(list: List<Contact>, onClick: (Contact) -> Unit) {
+fun FavCards(list: List<Contact>, onLong: (Contact) -> Unit = {}, onClick: (Contact) -> Unit) {
     val ctx = LocalContext.current
     androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
         columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
@@ -518,7 +522,7 @@ fun FavCards(list: List<Contact>, onClick: (Contact) -> Unit) {
             val bg = CardColors[Math.floorMod(c.name.hashCode(), CardColors.size)]
             Box(
                 Modifier.fillMaxWidth().aspectRatio(0.85f).clip(RoundedCornerShape(20.dp)).background(bg)
-                    .clickable { onClick(c) }
+                    .combinedClickable(onClick = { onClick(c) }, onLongClick = { onLong(c) })
             ) {
                 val p = photo
                 if (p != null) androidx.compose.foundation.Image(p, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,

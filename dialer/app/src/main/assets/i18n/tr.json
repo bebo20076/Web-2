@@ -396,5 +396,8 @@
  "personalize": "Kişiselleştir",
  "more": "Daha fazla",
  "fav_cards": "Favoriler fotoğraf kartı olarak",
- "heads_up": "Telefonu kullanırken arama için küçük bildirim"
+ "heads_up": "Telefonu kullanırken arama için küçük bildirim",
+ "fav_tap_call": "Favoriye dokununca hemen ara (açmak için basılı tut)",
+ "font": "Yazı tipi",
+ "hc_battery_how": "\"Pil\"i açın ve \"Kısıtlanmamış\"ı seçin"
 }

@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -345,6 +346,13 @@ private fun LookPage() {
     }
     Section(tr("appearance"), "help_appearance") {
         Segmented(listOf(tr("system"), tr("light"), tr("dark")), Prefs.darkMode) { Prefs.darkMode = it; Prefs.save() }
+        Text(tr("font"), fontSize = 15.sp, color = Color.Gray, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FontNames.forEachIndexed { i, n ->
+                androidx.compose.material3.FilterChip(Prefs.font == i, { Prefs.font = i; Prefs.save() },
+                    label = { Text(n, fontFamily = AppFonts[i]) })
+            }
+        }
         if (Prefs.themeStyle != 0) Hint("appearance_note")
     }
     Section(tr("nav_style"), "help_nav") {
@@ -611,6 +619,7 @@ private fun SystemPage(isDefault: Boolean, requestDefault: () -> Unit) {
         ToggleRow(tr("fav_phone"), Prefs.favPhone) { Prefs.favPhone = it; Prefs.save() }
         ToggleRow(tr("fav_cards"), Prefs.favCards) { Prefs.favCards = it; Prefs.save() }
         ToggleRow(tr("heads_up"), Prefs.headsUp) { Prefs.headsUp = it; Prefs.save() }
+        ToggleRow(tr("fav_tap_call"), Prefs.favTapCall) { Prefs.favTapCall = it; Prefs.save() }
     }
     Section(tr("recents"), "help_missed_tab") {
         ToggleRow(tr("missed_tab"), Prefs.missedTab) { Prefs.missedTab = it; Prefs.save() }

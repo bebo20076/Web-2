@@ -69,9 +69,9 @@ import androidx.compose.ui.unit.sp
 
 enum class Tab(val key: String, val icon: ImageVector) {
     Favorites("favorites", Icons.Filled.Star),
+    Keypad("keypad", Icons.Filled.Dialpad),
     Recents("recents", Icons.Filled.AccessTime),
     Contacts("contacts", Icons.Filled.AccountCircle),
-    Keypad("keypad", Icons.Filled.Dialpad),
 }
 
 class MainActivity : ComponentActivity() {

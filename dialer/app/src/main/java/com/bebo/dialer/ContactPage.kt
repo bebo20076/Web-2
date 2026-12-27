@@ -8,6 +8,7 @@ import android.provider.ContactsContract
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import android.widget.Toast
+import androidx.compose.runtime.LaunchedEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -114,7 +115,7 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
     var simPick by remember { mutableIntStateOf(ContactSim.get(ctx, c.number)) }
     var simMenu by remember { mutableStateOf(false) }
     val id = remember(c) { if (c.id != 0L) c.id else lookupContactId(ctx, c.number) }
-    var starred by remember { Favs.load(ctx); mutableStateOf(Favs.has(c.number)) }
+    var starred by remember { Favs.load(ctx); mutableStateOf(Favs.has(c.number) || (Prefs.favPhone && Repo.contacts.any { it.starred && Spam.normalize(it.number) == Spam.normalize(c.number) })) }
     var blocked by remember { mutableStateOf(Spam.isReported(ctx, c.number)) }
     val hasWhatsApp = remember {
         listOf("com.whatsapp", "com.whatsapp.w4b").any {
@@ -174,6 +175,9 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
             dismissButton = { androidx.compose.material3.TextButton(onClick = { igEdit = false }) { Text(tr("cancel")) } })
     }
 
+    val kb = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val fm = androidx.compose.ui.platform.LocalFocusManager.current
+    LaunchedEffect(c) { fm.clearFocus(true); kb?.hide() }
     val cardBg by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, Prefs.mediaVersion) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Media.cached(ctx, personBg(c.number)) ?: Media.cached(ctx, CARD_BG) ?: Media.cached(ctx, Media.MAIN) }
     }
@@ -400,7 +404,16 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
         ) {
             BarBtn(if (starred) Icons.Filled.Star else Icons.Filled.StarBorder, tr("favorites"),
                 if (starred) Color(0xFFFFCC00) else null) {
-                Favs.toggle(ctx, c); starred = !starred
+                val key = Spam.normalize(c.number)
+                val phoneStar = Repo.contacts.any { it.starred && Spam.normalize(it.number) == key }
+                if (starred) {
+                    if (Favs.has(c.number)) Favs.toggle(ctx, c)
+                    if (phoneStar) {  // starred in the phone's own contacts: un-star it there too
+                        if (setStarred(ctx, id, false)) Repo.contacts = Repo.contacts.map { if (Spam.normalize(it.number) == key) it.copy(starred = false) else it }
+                        else Toast.makeText(ctx, trNow("need_contacts_write"), Toast.LENGTH_SHORT).show()
+                    }
+                } else Favs.toggle(ctx, c)
+                starred = !starred
             }
             if (saved) BarBtn(Icons.Filled.Edit, tr("edit")) {
                 try {

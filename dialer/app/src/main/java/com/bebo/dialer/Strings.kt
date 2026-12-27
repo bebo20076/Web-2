@@ -23,6 +23,9 @@ object I18n {
 }
 
 private val en = mapOf(
+    "hc_battery_how" to "Open "Battery" and choose "Unrestricted"",
+    "font" to "Font",
+    "fav_tap_call" to "Tap a favorite to call right away (hold to open)",
     "heads_up" to "Small banner for calls while using the phone",
     "fav_cards" to "Favorites as photo cards",
     "more" to "More",
@@ -301,6 +304,9 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "hc_battery_how" to "افتح "البطارية" واختار "غير مقيد"",
+    "font" to "الخط",
+    "fav_tap_call" to "دوسة على المفضلة تتصل على طول (اضغط مطوّل للفتح)",
     "heads_up" to "إشعار صغير للمكالمة وانت بتستخدم الموبايل",
     "fav_cards" to "المفضلة على شكل كروت بالصور",
     "more" to "المزيد",
@@ -579,6 +585,9 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "hc_battery_how" to "Ouvrez « Batterie » et choisissez « Non restreinte »",
+    "font" to "Police",
+    "fav_tap_call" to "Toucher un favori appelle directement (appui long pour ouvrir)",
     "heads_up" to "Petite bannière d'appel pendant l'utilisation",
     "fav_cards" to "Favoris en cartes photo",
     "more" to "Plus",
@@ -857,6 +866,9 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "hc_battery_how" to "Efta7 "Battery" w ekhtar "Unrestricted"",
+    "font" to "El khat",
+    "fav_tap_call" to "Dosa 3al mofadala tetasel 3ala tool (dos ktir tefta7)",
     "heads_up" to "Eshaar soghayar lel mokalma w enta bt3ml haga",
     "fav_cards" to "El mofadala kroot b el sowar",
     "more" to "Aktar",

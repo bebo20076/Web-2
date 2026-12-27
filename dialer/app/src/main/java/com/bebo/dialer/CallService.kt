@@ -44,7 +44,11 @@ class CallService : InCallService() {
                 if (state != Call.STATE_RINGING) RingAssist.stop(this@CallService)
                 val outgoing = last == Call.STATE_DIALING || last == Call.STATE_CONNECTING
                 if (state == Call.STATE_DIALING || state == Call.STATE_CONNECTING) Ringback.start(this@CallService, number = number)
-                else if (state == Call.STATE_ACTIVE) Ringback.fadeOut()
+                else if (state == Call.STATE_ACTIVE) {
+                    Ringback.fadeOut()
+                    // the call screen is open now; no need to keep the call notification around
+                    try { getSystemService(NotificationManager::class.java).cancel(NOTIF_ID) } catch (_: Exception) {}
+                }
                 else Ringback.stop()
                 if (state == Call.STATE_ACTIVE && outgoing && Prefs.vibeAnswer > 0) CallVibes.play(this@CallService, Prefs.vibeAnswer - 1)
                 if (state == Call.STATE_ACTIVE && last == Call.STATE_RINGING && Prefs.vibeMine > 0) CallVibes.play(this@CallService, Prefs.vibeMine - 1)
