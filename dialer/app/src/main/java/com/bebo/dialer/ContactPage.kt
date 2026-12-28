@@ -224,7 +224,8 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
                         Column(Modifier.weight(1f)) {
                             Text(c.name, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            val nums = remember(id) { allNumbers(ctx, id).ifEmpty { listOf(tr("mobile") to c.number) } }
+                            val mobileLbl = tr("mobile")
+                            val nums = remember(id) { allNumbers(ctx, id).ifEmpty { listOf(mobileLbl to c.number) } }
                             nums.forEach { (label, n) ->
                                 Row(Modifier.padding(top = 4.dp).clip(RoundedCornerShape(10.dp)).clickable { placeCall(ctx, n) },
                                     verticalAlignment = Alignment.CenterVertically) {
