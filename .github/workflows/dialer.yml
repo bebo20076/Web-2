@@ -37,8 +37,9 @@ jobs:
           fi
           export SIGNING_SECRET=$(printf %s "$SIGNING_SECRET" | tr -d '[:space:]')
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in app/upload.jks.enc -out app/upload.jks -pass env:SIGNING_SECRET
-          gradle bundleRelease --no-daemon --stacktrace
+          gradle bundleRelease assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/bundle/release/app-release.aab ../Dialo.aab
+          cp app/build/outputs/apk/release/app-release.apk ../Dialo-release.apk
           rm app/upload.jks
       - run: cp app/build/outputs/apk/debug/app-debug.apk ../Dialo.apk
       - uses: actions/upload-artifact@v4
@@ -53,4 +54,5 @@ jobs:
           files: |
             Dialo.apk
             Dialo.aab
+            Dialo-release.apk
           fail_on_unmatched_files: false

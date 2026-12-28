@@ -31,7 +31,10 @@ android {
     buildTypes {
         getByName("debug") { signingConfig = signingConfigs.getByName("fixed") }
         getByName("release") {
-            isMinifyEnabled = false
+            // R8: drops unused code (mostly the thousands of unused icons) -> much smaller and faster app
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (System.getenv("SIGNING_SECRET") != null) signingConfig = signingConfigs.getByName("upload")
         }
     }
