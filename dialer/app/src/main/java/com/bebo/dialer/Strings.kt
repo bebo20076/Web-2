@@ -23,6 +23,7 @@ object I18n {
 }
 
 private val en = mapOf(
+    "copied" to "Number copied",
     "hang_up" to "Hang up",
     "in_call" to "Call in progress",
     "edge_color_note" to "Rainbow, Fire, Ocean and Party styles use their own colors",
@@ -307,6 +308,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "copied" to "تم نسخ الرقم",
     "hang_up" to "إنهاء",
     "in_call" to "مكالمة جارية",
     "edge_color_note" to "أشكال قوس قزح والنار والمحيط والحفلة ليها ألوانها الخاصة",
@@ -591,6 +593,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "copied" to "Numéro copié",
     "hang_up" to "Raccrocher",
     "in_call" to "Appel en cours",
     "edge_color_note" to "Les styles Arc-en-ciel, Feu, Océan et Fête ont leurs propres couleurs",
@@ -875,6 +878,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "copied" to "Etnasakh el rakam",
     "hang_up" to "Efesl",
     "in_call" to "Mokalma shaghala",
     "edge_color_note" to "Ashkal rainbow w fire w ocean w party leha alwanha",

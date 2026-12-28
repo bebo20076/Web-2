@@ -402,5 +402,6 @@
  "hc_battery_how": "\"Pil\"i açın ve \"Kısıtlanmamış\"ı seçin",
  "edge_color_note": "Gökkuşağı, Ateş, Okyanus ve Parti stilleri kendi renklerini kullanır",
  "in_call": "Görüşme sürüyor",
- "hang_up": "Kapat"
+ "hang_up": "Kapat",
+ "copied": "Numara kopyalandı"
 }

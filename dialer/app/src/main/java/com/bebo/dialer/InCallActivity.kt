@@ -1,5 +1,7 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.bebo.dialer
+
+import androidx.compose.foundation.combinedClickable
 
 import android.app.PictureInPictureParams
 import android.content.Intent
@@ -213,8 +215,13 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
         if (realCall == null) { delay(900); onFinish() }
     }
     val name = if (preview) "Bebo" else remember(number) { lookupName(ctx, number) ?: number.ifEmpty { trNow("unknown") } }
-    LaunchedEffect(state) {
-        if (state == Call.STATE_ACTIVE) while (true) { delay(1000); seconds++ }
+    // timer from the real start of the call, so leaving the app and coming back doesn't reset it
+    LaunchedEffect(state, realCall) {
+        while (state == Call.STATE_ACTIVE) {
+            val t0 = realCall?.details?.connectTimeMillis ?: 0L
+            seconds = if (t0 > 0) ((System.currentTimeMillis() - t0) / 1000).toInt() else seconds + 1
+            delay(1000)
+        }
     }
 
     LaunchedEffect(preview) {
@@ -306,7 +313,8 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                 Text(if (showKeys && dtmf.isNotEmpty()) dtmf else name, color = Color.White,
                     fontSize = 34.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 20.dp))
                 if (!preview && number.isNotBlank() && name != number && !showKeys)
-                    Text("${tr("mobile")}  $number", color = Color.White.copy(alpha = 0.9f), fontSize = 17.sp)
+                    Text("${tr("mobile")}  $number", color = Color.White.copy(alpha = 0.9f), fontSize = 17.sp,
+                        modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { copyNumber(ctx, number) }))
                 Text(status, color = Color.White.copy(alpha = 0.8f), fontSize = 18.sp)
                 if (recording) Text("● REC", color = IosRed, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
                 if (!preview && number.isNotBlank() && lookupName(ctx, number) == null) {

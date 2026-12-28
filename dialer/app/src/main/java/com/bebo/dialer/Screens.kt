@@ -119,8 +119,10 @@ fun ContactRow(name: String, sub: String, subColor: Color = Color.Gray, trailing
 private fun ContactRowBody(name: String, sub: String, subColor: Color, trailing: String,
                icon: (@Composable () -> Unit)?, badge: String, onLong: (() -> Unit)?, number: String?,
                onClick: () -> Unit) {
+    val ctx0 = LocalContext.current
     Row(
-        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLong)
+        Modifier.fillMaxWidth().combinedClickable(onClick = onClick,
+            onLongClick = onLong ?: number?.takeIf { it.isNotBlank() }?.let { n -> { copyNumber(ctx0, n) } })
             .padding(horizontal = 16.dp, vertical = if (Prefs.contactStyle == 2) 5.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

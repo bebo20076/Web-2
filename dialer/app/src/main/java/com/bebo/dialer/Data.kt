@@ -150,3 +150,13 @@ fun allNumbers(ctx: Context, contactId: Long): List<Pair<String, String>> {
     } catch (_: Exception) {}
     return out.values.toList()
 }
+
+/** Long-press on a number: copy it. */
+fun copyNumber(ctx: Context, number: String) {
+    if (number.isBlank()) return
+    try {
+        ctx.getSystemService(android.content.ClipboardManager::class.java)
+            ?.setPrimaryClip(android.content.ClipData.newPlainText("number", number))
+        android.widget.Toast.makeText(ctx, trNow("copied"), android.widget.Toast.LENGTH_SHORT).show()
+    } catch (_: Exception) {}
+}

@@ -402,5 +402,6 @@
  "hc_battery_how": "Abre «Batería» y elige «Sin restricciones»",
  "edge_color_note": "Los estilos Arcoíris, Fuego, Océano y Fiesta usan sus propios colores",
  "in_call": "Llamada en curso",
- "hang_up": "Colgar"
+ "hang_up": "Colgar",
+ "copied": "Número copiado"
 }

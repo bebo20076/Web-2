@@ -1,4 +1,4 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.bebo.dialer
 
 import android.content.Intent
@@ -227,7 +227,8 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
                             val mobileLbl = tr("mobile")
                             val nums = remember(id) { allNumbers(ctx, id).ifEmpty { listOf(mobileLbl to c.number) } }
                             nums.forEach { (label, n) ->
-                                Row(Modifier.padding(top = 4.dp).clip(RoundedCornerShape(10.dp)).clickable { placeCall(ctx, n) },
+                                Row(Modifier.padding(top = 4.dp).clip(RoundedCornerShape(10.dp))
+                                    .combinedClickable(onClick = { placeCall(ctx, n) }, onLongClick = { copyNumber(ctx, n) }),
                                     verticalAlignment = Alignment.CenterVertically) {
                                     Text("$label  $n", fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f))
                                     if (nums.size > 1) Icon(Icons.Filled.Phone, null, tint = IosGreen, modifier = Modifier.padding(start = 8.dp).size(18.dp))
