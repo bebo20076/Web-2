@@ -443,31 +443,50 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
     if (!preview && state == Call.STATE_SELECT_PHONE_ACCOUNT && !simPicked) {
         val sims = remember(realCall) { Sims.forCall(ctx, realCall) }
         var remember0 by remember { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(tr("choose_sim")) },
-            text = {
-                Column {
+        val pick: (Sim) -> Unit = { sim ->
+            if (remember0) {
+                val idx = Sims.list(ctx).indexOfFirst { it.handle == sim.handle }
+                if (idx >= 0) { Prefs.simChoice = idx + 1; Prefs.save() }
+            }
+            simPicked = true
+            try { (realCall ?: CallManager.call.value)?.phoneAccountSelected(sim.handle, false) } catch (_: Exception) {}
+        }
+        // modern bottom sheet: one big colored card per SIM
+        androidx.compose.material3.ModalBottomSheet(onDismissRequest = { CallManager.hangup() },
+            containerColor = Color(0xFF1C1C22), dragHandle = null) {
+            Column(Modifier.fillMaxWidth().padding(20.dp).padding(bottom = 16.dp)) {
+                Text(tr("choose_sim"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(name, color = Color.White.copy(alpha = 0.6f), fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp, bottom = 16.dp))
+                val colors = listOf(Color(0xFF0A84FF), Color(0xFFFF9F0A), Color(0xFF30D158))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     sims.forEachIndexed { i, sim ->
-                        Text("📶  ${i + 1}.  ${sim.label}", fontSize = 18.sp,
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                if (remember0) {
-                                    val idx = Sims.list(ctx).indexOfFirst { it.handle == sim.handle }
-                                    if (idx >= 0) { Prefs.simChoice = idx + 1; Prefs.save() }
-                                }
-                                simPicked = true
-                                try { (realCall ?: CallManager.call.value)?.phoneAccountSelected(sim.handle, false) } catch (_: Exception) {}
-                            }.padding(vertical = 14.dp))
+                        Column(
+                            Modifier.weight(1f).clip(RoundedCornerShape(24.dp))
+                                .background(Brush.verticalGradient(listOf(colors[i % 3], colors[i % 3].copy(alpha = 0.65f))))
+                                .clickable { pick(sim) }.padding(vertical = 22.dp, horizontal = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
+                                Text("${i + 1}", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text(sim.label, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                modifier = Modifier.padding(top = 10.dp))
+                            Text("SIM ${i + 1}", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+                        }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { remember0 = !remember0 }) {
-                        androidx.compose.material3.Checkbox(remember0, { remember0 = it })
-                        Text(tr("sim_remember"), fontSize = 15.sp)
-                    }
-                    if (sims.isEmpty()) Text(tr("no_sim"))
                 }
-            },
-            confirmButton = { TextButton(onClick = { CallManager.hangup() }) { Text(tr("cancel"), color = IosRed) } }
-        )
+                if (sims.isEmpty()) Text(tr("no_sim"), color = Color.White)
+                Row(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(14.dp)).clickable { remember0 = !remember0 }
+                    .padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.Switch(remember0, { remember0 = it })
+                    Text(tr("sim_remember"), color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(start = 12.dp))
+                }
+                Box(Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.08f))
+                    .clickable { CallManager.hangup() }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                    Text(tr("cancel"), color = IosRed, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
     }
 }
 
