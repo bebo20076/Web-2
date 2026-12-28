@@ -23,6 +23,8 @@ object I18n {
 }
 
 private val en = mapOf(
+    "hang_up" to "Hang up",
+    "in_call" to "Call in progress",
     "edge_color_note" to "Rainbow, Fire, Ocean and Party styles use their own colors",
     "hc_battery_how" to "Open \"Battery\" and choose \"Unrestricted\"",
     "font" to "Font",
@@ -305,6 +307,8 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "hang_up" to "إنهاء",
+    "in_call" to "مكالمة جارية",
     "edge_color_note" to "أشكال قوس قزح والنار والمحيط والحفلة ليها ألوانها الخاصة",
     "hc_battery_how" to "افتح \"البطارية\" واختار \"غير مقيد\"",
     "font" to "الخط",
@@ -587,6 +591,8 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "hang_up" to "Raccrocher",
+    "in_call" to "Appel en cours",
     "edge_color_note" to "Les styles Arc-en-ciel, Feu, Océan et Fête ont leurs propres couleurs",
     "hc_battery_how" to "Ouvrez « Batterie » et choisissez « Non restreinte »",
     "font" to "Police",
@@ -869,6 +875,8 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "hang_up" to "Efesl",
+    "in_call" to "Mokalma shaghala",
     "edge_color_note" to "Ashkal rainbow w fire w ocean w party leha alwanha",
     "hc_battery_how" to "Efta7 \"Battery\" w ekhtar \"Unrestricted\"",
     "font" to "El khat",

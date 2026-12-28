@@ -400,5 +400,7 @@
  "fav_tap_call": "Favorit antippen ruft sofort an (halten zum Öffnen)",
  "font": "Schriftart",
  "hc_battery_how": "„Akku\" öffnen und „Nicht eingeschränkt\" wählen",
- "edge_color_note": "Regenbogen, Feuer, Ozean und Party nutzen eigene Farben"
+ "edge_color_note": "Regenbogen, Feuer, Ozean und Party nutzen eigene Farben",
+ "in_call": "Anruf läuft",
+ "hang_up": "Auflegen"
 }

@@ -400,5 +400,7 @@
  "fav_tap_call": "Toca un favorito para llamar (mantén para abrir)",
  "font": "Fuente",
  "hc_battery_how": "Abre «Batería» y elige «Sin restricciones»",
- "edge_color_note": "Los estilos Arcoíris, Fuego, Océano y Fiesta usan sus propios colores"
+ "edge_color_note": "Los estilos Arcoíris, Fuego, Océano y Fiesta usan sus propios colores",
+ "in_call": "Llamada en curso",
+ "hang_up": "Colgar"
 }

@@ -65,7 +65,10 @@ class CallService : InCallService() {
         Ringback.stop()
         if (CallManager.call.value == call && Recorder.isRecording) { Recorder.stop(this); CallManager.recording.value = false }
         CallManager.remove(call)
-        getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
+        // another call still going (the one on hold): keep a notification for it instead of removing it
+        val next = CallManager.call.value
+        if (next != null) showOngoing(next)
+        else getSystemService(NotificationManager::class.java).cancel(NOTIF_ID)
     }
 
     @Deprecated("Deprecated in Java")
@@ -157,7 +160,18 @@ class CallService : InCallService() {
             .setContentIntent(open)
             .setStyle(NotificationCompat.CallStyle.forOngoingCall(person, hang))
             .build()
-        try { nm.notify(NOTIF_ID, n) } catch (_: Exception) {}
+        try { nm.notify(NOTIF_ID, n); return } catch (_: Exception) {}
+        // fallback that always works: normal ongoing notification with timer + Hang up button
+        val plain = NotificationCompat.Builder(this, "ongoing")
+            .setSmallIcon(android.R.drawable.sym_action_call)
+            .setContentTitle(name).setContentText(trNow("in_call"))
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setOngoing(true).setSilent(true).setOnlyAlertOnce(true)
+            .setUsesChronometer(true).setWhen(start).setShowWhen(true)
+            .setContentIntent(open)
+            .addAction(android.R.drawable.sym_call_missed, trNow("hang_up"), hang)
+            .build()
+        try { nm.notify(NOTIF_ID, plain) } catch (_: Exception) {}
     }
 
     companion object { const val NOTIF_ID = 42 }

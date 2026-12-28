@@ -125,7 +125,11 @@ class InCallActivity : ComponentActivity() {
     }
 
     fun enterPip(): Boolean = try {
-        enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(3, 4)).build())
+        val hang = android.app.PendingIntent.getBroadcast(this, 3, android.content.Intent(this, DeclineReceiver::class.java),
+            android.app.PendingIntent.FLAG_IMMUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+        val action = android.app.RemoteAction(android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.sym_call_missed),
+            trNow("hang_up"), trNow("hang_up"), hang)
+        enterPictureInPictureMode(PictureInPictureParams.Builder().setAspectRatio(Rational(3, 4)).setActions(listOf(action)).build())
     } catch (_: Exception) { false }
 
     override fun onUserLeaveHint() {
@@ -507,14 +511,21 @@ private fun PipView() {
     val number = call?.details?.handle?.schemeSpecificPart ?: ""
     val name = remember(number) { lookupName(ctx, number) ?: number }
     var seconds by remember { mutableIntStateOf(0) }
-    LaunchedEffect(state) { while (state == Call.STATE_ACTIVE) { delay(1000); seconds++ } }
+    LaunchedEffect(state, call) {
+        while (true) {
+            val t0 = call?.details?.connectTimeMillis ?: 0L
+            seconds = if (t0 > 0 && state != Call.STATE_DIALING && state != Call.STATE_CONNECTING) ((System.currentTimeMillis() - t0) / 1000).toInt() else 0
+            delay(1000)
+        }
+    }
     Column(
         Modifier.fillMaxSize().background(Brush.verticalGradient(CallBackgrounds[Prefs.callBg].colors)),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
     ) {
         Avatar(name, 40.dp)
         Text(name, color = Color.White, fontSize = 14.sp, maxLines = 1, modifier = Modifier.padding(top = 4.dp))
-        Text(if (state == Call.STATE_HOLDING) tr("on_hold") else "%02d:%02d".format(seconds / 60, seconds % 60),
+        Text(when (state) { Call.STATE_HOLDING -> tr("on_hold"); Call.STATE_DIALING, Call.STATE_CONNECTING -> tr("calling")
+            else -> "%02d:%02d".format(seconds / 60, seconds % 60) },
             color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp)
         Box(Modifier.padding(top = 6.dp).size(34.dp).clip(CircleShape).background(IosRed)
             .clickable { CallManager.hangup() }, contentAlignment = Alignment.Center) {
