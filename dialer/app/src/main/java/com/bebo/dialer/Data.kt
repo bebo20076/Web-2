@@ -134,3 +134,20 @@ fun intlNumber(ctx: Context, number: String): String {
 }
 
 fun formatDuration(sec: Long): String = if (sec < 60) "${sec}s" else "${sec / 60}m ${sec % 60}s"
+
+/** Every phone number saved for a contact, with its label (Mobile, Work...). */
+fun allNumbers(ctx: Context, contactId: Long): List<Pair<String, String>> {
+    if (contactId == 0L) return emptyList()
+    val out = LinkedHashMap<String, Pair<String, String>>()
+    try {
+        val P = ContactsContract.CommonDataKinds.Phone
+        ctx.contentResolver.query(P.CONTENT_URI, arrayOf(P.NUMBER, P.TYPE, P.LABEL), "${P.CONTACT_ID}=?", arrayOf(contactId.toString()), null)?.use { c ->
+            while (c.moveToNext()) {
+                val n = c.getString(0) ?: continue
+                val label = P.getTypeLabel(ctx.resources, c.getInt(1), c.getString(2)).toString()
+                out.getOrPut(n.filter { it.isDigit() }.takeLast(9)) { label to n }
+            }
+        }
+    } catch (_: Exception) {}
+    return out.values.toList()
+}

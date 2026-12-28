@@ -130,6 +130,7 @@ object Prefs {
         sp?.edit()?.putFloat(name + "_s", v.scale)?.putFloat(name + "_x", v.x)?.putFloat(name + "_y", v.y)?.apply()
     }
     var edgeStyle by mutableIntStateOf(1)     // 0 off, 1 rainbow, 2 pulse, 3 comet, 4 neon
+    var edgeCustom by mutableIntStateOf(0xFF00E5FF.toInt())  // color from the wheel (edgeColor = -1)
     var edgeColor by mutableIntStateOf(0)     // index in EdgeColors (0 = accent)
     var edgeWidth by mutableFloatStateOf(5f)  // dp
     var edgeRadius by mutableFloatStateOf(40f) // dp, match your screen corners
@@ -185,7 +186,7 @@ object Prefs {
         navStyle = p.getInt("nav", 0)
         simChoice = p.getInt("sim", 0)
         ringback = p.getInt("rb", 0); vibeAnswer = p.getInt("vbA", 2); vibeEnd = p.getInt("vbE", 3)
-        edgeStyle = p.getInt("edge", 1); edgeColor = p.getInt("edgeC", 0)
+        edgeStyle = p.getInt("edge", 1); edgeColor = p.getInt("edgeC", 0); edgeCustom = p.getInt("edgeCu", 0xFF00E5FF.toInt())
         edgeWidth = p.getFloat("edgeW", 5f); edgeRadius = p.getFloat("edgeR", 40f); edgeSpeed = p.getFloat("edgeS", 1f)
         contactStyle = p.getInt("cStyle", 0)
         announceTimes = p.getInt("annT", 1); announceSilent = p.getBoolean("annS", false)
@@ -212,7 +213,7 @@ object Prefs {
             ?.putInt("lang", lang)?.putFloat("dim", dim)?.putInt("blur", blur)
             ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)
             ?.putInt("theme", themeStyle)?.putInt("keyFx", keyEffectRaw)
-            ?.putInt("keyShape", keyShape)?.putInt("nav", navStyle)?.putInt("sim", simChoice)?.putInt("rb", ringback)?.putInt("vbA", vibeAnswer)?.putInt("vbE", vibeEnd)?.putInt("edge", edgeStyle)?.putInt("edgeC", edgeColor)
+            ?.putInt("keyShape", keyShape)?.putInt("nav", navStyle)?.putInt("sim", simChoice)?.putInt("rb", ringback)?.putInt("vbA", vibeAnswer)?.putInt("vbE", vibeEnd)?.putInt("edge", edgeStyle)?.putInt("edgeC", edgeColor)?.putInt("edgeCu", edgeCustom)
             ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("favPhone2", favPhone)?.putBoolean("favCards", favCards)?.putBoolean("headsUp", headsUp)?.putBoolean("favTapCall", favTapCall)?.putInt("font", font)?.putBoolean("full", fullscreen)
             ?.putBoolean("pip", pip)?.putBoolean("spam", spamCheck)?.putBoolean("autoBlock", autoBlockSpam)
             ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)

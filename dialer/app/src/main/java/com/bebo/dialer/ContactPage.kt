@@ -224,8 +224,14 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
                         Column(Modifier.weight(1f)) {
                             Text(c.name, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("${tr("mobile")}  ${c.number}", fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
-                                modifier = Modifier.padding(top = 4.dp))
+                            val nums = remember(id) { allNumbers(ctx, id).ifEmpty { listOf(tr("mobile") to c.number) } }
+                            nums.forEach { (label, n) ->
+                                Row(Modifier.padding(top = 4.dp).clip(RoundedCornerShape(10.dp)).clickable { placeCall(ctx, n) },
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    Text("$label  $n", fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f))
+                                    if (nums.size > 1) Icon(Icons.Filled.Phone, null, tint = IosGreen, modifier = Modifier.padding(start = 8.dp).size(18.dp))
+                                }
+                            }
                         }
                         Box {
                             Box(Modifier.clip(CircleShape).clickable { photoMenu = true }) { Avatar(c.name, 64.dp, c.number) }

@@ -177,6 +177,7 @@ fun RecentsScreen(refresh: Int) {
     val shown = if (missedOnly && Prefs.missedTab) visible.filter { isMissed(it) } else visible
     Column {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.width(52.dp))  // same width as the ⋮ button, so All/Missed sits in the true middle
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 if (Prefs.missedTab) Segmented(listOf(tr("all"), tr("missed")), if (missedOnly) 1 else 0) { missedOnly = it == 1 }
             }

@@ -399,5 +399,6 @@
  "heads_up": "Telefonu kullanırken arama için küçük bildirim",
  "fav_tap_call": "Favoriye dokununca hemen ara (açmak için basılı tut)",
  "font": "Yazı tipi",
- "hc_battery_how": "\"Pil\"i açın ve \"Kısıtlanmamış\"ı seçin"
+ "hc_battery_how": "\"Pil\"i açın ve \"Kısıtlanmamış\"ı seçin",
+ "edge_color_note": "Gökkuşağı, Ateş, Okyanus ve Parti stilleri kendi renklerini kullanır"
 }

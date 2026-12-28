@@ -23,6 +23,7 @@ object I18n {
 }
 
 private val en = mapOf(
+    "edge_color_note" to "Rainbow, Fire, Ocean and Party styles use their own colors",
     "hc_battery_how" to "Open \"Battery\" and choose \"Unrestricted\"",
     "font" to "Font",
     "fav_tap_call" to "Tap a favorite to call right away (hold to open)",
@@ -304,6 +305,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "edge_color_note" to "أشكال قوس قزح والنار والمحيط والحفلة ليها ألوانها الخاصة",
     "hc_battery_how" to "افتح \"البطارية\" واختار \"غير مقيد\"",
     "font" to "الخط",
     "fav_tap_call" to "دوسة على المفضلة تتصل على طول (اضغط مطوّل للفتح)",
@@ -585,6 +587,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "edge_color_note" to "Les styles Arc-en-ciel, Feu, Océan et Fête ont leurs propres couleurs",
     "hc_battery_how" to "Ouvrez « Batterie » et choisissez « Non restreinte »",
     "font" to "Police",
     "fav_tap_call" to "Toucher un favori appelle directement (appui long pour ouvrir)",
@@ -866,6 +869,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "edge_color_note" to "Ashkal rainbow w fire w ocean w party leha alwanha",
     "hc_battery_how" to "Efta7 \"Battery\" w ekhtar \"Unrestricted\"",
     "font" to "El khat",
     "fav_tap_call" to "Dosa 3al mofadala tetasel 3ala tool (dos ktir tefta7)",

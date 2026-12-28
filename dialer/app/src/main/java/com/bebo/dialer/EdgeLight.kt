@@ -29,7 +29,7 @@ import androidx.compose.ui.graphics.toArgb
 val EdgeColors = listOf(Color.Unspecified) + Accents + listOf(Color.White)
 
 /** Color used by the edge light (Unspecified = follow accent). */
-fun edgeColor(): Color = EdgeColors.getOrNull(Prefs.edgeColor)?.takeIf { it != Color.Unspecified } ?: Accents[Prefs.accent]
+fun edgeColor(): Color = if (Prefs.edgeColor == -1) Color(Prefs.edgeCustom) else EdgeColors.getOrNull(Prefs.edgeColor)?.takeIf { it != Color.Unspecified } ?: Accents[Prefs.accent]
 
 /**
  * Light running around the screen edges while a call rings.

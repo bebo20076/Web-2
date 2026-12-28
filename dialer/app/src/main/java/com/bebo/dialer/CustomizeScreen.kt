@@ -1,5 +1,13 @@
 package com.bebo.dialer
 
+import androidx.compose.ui.graphics.toArgb
+
+import androidx.compose.foundation.gestures.detectDragGestures
+
+import androidx.compose.foundation.gestures.detectTapGestures
+
+import androidx.compose.ui.input.pointer.pointerInput
+
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -447,14 +455,25 @@ private fun EdgePage() {
                 }
             }
             Label("edge_color")
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            var wheel by remember { mutableStateOf(false) }
+            if (wheel) ColorWheelDialog(Color(Prefs.edgeCustom), { wheel = false }) {
+                Prefs.edgeCustom = it.toArgb(); Prefs.edgeColor = -1; Prefs.save(); wheel = false
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                // the wheel = pick any color you want
+                Box(Modifier.size(34.dp).clip(CircleShape).background(Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)))
+                    .border(if (Prefs.edgeColor == -1) 3.dp else 0.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
+                    .clickable { wheel = true }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(14.dp).clip(CircleShape).background(if (Prefs.edgeColor == -1) Color(Prefs.edgeCustom) else Color.White))
+                }
                 EdgeColors.forEachIndexed { i, c ->
-                    val fill = if (c == Color.Unspecified) Brush.sweepGradient(Accents) else Brush.linearGradient(listOf(c, c))
-                    Box(Modifier.size(28.dp).clip(CircleShape).background(fill)
+                    if (c == Color.Unspecified) return@forEachIndexed
+                    Box(Modifier.size(28.dp).clip(CircleShape).background(c)
                         .border(if (Prefs.edgeColor == i) 3.dp else 0.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
                         .clickable { Prefs.edgeColor = i; Prefs.save() })
                 }
             }
+            if (Prefs.edgeStyle in listOf(1, 5, 6, 9)) Text(tr("edge_color_note"), fontSize = 12.sp, color = Color.Gray)
             Label("edge_width")
             Slider(Prefs.edgeWidth, { Prefs.edgeWidth = it }, valueRange = 2f..16f, onValueChangeFinished = { Prefs.save() })
             Text(tr("edge_radius"), color = MaterialTheme.colorScheme.onBackground)
@@ -637,4 +656,41 @@ private fun SystemPage(isDefault: Boolean, requestDefault: () -> Unit) {
         if (isDefault) Text(tr("is_default"), color = IosGreen, fontWeight = FontWeight.SemiBold)
         else OutlinedButton(onClick = requestDefault) { Text(tr("set_default")) }
     }
+}
+
+/** Real color wheel: drag on the wheel for the hue/strength, slider for brightness. */
+@Composable
+fun ColorWheelDialog(initial: Color, onDismiss: () -> Unit, onPick: (Color) -> Unit) {
+    val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(initial.toArgb(), it) } }
+    var h by remember { mutableStateOf(hsv[0]) }
+    var s by remember { mutableStateOf(hsv[1]) }
+    var v by remember { mutableStateOf(hsv[2].coerceAtLeast(0.3f)) }
+    val color = Color.hsv(h, s, v)
+    androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss,
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onPick(color) }) { Text(tr("save")) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr("cancel")) } },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                fun pick(o: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.unit.IntSize) {
+                    val cx = size.width / 2f; val cy = size.height / 2f
+                    val dx = o.x - cx; val dy = o.y - cy
+                    h = ((Math.toDegrees(kotlin.math.atan2(dy, dx).toDouble()) + 360) % 360).toFloat()
+                    s = (kotlin.math.sqrt(dx * dx + dy * dy) / cx).coerceIn(0f, 1f)
+                }
+                androidx.compose.foundation.Canvas(Modifier.size(230.dp)
+                    .pointerInput(Unit) { detectTapGestures { pick(it, size) } }
+                    .pointerInput(Unit) { detectDragGestures { ch, _ -> pick(ch.position, size) } }) {
+                    val r = size.minDimension / 2
+                    drawCircle(Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)), r)
+                    drawCircle(Brush.radialGradient(listOf(Color.White, Color.Transparent), radius = r), r)
+                    drawCircle(Color.Black.copy(alpha = 1f - v), r)
+                    val a = Math.toRadians(h.toDouble())
+                    val p = center + androidx.compose.ui.geometry.Offset((kotlin.math.cos(a) * r * s).toFloat(), (kotlin.math.sin(a) * r * s).toFloat())
+                    drawCircle(Color.White, 14.dp.toPx(), p)
+                    drawCircle(color, 10.dp.toPx(), p)
+                }
+                Slider(v, { v = it }, valueRange = 0.3f..1f, modifier = Modifier.padding(top = 12.dp))
+                Box(Modifier.fillMaxWidth().height(36.dp).clip(RoundedCornerShape(18.dp)).background(color))
+            }
+        })
 }

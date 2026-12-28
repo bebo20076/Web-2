@@ -399,5 +399,6 @@
  "heads_up": "Banner pequeño para llamadas mientras usas el teléfono",
  "fav_tap_call": "Toca un favorito para llamar (mantén para abrir)",
  "font": "Fuente",
- "hc_battery_how": "Abre «Batería» y elige «Sin restricciones»"
+ "hc_battery_how": "Abre «Batería» y elige «Sin restricciones»",
+ "edge_color_note": "Los estilos Arcoíris, Fuego, Océano y Fiesta usan sus propios colores"
 }
