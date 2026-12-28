@@ -26,7 +26,7 @@ object CallManager {
 
     @Suppress("DEPRECATION")
     fun add(c: Call) {
-        call.value?.unregisterCallback(callback)
+        // listen to every live call (not only the one on screen), so a call put on hold keeps updating
         c.registerCallback(callback)
         calls.value = calls.value.filter { it != c } + c
         call.value = c
@@ -67,7 +67,15 @@ object CallManager {
 
     fun selectSim(h: android.telecom.PhoneAccountHandle) = call.value?.phoneAccountSelected(h, false)
     fun rejectWithMessage(text: String) { call.value?.reject(true, text) }
-    fun answer() = call.value?.answer(VideoProfile.STATE_AUDIO_ONLY)
+    /** Answer the ringing call. If you're already talking to someone, put them on hold first
+     *  (some phones/carriers don't do this by themselves). */
+    fun answer() {
+        val ringing = calls.value.lastOrNull { it.state == Call.STATE_RINGING } ?: call.value ?: return
+        calls.value.filter { it != ringing && it.parent == null && it.state == Call.STATE_ACTIVE }
+            .forEach { try { it.hold() } catch (_: Exception) {} }
+        if (call.value != ringing) { call.value = ringing; state.value = ringing.state }
+        ringing.answer(VideoProfile.STATE_AUDIO_ONLY)
+    }
     fun hangup() {
         val c = call.value ?: return
         @Suppress("DEPRECATION")

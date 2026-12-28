@@ -430,7 +430,9 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
         }
     }
     if (showRoutes) AudioRouteDialog(audio) { showRoutes = false }
-    if (!preview && state == Call.STATE_SELECT_PHONE_ACCOUNT) {
+    // close the SIM dialog right after a tap, even if the state update from Telecom comes late
+    var simPicked by remember(realCall) { mutableStateOf(false) }
+    if (!preview && state == Call.STATE_SELECT_PHONE_ACCOUNT && !simPicked) {
         val sims = remember(realCall) { Sims.forCall(ctx, realCall) }
         var remember0 by remember { mutableStateOf(false) }
         AlertDialog(
@@ -445,7 +447,8 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                                     val idx = Sims.list(ctx).indexOfFirst { it.handle == sim.handle }
                                     if (idx >= 0) { Prefs.simChoice = idx + 1; Prefs.save() }
                                 }
-                                CallManager.selectSim(sim.handle)
+                                simPicked = true
+                                try { (realCall ?: CallManager.call.value)?.phoneAccountSelected(sim.handle, false) } catch (_: Exception) {}
                             }.padding(vertical = 14.dp))
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { remember0 = !remember0 }) {

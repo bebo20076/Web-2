@@ -105,6 +105,19 @@ class CallService : InCallService() {
         val number = call.details?.handle?.schemeSpecificPart ?: ""
         val name = lookupName(this, number) ?: number.ifEmpty { trNow("unknown") }
         val incoming = call.state == Call.STATE_RINGING
+        if (!incoming) {
+            // outgoing: our call screen is already open, so a quiet notification (no pop-up banner at the top)
+            nm.createNotificationChannel(NotificationChannel("ongoing", "Ongoing call", NotificationManager.IMPORTANCE_LOW))
+            val quiet = NotificationCompat.Builder(this, "ongoing")
+                .setSmallIcon(android.R.drawable.sym_action_call)
+                .setContentTitle(name).setContentText(trNow("calling"))
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setOngoing(true).setSilent(true)
+                .setContentIntent(pi)
+                .build()
+            try { nm.notify(NOTIF_ID, quiet) } catch (_: Exception) {}
+            return
+        }
         if (incoming) {
             val answerPi = PendingIntent.getActivity(this, 1,
                 Intent(this, InCallActivity::class.java).putExtra("answer", true)
