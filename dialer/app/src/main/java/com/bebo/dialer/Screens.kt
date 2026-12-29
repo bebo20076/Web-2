@@ -120,18 +120,27 @@ private fun ContactRowBody(name: String, sub: String, subColor: Color, trailing:
                icon: (@Composable () -> Unit)?, badge: String, onLong: (() -> Unit)?, number: String?,
                onClick: () -> Unit) {
     val ctx0 = LocalContext.current
+    val st = Prefs.contactStyle
+    val cardBg = if (Prefs.themeStyle == 0 && !isDark()) Color.Black.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.10f)
+    // 3 = each row in its own rounded card, 4 = big photos, 5 = pill rows with the time in a bubble
+    val outer = when (st) {
+        3 -> Modifier.padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(20.dp)).background(cardBg)
+        5 -> Modifier.padding(horizontal = 10.dp, vertical = 3.dp).clip(RoundedCornerShape(50)).background(cardBg)
+        else -> Modifier
+    }
     Row(
-        Modifier.fillMaxWidth().combinedClickable(onClick = onClick,
+        Modifier.fillMaxWidth().then(outer).combinedClickable(onClick = onClick,
             onLongClick = onLong ?: number?.takeIf { it.isNotBlank() }?.let { n -> { copyNumber(ctx0, n) } })
-            .padding(horizontal = 16.dp, vertical = if (Prefs.contactStyle == 2) 5.dp else 8.dp),
+            .padding(horizontal = if (st == 5) 8.dp else 16.dp, vertical = when (st) { 2 -> 5.dp; 4 -> 12.dp; 5 -> 6.dp; else -> 8.dp }),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (Prefs.contactStyle != 2) {
-            Avatar(name, number = number)
-            Spacer(Modifier.width(12.dp))
+        if (st != 2) {
+            Avatar(name, size = when (st) { 4 -> 60.dp; 5 -> 42.dp; else -> 44.dp }, number = number)
+            Spacer(Modifier.width(if (st == 4) 16.dp else 12.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(name, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(name, fontSize = if (st == 4) 19.sp else 17.sp, fontWeight = if (st == 4) FontWeight.SemiBold else null,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (subColor == IosRed) IosRed else MaterialTheme.colorScheme.onBackground)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 icon?.invoke()
@@ -139,7 +148,12 @@ private fun ContactRowBody(name: String, sub: String, subColor: Color, trailing:
                 if (badge.isNotEmpty()) Text("  ⚠ $badge", fontSize = 13.sp, color = IosRed, fontWeight = FontWeight.Bold)
             }
         }
-        if (trailing.isNotEmpty()) Text(trailing, fontSize = 14.sp, color = Color.Gray)
+        if (trailing.isNotEmpty()) {
+            if (st == 5) Text(trailing, fontSize = 12.sp, color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp))
+            else Text(trailing, fontSize = 14.sp, color = Color.Gray)
+        }
     }
 }
 

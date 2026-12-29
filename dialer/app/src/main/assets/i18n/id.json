@@ -404,5 +404,12 @@
  "in_call": "Panggilan berlangsung",
  "hang_up": "Akhiri",
  "copied": "Nomor disalin",
- "photo_first": "Tampilkan foto orang sebagai latar (bukan latar aplikasi)"
+ "photo_first": "Tampilkan foto orang sebagai latar (bukan latar aplikasi)",
+ "cs_cards": "Kartu",
+ "cs_big": "Foto besar",
+ "cs_pills": "Pil",
+ "sh_pill": "Pil",
+ "sh_neon": "Cincin neon",
+ "sh_gradient": "Gradien",
+ "sh_hex": "Segi enam"
 }

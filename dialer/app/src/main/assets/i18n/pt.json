@@ -404,5 +404,12 @@
  "in_call": "Chamada em andamento",
  "hang_up": "Desligar",
  "copied": "Número copiado",
- "photo_first": "Mostrar a foto da pessoa como fundo (em vez do fundo do app)"
+ "photo_first": "Mostrar a foto da pessoa como fundo (em vez do fundo do app)",
+ "cs_cards": "Cartões",
+ "cs_big": "Fotos grandes",
+ "cs_pills": "Pílulas",
+ "sh_pill": "Pílula",
+ "sh_neon": "Anel neon",
+ "sh_gradient": "Gradiente",
+ "sh_hex": "Hexágono"
 }

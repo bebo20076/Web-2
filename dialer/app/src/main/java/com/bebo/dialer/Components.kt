@@ -124,14 +124,17 @@ fun KeyButton(
         else -> Color(0xFFE5E5EA)
     }
     val fill = lerp(base, accent, glowAmt * 0.85f)
-    val text = if (dark || onDark || glowAmt > 0.5f) Color.White else Color.Black
-    val shape = when (Prefs.keyShape) {
+    val text = if (dark || onDark || glowAmt > 0.5f || Prefs.keyShape == 6) Color.White else Color.Black
+    val ks = if (onDark) 0 else Prefs.keyShape
+    val shape = when (ks) {
         1 -> RoundedCornerShape(26)
         2 -> RoundedCornerShape(12)
+        4 -> RoundedCornerShape(50)
+        7 -> HexShape
         else -> CircleShape
     }
 
-    var m = Modifier.size(size)
+    var m = (if (ks == 4) Modifier.size(width = size * 1.2f, height = size * 0.8f) else Modifier.size(size))
         .drawBehind {
             val p = waveAnim.value
             if (p < 1f) drawCircle(
@@ -157,7 +160,11 @@ fun KeyButton(
         .graphicsLayer { scaleX = sx; scaleY = sy }
     if (glassOn || neonOn) m = m.glass(shape, true)
     m = m.clip(shape)
-    m = if (Prefs.outlinedKeys && !onDark && !glassOn)
+    m = if (ks == 5)  // neon ring: no fill, glowing accent border
+        m.border(2.dp, Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.4f))), shape).background(accent.copy(alpha = 0.08f + glowAmt * 0.6f))
+    else if (ks == 6)  // gradient bubble filled with the accent color
+        m.background(Brush.linearGradient(listOf(lerp(accent, Color.White, 0.25f + glowAmt * 0.3f), accent.copy(alpha = 0.75f))))
+    else if (Prefs.outlinedKeys && !onDark && !glassOn)
         m.border(1.5.dp, accent, shape).background(accent.copy(alpha = glowAmt * 0.85f))
     else m.background(
         if (glassOn) Brush.verticalGradient(listOf(fill.copy(alpha = (fill.alpha + 0.08f).coerceAtMost(1f)), fill))
@@ -227,4 +234,11 @@ fun BlurredPhoto(img: androidx.compose.ui.graphics.ImageBitmap) {
         modifier = Modifier.fillMaxSize().blur(40.dp).graphicsLayer { scaleX = 1.15f; scaleY = 1.15f })
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
         listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.7f)))))
+}
+
+/** Six-sided key shape. */
+val HexShape = androidx.compose.foundation.shape.GenericShape { sz, _ ->
+    val w = sz.width; val h = sz.height
+    moveTo(w * 0.25f, h * 0.06f); lineTo(w * 0.75f, h * 0.06f); lineTo(w, h * 0.5f)
+    lineTo(w * 0.75f, h * 0.94f); lineTo(w * 0.25f, h * 0.94f); lineTo(0f, h * 0.5f); close()
 }

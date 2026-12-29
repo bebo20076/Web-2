@@ -365,14 +365,14 @@ private fun LookPage() {
         Chips(listOf(tr("nav_bar"), tr("nav_float"), tr("nav_min")), Prefs.navStyle) { Prefs.navStyle = it; Prefs.save() }
     }
     Section(tr("contact_style"), "help_contacts") {
-        Chips(listOf(tr("cs_list"), tr("cs_grid"), tr("cs_compact")), Prefs.contactStyle) { Prefs.contactStyle = it; Prefs.save() }
+        Chips(listOf(tr("cs_list"), tr("cs_grid"), tr("cs_compact"), tr("cs_cards"), tr("cs_big"), tr("cs_pills")), Prefs.contactStyle) { Prefs.contactStyle = it; Prefs.save() }
     }
 }
 
 @Composable
 private fun KeypadPage() {
     Section(tr("key_shape"), "help_shape") {
-        Chips(listOf(tr("sh_circle"), tr("sh_rounded"), tr("sh_square"), tr("sh_minimal")), Prefs.keyShape) {
+        Chips(listOf(tr("sh_circle"), tr("sh_rounded"), tr("sh_square"), tr("sh_minimal"), tr("sh_pill"), tr("sh_neon"), tr("sh_gradient"), tr("sh_hex")), Prefs.keyShape) {
             Prefs.keyShape = it; Prefs.save()
         }
     }

@@ -404,5 +404,12 @@
  "in_call": "Görüşme sürüyor",
  "hang_up": "Kapat",
  "copied": "Numara kopyalandı",
- "photo_first": "Kişinin fotoğrafını arka plan yap (uygulama arka planı yerine)"
+ "photo_first": "Kişinin fotoğrafını arka plan yap (uygulama arka planı yerine)",
+ "cs_cards": "Kartlar",
+ "cs_big": "Büyük fotoğraf",
+ "cs_pills": "Hap",
+ "sh_pill": "Hap",
+ "sh_neon": "Neon halka",
+ "sh_gradient": "Gradyan",
+ "sh_hex": "Altıgen"
 }

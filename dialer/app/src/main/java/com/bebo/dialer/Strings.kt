@@ -23,6 +23,13 @@ object I18n {
 }
 
 private val en = mapOf(
+    "sh_hex" to "Hexagon",
+    "sh_gradient" to "Gradient",
+    "sh_neon" to "Neon ring",
+    "sh_pill" to "Pill",
+    "cs_pills" to "Pills",
+    "cs_big" to "Big photos",
+    "cs_cards" to "Cards",
     "photo_first" to "Show the person's photo as background (instead of the app background)",
     "copied" to "Number copied",
     "hang_up" to "Hang up",
@@ -309,6 +316,13 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "sh_hex" to "سداسي",
+    "sh_gradient" to "متدرّج",
+    "sh_neon" to "حلقة نيون",
+    "sh_pill" to "كبسولة",
+    "cs_pills" to "كبسولات",
+    "cs_big" to "صور كبيرة",
+    "cs_cards" to "كروت",
     "photo_first" to "اعرض صورة الشخص كخلفية (بدل خلفية البرنامج)",
     "copied" to "تم نسخ الرقم",
     "hang_up" to "إنهاء",
@@ -595,6 +609,13 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "sh_hex" to "Hexagone",
+    "sh_gradient" to "Dégradé",
+    "sh_neon" to "Anneau néon",
+    "sh_pill" to "Pilule",
+    "cs_pills" to "Pilules",
+    "cs_big" to "Grandes photos",
+    "cs_cards" to "Cartes",
     "photo_first" to "Photo de la personne en arrière-plan (au lieu du fond de l'app)",
     "copied" to "Numéro copié",
     "hang_up" to "Raccrocher",
@@ -881,6 +902,13 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "sh_hex" to "Sodasy",
+    "sh_gradient" to "Motadareg",
+    "sh_neon" to "Halaka neon",
+    "sh_pill" to "Kabsola",
+    "cs_pills" to "Kabsolat",
+    "cs_big" to "Sowar kbira",
+    "cs_cards" to "Kroot",
     "photo_first" to "E3red soret el shakhs ka khalfeya (badal khalfeyet el app)",
     "copied" to "Etnasakh el rakam",
     "hang_up" to "Efesl",

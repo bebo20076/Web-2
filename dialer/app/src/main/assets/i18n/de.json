@@ -404,5 +404,12 @@
  "in_call": "Anruf läuft",
  "hang_up": "Auflegen",
  "copied": "Nummer kopiert",
- "photo_first": "Foto der Person als Hintergrund (statt App-Hintergrund)"
+ "photo_first": "Foto der Person als Hintergrund (statt App-Hintergrund)",
+ "cs_cards": "Karten",
+ "cs_big": "Große Fotos",
+ "cs_pills": "Pillen",
+ "sh_pill": "Pille",
+ "sh_neon": "Neonring",
+ "sh_gradient": "Verlauf",
+ "sh_hex": "Sechseck"
 }
