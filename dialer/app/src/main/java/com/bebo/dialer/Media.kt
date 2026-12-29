@@ -261,3 +261,19 @@ fun MediaEditor(name: String, video: Boolean, onClose: () -> Unit) {
         }
     }
 }
+
+/**
+ * Opens the phone's full Gallery app (all albums: camera, screenshots, WhatsApp...) instead of
+ * Android's photo picker, which on some phones only shows recent photos. Input: true = videos.
+ */
+class PickFromGallery : androidx.activity.result.contract.ActivityResultContract<Boolean, android.net.Uri?>() {
+    override fun createIntent(context: android.content.Context, input: Boolean): android.content.Intent {
+        val pick = android.content.Intent(android.content.Intent.ACTION_PICK,
+            if (input) android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI else android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI)
+        if (pick.resolveActivity(context.packageManager) != null) return pick
+        return android.content.Intent(android.content.Intent.ACTION_GET_CONTENT).setType(if (input) "video/*" else "image/*")
+            .addCategory(android.content.Intent.CATEGORY_OPENABLE)
+    }
+    override fun parseResult(resultCode: Int, intent: android.content.Intent?): android.net.Uri? =
+        if (resultCode == android.app.Activity.RESULT_OK) intent?.data else null
+}

@@ -127,7 +127,7 @@ private fun MediaPicker(name: String, video: Boolean) {
     val has = remember(Prefs.mediaVersion) { Media.exists(ctx, name) }
     var editing by remember { mutableStateOf(false) }
     if (editing) MediaEditor(name, video) { editing = false }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+    val launcher = rememberLauncherForActivityResult(PickFromGallery()) { uri: Uri? ->
         if (uri != null) scope.launch {
             val ok = withContext(Dispatchers.IO) { Media.save(ctx, uri, name) }
             Prefs.mediaVersion++
@@ -136,9 +136,7 @@ private fun MediaPicker(name: String, video: Boolean) {
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(onClick = {
-            launcher.launch(PickVisualMediaRequest(
-                if (video) ActivityResultContracts.PickVisualMedia.VideoOnly
-                else ActivityResultContracts.PickVisualMedia.ImageOnly))
+            launcher.launch(video)
         }) { Text(tr(if (video) "choose_video" else "choose_image")) }
         if (has) {
             OutlinedButton(onClick = { editing = true }) { Text(tr("adjust")) }

@@ -143,14 +143,14 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
         }
     }
     val pickBg = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        PickFromGallery()) { uri ->
         if (uri != null) {
             java.io.File(ctx.filesDir, "cardbg").mkdirs()
             if (Media.save(ctx, uri, personBg(c.number))) Prefs.mediaVersion++
         }
     }
     val pickPhoto = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia()) { uri ->
+        PickFromGallery()) { uri ->
         if (uri != null && Photos.save(ctx, c.number, uri)) Prefs.mediaVersion++
     }
     val pickTone = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -240,8 +240,7 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
                             DropdownMenu(photoMenu, { photoMenu = false }) {
                                 DropdownMenuItem({ Text(tr("set_photo")) }, {
                                     photoMenu = false
-                                    pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(
-                                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                                    pickPhoto.launch(false)
                                 })
                                 if (Photos.has(ctx, c.number)) DropdownMenuItem({ Text(tr("remove")) }, {
                                     photoMenu = false; Photos.delete(ctx, c.number); Prefs.mediaVersion++
@@ -401,16 +400,14 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
 
                 SheetRow(Icons.Filled.Wallpaper, tr("person_bg")) {
                     bgMenu = false
-                    pickBg.launch(androidx.activity.result.PickVisualMediaRequest(
-                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    pickBg.launch(false)
                 }
                 if (Media.exists(ctx, personBg(c.number))) SheetRow(Icons.Filled.HideImage, tr("person_bg_remove")) {
                     bgMenu = false; Media.delete(ctx, personBg(c.number)); Prefs.mediaVersion++
                 }
                 SheetRow(Icons.Filled.AddAPhoto, tr("set_photo")) {
                     bgMenu = false
-                    pickPhoto.launch(androidx.activity.result.PickVisualMediaRequest(
-                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    pickPhoto.launch(false)
                 }
             }
         }

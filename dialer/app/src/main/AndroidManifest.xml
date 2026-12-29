@@ -16,6 +16,8 @@
 
     <!-- Android 11+ hides other apps unless listed: needed to see WhatsApp / Instagram -->
     <queries>
+        <intent><action android:name="android.intent.action.PICK" /><data android:mimeType="image/*" /></intent>
+        <intent><action android:name="android.intent.action.PICK" /><data android:mimeType="video/*" /></intent>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
         <package android:name="com.instagram.android" />
