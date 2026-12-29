@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.bebo.dialer
 
+import androidx.compose.runtime.produceState
+
 import androidx.compose.foundation.combinedClickable
 
 import android.app.PictureInPictureParams
@@ -273,6 +275,10 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
     }
     val videoFile = remember(Prefs.mediaVersion) { Media.file(ctx, Media.VIDEO).takeIf { it.exists() } }
     val hasPhoto = remember(Prefs.mediaVersion) { Media.exists(ctx, Media.CALL) }
+    val personHasBg = remember(number, Prefs.mediaVersion) { number.isNotBlank() && Media.exists(ctx, personBg(number)) }
+    val contactPhoto by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, number, Prefs.mediaVersion) {
+        value = if (number.isBlank()) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Photos.best(ctx, number) }
+    }
 
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(CallBackgrounds[Prefs.callBg].colors))) {
         // Background layers: video while ringing (if set), otherwise photo (if set), otherwise gradient.
@@ -281,9 +287,11 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
             VideoBackground(videoFile, ringing && Prefs.videoSound, xf = Prefs.xf(Media.VIDEO))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
                 Color.Black.copy(alpha = Prefs.dim * 0.5f), Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
+        } else if (personHasBg) {
+            PhotoBackground(personBg(number))
         } else if (hasPhoto) {
             PhotoBackground(Media.CALL)
-        }
+        } else contactPhoto?.let { BlurredPhoto(it) }  // nothing chosen: the caller's own photo, blurred
 
         if (ringing && Prefs.screenFlash) {
             val ft = rememberInfiniteTransition(label = "flash")

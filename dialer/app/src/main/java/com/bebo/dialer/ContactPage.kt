@@ -181,12 +181,16 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
     val cardBg by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, Prefs.mediaVersion) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Media.cached(ctx, personBg(c.number)) ?: Media.cached(ctx, CARD_BG) ?: Media.cached(ctx, Media.MAIN) }
     }
+    // no background chosen anywhere: use the person's own photo, blurred + darker so the sharp photo on top stands out
+    val photoBg by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, c.number, Prefs.mediaVersion) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Photos.best(ctx, c.number) }
+    }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (Prefs.glass) GlassBackdrop()
         cardBg?.let {
             androidx.compose.foundation.Image(it, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = Prefs.dim)))
-        }
+        } ?: photoBg?.let { BlurredPhoto(it) }
         Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 120.dp)) {
             Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(58.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.25f))

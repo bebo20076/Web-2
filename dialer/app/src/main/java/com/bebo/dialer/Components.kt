@@ -1,5 +1,9 @@
 package com.bebo.dialer
 
+import androidx.compose.foundation.layout.fillMaxSize
+
+import androidx.compose.ui.draw.blur
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -213,4 +217,14 @@ fun Chips(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
             )
         }
     }
+}
+
+/** A person's photo as a full-screen background: heavily blurred and darkened, so it never
+ *  clashes with the sharp round photo and the text drawn on top of it. */
+@androidx.compose.runtime.Composable
+fun BlurredPhoto(img: androidx.compose.ui.graphics.ImageBitmap) {
+    androidx.compose.foundation.Image(img, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+        modifier = Modifier.fillMaxSize().blur(40.dp).graphicsLayer { scaleX = 1.15f; scaleY = 1.15f })
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
+        listOf(Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.35f), Color.Black.copy(alpha = 0.7f)))))
 }
