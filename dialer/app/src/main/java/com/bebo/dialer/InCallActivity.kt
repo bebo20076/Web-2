@@ -326,6 +326,18 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                     Text("${tr("mobile")}  $number", color = Color.White.copy(alpha = 0.9f), fontSize = 17.sp,
                         modifier = Modifier.combinedClickable(onClick = {}, onLongClick = { copyNumber(ctx, number) }))
                 Text(status, color = Color.White.copy(alpha = 0.8f), fontSize = 18.sp)
+                // which SIM this call is on (only shown on dual-SIM phones)
+                val simInfo = remember(realCall, state) {
+                    val all = Sims.list(ctx)
+                    val h = realCall?.details?.accountHandle
+                    val i = all.indexOfFirst { it.handle == h }
+                    if (all.size > 1 && i >= 0) "SIM ${i + 1} · ${all[i].label}" else null
+                }
+                simInfo?.let {
+                    Text("📶 $it", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50))
+                            .background(Color.White.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 4.dp))
+                }
                 if (recording) Text("● REC", color = IosRed, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
                 if (!preview && number.isNotBlank() && lookupName(ctx, number) == null) {
                     val reported = remember(number, spamTick) { Spam.isReported(ctx, number) }
