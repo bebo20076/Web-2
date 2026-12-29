@@ -102,6 +102,7 @@ object Prefs {
     var keyShape by mutableIntStateOf(0)      // 0 circle, 1 rounded, 2 square, 3 minimal
     var favTapCall by mutableStateOf(false)  // tap a favorite = call right away
     var font by mutableIntStateOf(0)
+    var photoFirst by mutableStateOf(false)  // person's photo beats the app-wide background
     var headsUp by mutableStateOf(true)      // small banner for calls while using the phone
     var favCards by mutableStateOf(true)     // favorites as big photo cards
     var favPhone by mutableStateOf(true)     // also show phone's starred contacts in Favorites
@@ -175,6 +176,7 @@ object Prefs {
         lite = p.getBoolean("lite", false)
         favCards = p.getBoolean("favCards", true)
         headsUp = p.getBoolean("headsUp", true)
+        photoFirst = p.getBoolean("photoFirst", false)
         favTapCall = p.getBoolean("favTapCall", false)
         font = p.getInt("font", 0)
         favPhone = p.getBoolean("favPhone2", true)  // on by default: show the phone app's favorites too
@@ -214,7 +216,7 @@ object Prefs {
             ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)
             ?.putInt("theme", themeStyle)?.putInt("keyFx", keyEffectRaw)
             ?.putInt("keyShape", keyShape)?.putInt("nav", navStyle)?.putInt("sim", simChoice)?.putInt("rb", ringback)?.putInt("vbA", vibeAnswer)?.putInt("vbE", vibeEnd)?.putInt("edge", edgeStyle)?.putInt("edgeC", edgeColor)?.putInt("edgeCu", edgeCustom)
-            ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("favPhone2", favPhone)?.putBoolean("favCards", favCards)?.putBoolean("headsUp", headsUp)?.putBoolean("favTapCall", favTapCall)?.putInt("font", font)?.putBoolean("full", fullscreen)
+            ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("favPhone2", favPhone)?.putBoolean("favCards", favCards)?.putBoolean("headsUp", headsUp)?.putBoolean("photoFirst", photoFirst)?.putBoolean("favTapCall", favTapCall)?.putInt("font", font)?.putBoolean("full", fullscreen)
             ?.putBoolean("pip", pip)?.putBoolean("spam", spamCheck)?.putBoolean("autoBlock", autoBlockSpam)
             ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)
             ?.putBoolean("flash", flashAlert)?.putBoolean("sFlash", screenFlash)?.putBoolean("vibe", strongVibe)

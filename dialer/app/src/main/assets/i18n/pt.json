@@ -403,5 +403,6 @@
  "edge_color_note": "Os estilos Arco-íris, Fogo, Oceano e Festa usam cores próprias",
  "in_call": "Chamada em andamento",
  "hang_up": "Desligar",
- "copied": "Número copiado"
+ "copied": "Número copiado",
+ "photo_first": "Mostrar a foto da pessoa como fundo (em vez do fundo do app)"
 }

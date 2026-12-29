@@ -23,6 +23,7 @@ object I18n {
 }
 
 private val en = mapOf(
+    "photo_first" to "Show the person's photo as background (instead of the app background)",
     "copied" to "Number copied",
     "hang_up" to "Hang up",
     "in_call" to "Call in progress",
@@ -308,6 +309,7 @@ private val en = mapOf(
 )
 
 private val ar = mapOf(
+    "photo_first" to "اعرض صورة الشخص كخلفية (بدل خلفية البرنامج)",
     "copied" to "تم نسخ الرقم",
     "hang_up" to "إنهاء",
     "in_call" to "مكالمة جارية",
@@ -593,6 +595,7 @@ private val ar = mapOf(
 )
 
 private val fr = mapOf(
+    "photo_first" to "Photo de la personne en arrière-plan (au lieu du fond de l'app)",
     "copied" to "Numéro copié",
     "hang_up" to "Raccrocher",
     "in_call" to "Appel en cours",
@@ -878,6 +881,7 @@ private val fr = mapOf(
 )
 
 private val franco = mapOf(
+    "photo_first" to "E3red soret el shakhs ka khalfeya (badal khalfeyet el app)",
     "copied" to "Etnasakh el rakam",
     "hang_up" to "Efesl",
     "in_call" to "Mokalma shaghala",

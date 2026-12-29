@@ -403,5 +403,6 @@
  "edge_color_note": "Regenbogen, Feuer, Ozean und Party nutzen eigene Farben",
  "in_call": "Anruf läuft",
  "hang_up": "Auflegen",
- "copied": "Nummer kopiert"
+ "copied": "Nummer kopiert",
+ "photo_first": "Foto der Person als Hintergrund (statt App-Hintergrund)"
 }

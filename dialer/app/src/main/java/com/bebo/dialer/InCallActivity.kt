@@ -287,6 +287,8 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
             VideoBackground(videoFile, ringing && Prefs.videoSound, xf = Prefs.xf(Media.VIDEO))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
                 Color.Black.copy(alpha = Prefs.dim * 0.5f), Color.Transparent, Color.Black.copy(alpha = 0.55f)))))
+        } else if (!personHasBg && Prefs.photoFirst && contactPhoto != null) {
+            BlurredPhoto(contactPhoto!!)  // setting: the caller's own photo wins over the app-wide background
         } else if (personHasBg) {
             PhotoBackground(personBg(number))
         } else if (hasPhoto) {

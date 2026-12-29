@@ -187,7 +187,8 @@ fun ContactPage(c: Contact, navBar: (@Composable () -> Unit)? = null, onClose: (
     }
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (Prefs.glass) GlassBackdrop()
-        cardBg?.let {
+        if (Prefs.photoFirst && photoBg != null && !Media.exists(ctx, personBg(c.number))) BlurredPhoto(photoBg!!)
+        else cardBg?.let {
             androidx.compose.foundation.Image(it, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = Prefs.dim)))
         } ?: photoBg?.let { BlurredPhoto(it) }

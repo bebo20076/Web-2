@@ -636,6 +636,7 @@ private fun SystemPage(isDefault: Boolean, requestDefault: () -> Unit) {
         ToggleRow(tr("fav_phone"), Prefs.favPhone) { Prefs.favPhone = it; Prefs.save() }
         ToggleRow(tr("fav_cards"), Prefs.favCards) { Prefs.favCards = it; Prefs.save() }
         ToggleRow(tr("heads_up"), Prefs.headsUp) { Prefs.headsUp = it; Prefs.save() }
+        ToggleRow(tr("photo_first"), Prefs.photoFirst) { Prefs.photoFirst = it; Prefs.save() }
         ToggleRow(tr("fav_tap_call"), Prefs.favTapCall) { Prefs.favTapCall = it; Prefs.save() }
     }
     Section(tr("recents"), "help_missed_tab") {

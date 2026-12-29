@@ -403,5 +403,6 @@
  "edge_color_note": "Los estilos Arcoíris, Fuego, Océano y Fiesta usan sus propios colores",
  "in_call": "Llamada en curso",
  "hang_up": "Colgar",
- "copied": "Número copiado"
+ "copied": "Número copiado",
+ "photo_first": "Mostrar la foto de la persona como fondo (en vez del fondo de la app)"
 }
