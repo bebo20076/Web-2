@@ -103,6 +103,9 @@ object Prefs {
     var favTapCall by mutableStateOf(false)  // tap a favorite = call right away
     var font by mutableIntStateOf(0)
     var photoFirst by mutableStateOf(false)  // person's photo beats the app-wide background
+    var endScreen by mutableStateOf(true)    // summary screen after a call
+    var openAnim by mutableIntStateOf(1)      // 0 none 1 slide 2 zoom 3 circle 4 flip
+    var endAnim by mutableIntStateOf(1)       // 0 none 1 shrink 2 slide down 3 spin
     var headsUp by mutableStateOf(true)      // small banner for calls while using the phone
     var favCards by mutableStateOf(true)     // favorites as big photo cards
     var favPhone by mutableStateOf(true)     // also show phone's starred contacts in Favorites
@@ -176,6 +179,7 @@ object Prefs {
         lite = p.getBoolean("lite", false)
         favCards = p.getBoolean("favCards", true)
         headsUp = p.getBoolean("headsUp", true)
+        endScreen = p.getBoolean("endScreen", true); openAnim = p.getInt("openAnim", 1); endAnim = p.getInt("endAnim", 1)
         photoFirst = p.getBoolean("photoFirst", false)
         favTapCall = p.getBoolean("favTapCall", false)
         font = p.getInt("font", 0)
@@ -216,7 +220,7 @@ object Prefs {
             ?.putInt("inStyle", incomingStyle)?.putBoolean("vSound", videoSound)
             ?.putInt("theme", themeStyle)?.putInt("keyFx", keyEffectRaw)
             ?.putInt("keyShape", keyShape)?.putInt("nav", navStyle)?.putInt("sim", simChoice)?.putInt("rb", ringback)?.putInt("vbA", vibeAnswer)?.putInt("vbE", vibeEnd)?.putInt("edge", edgeStyle)?.putInt("edgeC", edgeColor)?.putInt("edgeCu", edgeCustom)
-            ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("favPhone2", favPhone)?.putBoolean("favCards", favCards)?.putBoolean("headsUp", headsUp)?.putBoolean("photoFirst", photoFirst)?.putBoolean("favTapCall", favTapCall)?.putInt("font", font)?.putBoolean("full", fullscreen)
+            ?.putFloat("edgeW", edgeWidth)?.putFloat("edgeR", edgeRadius)?.putFloat("edgeS", edgeSpeed)?.putInt("cStyle", contactStyle)?.putBoolean("lite", lite)?.putBoolean("favPhone2", favPhone)?.putBoolean("favCards", favCards)?.putBoolean("headsUp", headsUp)?.putBoolean("endScreen", endScreen)?.putInt("openAnim", openAnim)?.putInt("endAnim", endAnim)?.putBoolean("photoFirst", photoFirst)?.putBoolean("favTapCall", favTapCall)?.putInt("font", font)?.putBoolean("full", fullscreen)
             ?.putBoolean("pip", pip)?.putBoolean("spam", spamCheck)?.putBoolean("autoBlock", autoBlockSpam)
             ?.putBoolean("glassCall", glassCall)?.putBoolean("announce", announceCaller)
             ?.putBoolean("flash", flashAlert)?.putBoolean("sFlash", screenFlash)?.putBoolean("vibe", strongVibe)

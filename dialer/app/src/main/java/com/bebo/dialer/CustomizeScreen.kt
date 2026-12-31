@@ -310,6 +310,18 @@ private fun Hint(key: String) = Text(tr(key), color = Color.Gray, fontSize = 13.
 
 @Composable
 private fun LookPage() {
+    Section(tr("packs"), null) {
+        // full theme packs: one tap changes background, keys, font, lists, edge light and animations together
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            itemsIndexed(ThemePacks) { _, p ->
+                Column(Modifier.width(110.dp).clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(p.preview))
+                    .clickable { p.apply(); Prefs.save() }.padding(12.dp)) {
+                    Text(p.emoji, fontSize = 26.sp)
+                    Text(p.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = AppFonts[p.font])
+                }
+            }
+        }
+    }
     Section(tr("style"), "help_style") {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(listOf("th_classic", "th_glass", "th_neon", "th_amoled", "th_gradient", "th_ocean", "th_sunset", "th_forest", "th_aurora", "th_candy", "th_gold")) { i, k ->
@@ -398,9 +410,14 @@ private fun KeypadPage() {
 @Composable
 private fun IncomingPage() {
     Section(tr("incoming_style"), "help_incoming") {
-        Segmented(listOf(tr("st_buttons"), tr("st_slide"), tr("st_pulse")), Prefs.incomingStyle) {
+        Chips(listOf(tr("st_buttons"), tr("st_slide"), tr("st_pulse"), tr("st_swipe_up"), tr("st_hold"), tr("st_big")), Prefs.incomingStyle) {
             Prefs.incomingStyle = it; Prefs.save()
         }
+        Text(tr("anim_open"), fontSize = 15.sp, color = Color.Gray, modifier = Modifier.padding(top = 12.dp))
+        Chips(listOf(tr("none"), tr("an_slide"), tr("an_zoom"), tr("an_circle"), tr("an_flip")), Prefs.openAnim) { Prefs.openAnim = it; Prefs.save() }
+        Text(tr("anim_close"), fontSize = 15.sp, color = Color.Gray, modifier = Modifier.padding(top = 12.dp))
+        Chips(listOf(tr("none"), tr("an_shrink"), tr("an_slide_down"), tr("an_spin")), Prefs.endAnim) { Prefs.endAnim = it; Prefs.save() }
+        ToggleRow(tr("end_screen"), Prefs.endScreen) { Prefs.endScreen = it; Prefs.save() }
         ToggleRow(tr("glass_call"), Prefs.glassCall) { Prefs.glassCall = it }
     }
     Section(tr("call_bg"), "help_call_bg") {
@@ -693,3 +710,21 @@ fun ColorWheelDialog(initial: Color, onDismiss: () -> Unit, onPick: (Color) -> U
             }
         })
 }
+
+class ThemePack(val name: String, val emoji: String, val preview: List<Color>, val theme: Int, val accent: Int, val key: Int,
+                val font: Int, val list: Int, val edge: Int, val answer: Int, val open: Int, val dark: Int = 2) {
+    fun apply() {
+        Prefs.themeStyle = theme; Prefs.accent = accent; Prefs.keyShape = key; Prefs.font = font; Prefs.contactStyle = list
+        Prefs.edgeStyle = edge; Prefs.incomingStyle = answer; Prefs.openAnim = open; Prefs.darkMode = dark
+    }
+}
+val ThemePacks = listOf(
+    ThemePack("Cyberpunk", "🌆", listOf(Color(0xFFFF2D95), Color(0xFF00E5FF)), 8, 4, 5, 3, 5, 4, 3, 3),
+    ThemePack("Paper", "📄", listOf(Color(0xFFEDE6D6), Color(0xFFB9AE96)), 0, 2, 3, 2, 2, 2, 1, 1, 1),
+    ThemePack("Ocean Glass", "🌊", listOf(Color(0xFF0A84FF), Color(0xFF64D2FF)), 5, 5, 4, 5, 3, 6, 5, 2),
+    ThemePack("Sunset Pop", "🌅", listOf(Color(0xFFFF9500), Color(0xFFFF2D55)), 6, 2, 6, 6, 4, 5, 4, 1),
+    ThemePack("Honeycomb", "🐝", listOf(Color(0xFFFFCC00), Color(0xFF8A6D00)), 10, 2, 7, 0, 3, 8, 0, 2),
+    ThemePack("Terminal", "💻", listOf(Color(0xFF0B0B0B), Color(0xFF34C759)), 3, 1, 2, 3, 2, 3, 1, 4),
+    ThemePack("Candy", "🍬", listOf(Color(0xFFFF77C8), Color(0xFFB088FF)), 9, 3, 1, 4, 5, 9, 2, 2),
+    ThemePack("Midnight", "🌙", listOf(Color(0xFF14142B), Color(0xFF5856D6)), 2, 7, 0, 5, 3, 7, 5, 1),
+)

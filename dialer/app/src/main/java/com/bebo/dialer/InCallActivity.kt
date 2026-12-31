@@ -1,6 +1,24 @@
 @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.bebo.dialer
 
+import androidx.compose.material.icons.filled.Videocam
+
+import androidx.compose.material.icons.automirrored.filled.Message
+
+import androidx.compose.material.icons.filled.Person
+
+import androidx.compose.ui.graphics.lerp
+
+import androidx.compose.ui.graphics.StrokeCap
+
+import androidx.compose.ui.graphics.drawscope.Stroke
+
+import androidx.compose.ui.draw.drawBehind
+
+import androidx.compose.foundation.gestures.detectTapGestures
+
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+
 import androidx.compose.runtime.produceState
 
 import androidx.compose.foundation.combinedClickable
@@ -122,9 +140,10 @@ class InCallActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    // floating mini window removed on request: leaving the call keeps it in the notification instead
     fun canPip(): Boolean {
         val st = CallManager.state.value
-        return Prefs.pip && CallManager.call.value != null &&
+        return false && Prefs.pip && CallManager.call.value != null &&
             (st == Call.STATE_ACTIVE || st == Call.STATE_HOLDING || st == Call.STATE_DIALING || st == Call.STATE_CONNECTING)
     }
 
@@ -181,10 +200,11 @@ class InCallActivity : ComponentActivity() {
             val talking = !preview && (st == Call.STATE_ACTIVE || st == Call.STATE_DIALING || st == Call.STATE_CONNECTING || st == Call.STATE_HOLDING)
             LaunchedEffect(talking && earpiece && !inPip) { setProximity(talking && earpiece && !inPip) }
             DialerTheme {
-                if (inPip) PipView() else InCallScreen(preview, onCamera = {
-                    if (canPip()) enterPip()
-                    try { startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)) } catch (_: Exception) {}
-                }) { finish() }
+                if (inPip) PipView() else CallAnim(onDone = { finish() }) { exit ->
+                    InCallScreen(preview, onCamera = {
+                        try { startActivity(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)) } catch (_: Exception) {}
+                    }) { exit() }
+                }
             }
         }
     }
@@ -206,6 +226,9 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
     var seconds by remember { mutableIntStateOf(0) }
     var dtmf by remember { mutableStateOf("") }
     var number by remember { mutableStateOf("") }
+    var ended by remember { mutableStateOf(false) }
+    var wasDeclined by remember { mutableStateOf(false) }
+    var lastSim by remember { mutableStateOf<String?>(null) }
 
     val state = if (preview) previewState else realState
     val hasCall = preview || realCall != null
@@ -214,7 +237,14 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
         if (preview) return@LaunchedEffect
         val n = realCall?.details?.handle?.schemeSpecificPart
         if (n != null) number = n
-        if (realCall == null) { delay(900); onFinish() }
+        if (realCall == null) {
+            if (Prefs.endScreen && number.isNotBlank() && !wasDeclined) ended = true
+            else { delay(900); onFinish() }
+        }
+    }
+    if (ended) {
+        CallEndedView(name, number, seconds, lastSim, onFinish)
+        return
     }
     val name = if (preview) "Bebo" else remember(number) { lookupName(ctx, number) ?: number.ifEmpty { trNow("unknown") } }
     // timer from the real start of the call, so leaving the app and coming back doesn't reset it
@@ -333,6 +363,7 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                     val i = all.indexOfFirst { it.handle == h }
                     if (all.size > 1 && i >= 0) "SIM ${i + 1} · ${all[i].label}" else null
                 }
+                LaunchedEffect(simInfo) { if (simInfo != null) lastSim = simInfo }
                 simInfo?.let {
                     Text("📶 $it", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 6.dp).clip(RoundedCornerShape(50))
@@ -364,6 +395,12 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
                             Text(tr("decline"), color = Color.White, fontSize = 17.sp,
                                 modifier = Modifier.padding(bottom = 30.dp).clickable { hangup() })
                             SlideToAnswer(answer)
+                        }
+                        3 -> SwipeUpAnswer(onAnswer = answer, onDecline = { wasDeclined = true; hangup() })
+                        4 -> HoldToAnswer(onAnswer = answer, onDecline = { wasDeclined = true; hangup() })
+                        5 -> Column(Modifier.padding(horizontal = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            BigPill(tr("accept"), Icons.Filled.Phone, IosGreen) { answer() }
+                            BigPill(tr("decline"), Icons.Filled.CallEnd, IosRed) { wasDeclined = true; hangup() }
                         }
                         else -> Row(horizontalArrangement = Arrangement.spacedBy(110.dp)) {
                             RoundAction(tr("decline"), Icons.Filled.CallEnd, IosRed, bounce = Prefs.incomingStyle == 2 && !Prefs.lite) { hangup() }
@@ -697,4 +734,147 @@ private fun QuickReplyDialog(onDismiss: () -> Unit, onRemind: (Int) -> Unit, onS
             }
         }
     )
+}
+
+/** Wraps the call screen with the chosen open / close animation. */
+@Composable
+fun CallAnim(onDone: () -> Unit, content: @Composable (exit: () -> Unit) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val inA = remember { Animatable(if (Prefs.openAnim == 0 || Prefs.lite) 1f else 0f) }
+    val outA = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { inA.animateTo(1f, tween(if (Prefs.openAnim == 3) 520 else 380)) }
+    val exit: () -> Unit = {
+        if (Prefs.endAnim == 0 || Prefs.lite) onDone()
+        else scope.launch { outA.animateTo(1f, tween(360)); onDone() }
+    }
+    Box(Modifier.fillMaxSize().background(Color.Black).graphicsLayer {
+        val i = inA.value; val o = outA.value
+        when (Prefs.openAnim) {
+            1 -> translationY = (1f - i) * size.height * 0.35f                    // slide up
+            2 -> { scaleX = 0.85f + 0.15f * i; scaleY = scaleX }                 // zoom in
+            3 -> { clip = true; shape = CircleShape; scaleX = 0.2f + 0.8f * i * 1.6f; scaleY = scaleX }  // circle reveal
+            4 -> rotationY = (1f - i) * 80f                                      // flip
+        }
+        alpha = i * (1f - o)
+        when (Prefs.endAnim) {
+            1 -> { scaleX *= 1f - 0.3f * o; scaleY *= 1f - 0.3f * o }            // shrink
+            2 -> translationY += o * size.height * 0.4f                           // slide down
+            3 -> { rotationZ = o * 25f; scaleX *= 1f - 0.4f * o; scaleY *= 1f - 0.4f * o }  // spin away
+        }
+    }) { content(exit) }
+}
+
+/** Summary shown when a call ends: who, how long, which SIM, and quick actions. Closes by itself. */
+@Composable
+fun CallEndedView(name: String, number: String, seconds: Int, sim: String?, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) { delay(7000); onClose() }
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF16161E), Color(0xFF0B0B10)))).systemBarsPadding()) {
+        Column(Modifier.fillMaxWidth().padding(top = 70.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("📵  " + tr("ended") + if (seconds > 0) "  ·  " + "%02d:%02d".format(seconds / 60, seconds % 60) else "",
+                color = IosRed, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.size(18.dp))
+            Avatar(name, 96.dp, number)
+            Text(name, color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, maxLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 14.dp, start = 24.dp, end = 24.dp))
+            if (name != number) Text(number, color = Color.White.copy(alpha = 0.7f), fontSize = 16.sp)
+            sim?.let { Text("📶 $it", color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp)) }
+        }
+        Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 50.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.clip(RoundedCornerShape(16.dp)).clickable {
+                Repo.open = Contact(name, number, false)
+                try { ctx.startActivity(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                onClose()
+            }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Filled.Person, null, tint = Color.White, modifier = Modifier.size(28.dp))
+                Text(tr("view_contact"), color = Color.White, fontSize = 14.sp)
+            }
+            Spacer(Modifier.size(24.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(36.dp)) {
+                EndBtn(Icons.Filled.Phone, IosGreen) { onClose(); placeCall(ctx, number) }
+                EndBtn(Icons.AutoMirrored.Filled.Message, Color(0xFF2E9BFF)) {
+                    try { ctx.startActivity(Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:$number")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                    onClose()
+                }
+                EndBtn(Icons.Filled.Videocam, Color(0xFF1FB15A)) { onClose(); placeCall(ctx, number, video = true) }
+            }
+            Text(tr("close"), color = Color.White.copy(alpha = 0.6f), fontSize = 15.sp,
+                modifier = Modifier.padding(top = 22.dp).clip(RoundedCornerShape(50)).clickable { onClose() }.padding(horizontal = 20.dp, vertical = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun EndBtn(icon: ImageVector, color: Color, onClick: () -> Unit) {
+    Box(Modifier.size(66.dp).clip(CircleShape).background(color).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(30.dp))
+    }
+}
+
+/** Answer style 3: drag the round button up to answer, down to decline. */
+@Composable
+private fun SwipeUpAnswer(onAnswer: () -> Unit, onDecline: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val off = remember { Animatable(0f) }
+    val limit = with(androidx.compose.ui.platform.LocalDensity.current) { 140.dp.toPx() }
+    val t = rememberInfiniteTransition(label = "sw")
+    val hint by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1300), RepeatMode.Restart), label = "h")
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("⌃  " + tr("accept"), color = IosGreen, fontSize = 15.sp, modifier = Modifier.graphicsLayer { alpha = 1f - hint; translationY = -hint * 30f })
+        Spacer(Modifier.size(30.dp))
+        Box(Modifier.graphicsLayer { translationY = off.value }.size(84.dp).clip(CircleShape)
+            .background(lerp(IosGreen, IosRed, (off.value / limit).coerceIn(0f, 1f)))
+            .pointerInput(Unit) {
+                detectVerticalDragGestures(onDragEnd = {
+                    scope.launch {
+                        when {
+                            off.value < -limit * 0.8f -> onAnswer()
+                            off.value > limit * 0.8f -> onDecline()
+                        }
+                        off.animateTo(0f, spring())
+                    }
+                }) { _, d -> scope.launch { off.snapTo((off.value + d).coerceIn(-limit, limit)) } }
+            }, contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.Phone, null, tint = Color.White, modifier = Modifier.size(38.dp))
+        }
+        Spacer(Modifier.size(30.dp))
+        Text("⌄  " + tr("decline"), color = IosRed.copy(alpha = 0.85f), fontSize = 15.sp)
+    }
+}
+
+/** Answer style 4: press and hold the button until the ring fills. */
+@Composable
+private fun HoldToAnswer(onAnswer: () -> Unit, onDecline: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val prog = remember { Animatable(0f) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(70.dp)) {
+        RoundAction(tr("decline"), Icons.Filled.CallEnd, IosRed) { onDecline() }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.size(96.dp).pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    val job = scope.launch { prog.animateTo(1f, tween(700)); onAnswer() }
+                    tryAwaitRelease()
+                    if (prog.value < 1f) { job.cancel(); scope.launch { prog.animateTo(0f, tween(200)) } }
+                })
+            }.drawBehind {
+                drawCircle(Color.White.copy(alpha = 0.15f), style = Stroke(6.dp.toPx()))
+                drawArc(IosGreen, -90f, 360f * prog.value, false, style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
+            }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(76.dp).clip(CircleShape).background(IosGreen), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Phone, null, tint = Color.White, modifier = Modifier.size(34.dp))
+                }
+            }
+            Text(tr("hold_answer"), color = Color.White, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
+}
+
+/** Answer style 5: two big full-width buttons. */
+@Composable
+private fun BigPill(label: String, icon: ImageVector, color: Color, onClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(50)).background(color).clickable(onClick = onClick),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = Color.White, modifier = Modifier.size(28.dp))
+        Text("  $label", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+    }
 }
