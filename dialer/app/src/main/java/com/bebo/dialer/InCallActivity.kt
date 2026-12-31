@@ -242,11 +242,11 @@ fun InCallScreen(preview: Boolean, onCamera: () -> Unit = {}, onFinish: () -> Un
             else { delay(900); onFinish() }
         }
     }
+    val name = if (preview) "Bebo" else remember(number) { lookupName(ctx, number) ?: number.ifEmpty { trNow("unknown") } }
     if (ended) {
         CallEndedView(name, number, seconds, lastSim, onFinish)
         return
     }
-    val name = if (preview) "Bebo" else remember(number) { lookupName(ctx, number) ?: number.ifEmpty { trNow("unknown") } }
     // timer from the real start of the call, so leaving the app and coming back doesn't reset it
     LaunchedEffect(state, realCall) {
         while (state == Call.STATE_ACTIVE) {
